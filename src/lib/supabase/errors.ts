@@ -848,6 +848,12 @@ function resolveSupabaseDatabaseErrorMessage(
         meta,
       };
     }
+    // As travas do Codit já escrevem a explicação em português (ex.: limite de
+    // lições em sequência). Códigos como CHAT_NOT_FRIENDS não têm espaços.
+    const databaseSentence = message.trim();
+    if (/\s/.test(databaseSentence) && /[.!?]$/.test(databaseSentence)) {
+      return { detail: databaseSentence, meta };
+    }
     return {
       detail: "Operação bloqueada por regra de segurança do banco (código P0001).",
       meta,
