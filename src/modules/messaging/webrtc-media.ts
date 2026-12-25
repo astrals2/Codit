@@ -134,7 +134,9 @@ export async function acquireVoiceMicrophoneStream(
       }
       if (
         error.name === "NotFoundError" ||
-        error.name === "DevicesNotFoundError"
+        error.name === "DevicesNotFoundError" ||
+        // O Safari responde assim quando não há nenhum aparelho.
+        error.name === "OverconstrainedError"
       ) {
         throw new Error(
           "Nenhum microfone conectado neste dispositivo. Você pode ouvir os amigos normalmente.",
@@ -149,6 +151,9 @@ export async function acquireVoiceMicrophoneStream(
           { cause: error },
         );
       }
+      throw new Error("Não foi possível iniciar a captura do microfone.", {
+        cause: error,
+      });
     }
 
     if (error instanceof Error) {
@@ -445,6 +450,9 @@ export async function acquireScreenShareStream(
             "Não foi possível capturar a tela selecionada no sistema.",
           );
         }
+        throw new Error("Não foi possível iniciar o compartilhamento de tela.", {
+          cause: error,
+        });
       }
 
       if (error instanceof Error) {
@@ -538,7 +546,8 @@ export async function acquireCameraVideoStream(
       }
       if (
         error.name === "NotFoundError" ||
-        error.name === "DevicesNotFoundError"
+        error.name === "DevicesNotFoundError" ||
+        error.name === "OverconstrainedError"
       ) {
         throw new Error("Nenhuma câmera conectada neste dispositivo.");
       }
@@ -548,6 +557,7 @@ export async function acquireCameraVideoStream(
       ) {
         throw new Error("Sua câmera está ocupada por outro aplicativo no momento.");
       }
+      throw new Error("Não foi possível ativar a câmera.", { cause: error });
     }
 
     if (error instanceof Error) {

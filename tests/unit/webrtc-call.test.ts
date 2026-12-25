@@ -177,6 +177,46 @@ describe("webrtc-media & voice-call-manager", () => {
     }
   });
 
+  it.each([
+    ["OverconstrainedError", "Invalid constraint"],
+    ["AbortError", "Starting audioinput failed"],
+    ["InvalidStateError", "The object is in an invalid state."],
+  ])("explica em português a falha %s do navegador", async (name, message) => {
+    const failure = new DOMException(message, name);
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        getUserMedia: vi.fn().mockRejectedValue(failure),
+        getDisplayMedia: vi.fn().mockRejectedValue(failure),
+      },
+    });
+    const messageOf = (attempt: Promise<unknown>) =>
+      attempt.then(
+        () => "abriu",
+        (error: Error) => error.message,
+      );
+
+    try {
+      const microphone = await messageOf(acquireVoiceMicrophoneStream());
+      const camera = await messageOf(acquireCameraVideoStream());
+      const noDevice = name === "OverconstrainedError";
+      expect(microphone).toMatch(
+        noDevice
+          ? /^Nenhum microfone conectado/
+          : /iniciar a captura do microfone/,
+      );
+      expect(camera).toMatch(
+        noDevice ? /^Nenhuma câmera conectada/ : /ativar a câmera/,
+      );
+      if (name !== "AbortError") {
+        expect(await messageOf(acquireScreenShareStream())).toMatch(
+          /iniciar o compartilhamento de tela/,
+        );
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps call active in listen-only mode when microphone is missing/denied and recovers via retryMicrophone", async () => {
     const convId = "11111111-1111-4111-8111-111111111111";
     const userA = "22222222-2222-4222-8222-222222222222";
