@@ -40,6 +40,7 @@ import {
 } from "@/components/messaging/workspace/use-conversation-draft";
 import { SavedMessagesDrawer } from "@/components/messaging/workspace/saved-messages-drawer";
 import { emitAppToast, emitUndoableToast } from "@/lib/app-toast";
+import { isAppInFront } from "@/lib/app-visibility";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   listSavedMessageIds,
@@ -457,10 +458,7 @@ export function MessagesWorkspace() {
           setHasMoreMessages(items.length >= MESSAGE_PAGE_SIZE);
         }
         // Recibo de leitura só quando a pessoa está de fato vendo a conversa.
-        if (
-          typeof document !== "undefined" &&
-          document.visibilityState !== "visible"
-        ) {
+        if (typeof document !== "undefined" && !isAppInFront()) {
           return;
         }
         await markConversationRead(userId, conversationId, client).catch(

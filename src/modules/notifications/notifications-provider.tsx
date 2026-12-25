@@ -1,6 +1,7 @@
 "use client";
 
 import { resolveAvatarSrc } from "@/modules/profiles/profile-media-service";
+import { isAppInFront } from "@/lib/app-visibility";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import { useRouter } from "next/navigation";
 import {
@@ -374,7 +375,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const isActivelyViewingThread =
         activeViewedConversationIdRef.current === params.conversationId &&
         typeof document !== "undefined" &&
-        document.visibilityState === "visible";
+        isAppInFront();
 
       if (isActivelyViewingThread) {
         return;

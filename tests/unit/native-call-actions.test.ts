@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startIncomingRing } from "@/modules/messaging/voice-call/incoming-ring";
-import { handleNativeCallAction } from "@/modules/messaging/voice-call/use-native-call-actions";
+import {
+  handleDesktopCallAlert,
+  handleNativeCallAction,
+} from "@/modules/messaging/voice-call/use-native-call-actions";
 import { startIncomingCallRingtone } from "@/modules/messaging/webrtc-media";
 
 vi.mock("@/modules/messaging/webrtc-media", () => ({
@@ -18,6 +21,43 @@ function handlers() {
     decline: vi.fn(),
   };
 }
+
+describe("botões do aviso de chamada no desktop", () => {
+  function setup(ringing: boolean) {
+    const actions = {
+      isRinging: vi.fn((id: string) => ringing && id === CONV),
+      open: vi.fn(),
+      answer: vi.fn(),
+      decline: vi.fn(),
+    };
+    return actions;
+  }
+
+  it("atende e recusa enquanto a chamada toca", () => {
+    const actions = setup(true);
+    handleDesktopCallAlert({ action: "answer", conversationId: CONV }, actions);
+    handleDesktopCallAlert(
+      { action: "decline", conversationId: CONV },
+      actions,
+    );
+    expect(actions.answer).toHaveBeenCalledWith(CONV);
+    expect(actions.decline).toHaveBeenCalledWith(CONV);
+    expect(actions.open).not.toHaveBeenCalled();
+  });
+
+  it("aviso antigo abre a conversa sem entrar nem recusar de novo", () => {
+    const actions = setup(false);
+    handleDesktopCallAlert({ action: "answer", conversationId: CONV }, actions);
+    handleDesktopCallAlert(
+      { action: "decline", conversationId: CONV },
+      actions,
+    );
+    expect(actions.answer).not.toHaveBeenCalled();
+    expect(actions.decline).not.toHaveBeenCalled();
+    expect(actions.open).toHaveBeenCalledTimes(1);
+    expect(actions.open).toHaveBeenCalledWith(`/mensagens?c=${CONV}`);
+  });
+});
 
 describe("botões da chamada na notificação do Android", () => {
   it("recusa a conversa do aviso, mesmo com outra chamada em curso", () => {

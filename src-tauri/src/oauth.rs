@@ -257,11 +257,7 @@ pub fn prepare_desktop_oauth(
                         DesktopOAuthCallbackEvent { callback_url },
                     );
 
-                    if let Some(window) = app_handle.get_webview_window("main") {
-                        let _ = window.unminimize();
-                        let _ = window.show();
-                        let _ = window.set_focus();
-                    }
+                    crate::background::show_main_window(&app_handle);
 
                     // Continua ouvindo: um callback forjado por outra página não pode
                     // derrubar o servidor antes do retorno real. O app encerra com

@@ -1,4 +1,6 @@
 #[cfg(desktop)]
+mod background;
+#[cfg(desktop)]
 mod bridge;
 #[cfg(desktop)]
 mod downloads;
@@ -11,7 +13,16 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // Com o app na bandeja, abrir de novo mostra a janela em vez de uma segunda
+    // cópia. Em desenvolvimento, o Codit instalado impediria o `tauri dev`.
+    #[cfg(all(desktop, not(debug_assertions)))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        background::show_main_window(app);
+    }));
+
+    let builder = builder
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
         .on_permission_request(|webview, kind| {
@@ -45,10 +56,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(bridge::BridgeState::default())
         .manage(downloads::DownloadState::default())
+        .manage(background::BackgroundState::default())
         .on_window_event(|window, event| {
+            background::hide_on_close(window, event);
             // Fechar a janela de ferramentas locais (ou a principal) encerra
             // terminais e agentes: nenhum processo fica órfão.
-            if (window.label() == "main" || window.label() == bridge::BRIDGE_WINDOW)
+            if (window.label() == background::MAIN_WINDOW || window.label() == bridge::BRIDGE_WINDOW)
                 && matches!(event, tauri::WindowEvent::Destroyed)
             {
                 bridge::shutdown(&window.state::<bridge::BridgeState>());
@@ -68,13 +81,26 @@ pub fn run() {
             bridge::bridge_agent_modules_dir,
             bridge::bridge_agent_send,
             downloads::save_download,
-            downloads::reveal_download
+            downloads::reveal_download,
+            background::set_close_to_tray,
+            background::set_tray_labels,
+            background::show_call_alert
         ]);
 
     builder
         .setup(|app| {
             #[cfg(desktop)]
             {
+                use tauri_plugin_notification::NotificationExt;
+
+                if let Err(error) = background::setup_tray(app.handle()) {
+                    eprintln!("sem ícone na bandeja: {error}");
+                }
+                // A página abre o conteúdo; aqui a janela volta de onde estiver.
+                let handle = app.handle().clone();
+                app.notification()
+                    .on_action(move |_| background::show_main_window(&handle))?;
+
                 let has_updater_pubkey = app
                     .config()
                     .plugins
@@ -93,6 +119,16 @@ pub fn run() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            #[cfg(desktop)]
+            match event {
+                // "Sair" não destrói as janelas: terminais e agentes terminam aqui.
+                tauri::RunEvent::Exit => bridge::shutdown(&app.state::<bridge::BridgeState>()),
+                #[cfg(target_os = "macos")]
+                tauri::RunEvent::Reopen { .. } => background::show_main_window(app),
+                _ => {}
+            }
+        });
 }

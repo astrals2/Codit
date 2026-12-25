@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { UiFeedbackBridge } from "@/components/feedback/ui-feedback-bridge";
 import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { AppShell } from "@/components/layout/top-navbar";
+import { DesktopBackground } from "@/components/native/desktop-background";
 import { NativeBackButton } from "@/components/native/native-back-button";
 import { NativeInsetsSync } from "@/components/native/native-insets-sync";
 import { NotificationToastViewport } from "@/components/notifications/notification-toast-viewport";
@@ -52,7 +53,8 @@ const PrivacyConsentGate = dynamic(
 /**
  * Camadas globais do app. A janela de ferramentas locais do desktop (SEC-01)
  * recebe só a página: sem notificações, chamadas, chat ou presença, para nunca
- * exibir conteúdo de outras pessoas onde há acesso a terminal e agentes.
+ * exibir conteúdo de outras pessoas onde há acesso a terminal e agentes. A janela
+ * destacada do estúdio também, senão a chamada tocaria nela e na principal.
  */
 export function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -81,6 +83,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <ObservabilityErrorObserver />
           <NativeInsetsSync />
           <NativeBackButton />
+          <DesktopBackground />
           <ServiceWorkerRegister />
           <OfflineBanner />
           <AnnouncementBanner />

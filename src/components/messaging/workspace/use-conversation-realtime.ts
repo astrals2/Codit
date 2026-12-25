@@ -7,6 +7,7 @@ import {
   useState,
   type MutableRefObject,
 } from "react";
+import { onAppInFront } from "@/lib/app-visibility";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import {
@@ -151,14 +152,9 @@ export function useConversationRealtime({
         scheduleSync();
       }
     };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        scheduleSync();
-      }
-    };
     window.addEventListener("codit:native-reply-sent", onNativeReplySync);
     window.addEventListener("online", scheduleSync);
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    const stopWatchingFront = onAppInFront(scheduleSync);
 
     return () => {
       disposed = true;
@@ -167,7 +163,7 @@ export function useConversationRealtime({
       }
       window.removeEventListener("codit:native-reply-sent", onNativeReplySync);
       window.removeEventListener("online", scheduleSync);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      stopWatchingFront();
       convChannelRef.current = null;
       if (typingTimeoutRef.current !== null) {
         clearTimeout(typingTimeoutRef.current);

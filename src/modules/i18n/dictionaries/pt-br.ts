@@ -432,6 +432,14 @@ export const PT_BR_DICTIONARY = {
   "notifications.battery.body":
     "Alguns celulares fecham apps para poupar bateria, o que corta ligações e atrasa avisos. Em Bateria, escolha Sem restrições.",
   "notifications.battery.open": "Abrir ajustes",
+  "desktop.closeToTray.title": "Continuar aberto ao fechar a janela",
+  "desktop.closeToTray.body":
+    "O Codit fica ao lado do relógio e segue avisando sobre mensagens e chamadas. Desligado, fechar a janela encerra o app.",
+  "desktop.tray.title": "O Codit continua aberto",
+  "desktop.tray.body":
+    "Ele fica ao lado do relógio e avisa sobre mensagens e chamadas. Para encerrar, clique no ícone com o botão direito e escolha Sair.",
+  "desktop.tray.open": "Abrir o Codit",
+  "desktop.tray.quit": "Sair do Codit",
   "chat.outbox.sending": "Enviando...",
   "chat.outbox.queued": "Na fila: sai quando a conexão voltar",
   "chat.outbox.cancel": "Cancelar",

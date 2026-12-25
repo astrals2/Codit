@@ -93,6 +93,12 @@ export function useCallRinging() {
     [clearIncomingForConversation, clearIncomingTimer, stopIncomingRingtone],
   );
 
+  const isRinging = useCallback(
+    (conversationId: string) =>
+      ringingConversationRef.current === conversationId,
+    [],
+  );
+
   /** Toque desta conversa ainda no ar, mesmo que o aviso já tenha sido fechado. */
   const takePendingRing = useCallback((conversationId: string) => {
     const ring = lastRingRef.current;
@@ -143,6 +149,7 @@ export function useCallRinging() {
     stopOutgoingRinging,
     clearIncomingForConversation,
     startIncomingAlert,
+    isRinging,
     takePendingRing,
     startOutgoingAlert,
     resetAllRinging,

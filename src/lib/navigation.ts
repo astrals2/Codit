@@ -242,11 +242,15 @@ export function isNavItemActive(
   );
 }
 
-/** Janela de ferramentas locais do desktop: sem camadas sociais (SEC-01). */
+/** Ferramentas locais do desktop (SEC-01) e janela destacada: sem camadas sociais. */
 export function isIsolatedToolWindowPath(
   pathname: string | null | undefined,
 ): boolean {
-  return normalizePathname(pathname) === "/projetos/ferramentas";
+  const normalizedPath = normalizePathname(pathname);
+  return (
+    normalizedPath === "/projetos/ferramentas" ||
+    normalizedPath === "/projetos/janela"
+  );
 }
 
 export function shouldShowTopNavbar(

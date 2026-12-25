@@ -139,7 +139,11 @@ pub fn extract_codit_binary(target_dir: &Path) -> Result<PathBuf, String> {
     }
 
     let mut last_err = None;
-    for _ in 0..25 {
+    for attempt in 0..25 {
+        // Na atualização o Codit já está saindo; guardado na bandeja, não sairia.
+        if attempt == 5 {
+            close_running_codit();
+        }
         if final_path.exists() {
             let _ = std::fs::remove_file(&final_path);
         }
@@ -167,6 +171,25 @@ pub fn extract_codit_binary(target_dir: &Path) -> Result<PathBuf, String> {
 
     Ok(final_path)
 }
+
+/// O Windows não troca um executável em uso. Sem `/T`: o instalador aberto pela
+/// atualização é filho do Codit e seria encerrado junto.
+#[cfg(windows)]
+fn close_running_codit() {
+    use std::os::windows::process::CommandExt;
+
+    let system_root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    let _ = std::process::Command::new(Path::new(&system_root).join(r"System32\taskkill.exe"))
+        .args(["/F", "/IM", "Codit.exe"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+}
+
+#[cfg(not(windows))]
+fn close_running_codit() {}
 
 async fn run_winget_package(
     app: &AppHandle,

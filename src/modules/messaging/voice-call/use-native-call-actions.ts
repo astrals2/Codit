@@ -1,6 +1,6 @@
 "use client";
 
-// Android: aviso fixo da chamada em curso e os botões dos avisos de chamada.
+// Android: aviso fixo da chamada em curso. Android e desktop: botões dos avisos.
 
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { useCallback, useEffect, useRef, type MutableRefObject } from "react";
@@ -11,6 +11,10 @@ import {
   type NativeCallActionDetail,
   type NativeOngoingCallPayload,
 } from "@/lib/codit-native-bridge";
+import {
+  listenToDesktopCallAlert,
+  type DesktopCallAlertAction,
+} from "@/lib/desktop-background";
 import type {
   VoiceCallSessionManager,
   VoiceCallSnapshot,
@@ -59,6 +63,30 @@ export function handleNativeCallAction(
   }
 }
 
+export interface DesktopCallAlertHandlers {
+  isRinging: (conversationId: string) => boolean;
+  open: (href: string) => void;
+  answer: (conversationId: string) => void;
+  decline: (conversationId: string) => void;
+}
+
+/** O aviso do Windows não some quando a chamada acaba: só age se ela ainda toca. */
+export function handleDesktopCallAlert(
+  { action, conversationId }: DesktopCallAlertAction,
+  { isRinging, open, answer, decline }: DesktopCallAlertHandlers,
+): void {
+  const stillRinging = isRinging(conversationId);
+  if (action === "decline") {
+    if (stillRinging) {
+      decline(conversationId);
+    }
+  } else if (action === "answer" && stillRinging) {
+    answer(conversationId);
+  } else {
+    open(`/mensagens?c=${encodeURIComponent(conversationId)}`);
+  }
+}
+
 interface UseNativeCallActionsParams {
   /** Conta e perfil carregados: antes disso não dá para entrar na chamada. */
   isReady: boolean;
@@ -69,6 +97,7 @@ interface UseNativeCallActionsParams {
   managerRef: MutableRefObject<VoiceCallSessionManager | null>;
   routerRef: MutableRefObject<AppRouterInstance>;
   leaveVoiceCall: () => Promise<void>;
+  isRinging: (conversationId: string) => boolean;
   answerCall: (conversationId: string) => Promise<void>;
   declineCall: (conversationId: string) => void;
 }
@@ -82,6 +111,7 @@ export function useNativeCallActions({
   managerRef,
   routerRef,
   leaveVoiceCall,
+  isRinging,
   answerCall,
   declineCall,
 }: UseNativeCallActionsParams): void {
@@ -165,4 +195,16 @@ export function useNativeCallActions({
     managerRef,
     routerRef,
   ]);
+
+  useEffect(() => {
+    const listening = listenToDesktopCallAlert((detail) =>
+      handleDesktopCallAlert(detail, {
+        isRinging,
+        open: (href) => routerRef.current.push(href),
+        answer: (conversationId) => void answerCall(conversationId),
+        decline: declineCall,
+      }),
+    ).catch(() => () => undefined);
+    return () => void listening.then((stop) => stop());
+  }, [answerCall, declineCall, isRinging, routerRef]);
 }

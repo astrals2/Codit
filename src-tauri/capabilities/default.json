@@ -18,6 +18,9 @@
     "allow-open-desktop-oauth-url",
     "allow-cancel-desktop-oauth",
     "allow-save-download",
-    "allow-reveal-download"
+    "allow-reveal-download",
+    "allow-set-close-to-tray",
+    "allow-set-tray-labels",
+    "allow-show-call-alert"
   ]
 }

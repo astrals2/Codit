@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-show-call-alert"
+description = "Enables the show_call_alert command without any pre-configured scope."
+commands.allow = ["show_call_alert"]
+
+[[permission]]
+identifier = "deny-show-call-alert"
+description = "Denies the show_call_alert command without any pre-configured scope."
+commands.deny = ["show_call_alert"]

@@ -145,6 +145,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     stopOutgoingRinging,
     clearIncomingForConversation,
     startIncomingAlert,
+    isRinging,
     takePendingRing,
     startOutgoingAlert,
     resetAllRinging,
@@ -556,6 +557,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     managerRef,
     routerRef,
     leaveVoiceCall,
+    isRinging,
     answerCall,
     declineCall,
   });

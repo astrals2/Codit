@@ -430,6 +430,14 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "notifications.battery.body":
     "Some phones close apps to save battery, which cuts calls and delays alerts. Under Battery, choose Unrestricted.",
   "notifications.battery.open": "Open settings",
+  "desktop.closeToTray.title": "Keep running when the window is closed",
+  "desktop.closeToTray.body":
+    "Codit stays next to the clock and keeps alerting you about messages and calls. When off, closing the window quits the app.",
+  "desktop.tray.title": "Codit is still running",
+  "desktop.tray.body":
+    "It stays next to the clock and alerts you about messages and calls. To quit, right-click the icon and choose Quit.",
+  "desktop.tray.open": "Open Codit",
+  "desktop.tray.quit": "Quit Codit",
   "chat.outbox.sending": "Sending...",
   "chat.outbox.queued": "Queued: sends when you are back online",
   "chat.outbox.cancel": "Cancel",

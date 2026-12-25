@@ -4,6 +4,7 @@ import {
   showNativeRichNotification,
   type NativeRichNotificationPayload,
 } from "@/lib/codit-native-bridge";
+import { showDesktopCallAlert } from "@/lib/desktop-background";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import {
   ANDROID_HIGH_PRIORITY_CHANNEL_ID,
@@ -152,13 +153,17 @@ function openNotificationLink(linkHref: string | null): void {
   }
 }
 
-/** Chamada toca também com a janela à vista mas sem foco. */
+/** Chamada toca também com a janela à vista mas sem foco; no desktop, tudo avisa. */
 export function shouldRaiseSystemAlert(
   category: string | undefined,
   visibility: DocumentVisibilityState,
   focused: boolean,
+  isDesktopApp = false,
 ): boolean {
-  return visibility !== "visible" || (category === "voice_call" && !focused);
+  return (
+    visibility !== "visible" ||
+    ((isDesktopApp || category === "voice_call") && !focused)
+  );
 }
 
 export async function showSystemNotification(
@@ -179,6 +184,7 @@ export async function showSystemNotification(
       metadata?.category,
       document.visibilityState,
       document.hasFocus?.() ?? true,
+      isTauriDesktop(),
     )
   ) {
     return;
@@ -186,6 +192,14 @@ export async function showSystemNotification(
 
   try {
     if (isTauriDesktop()) {
+      if (metadata?.category === "voice_call" && metadata.conversationId) {
+        await showDesktopCallAlert({
+          title,
+          body: body ?? "",
+          conversationId: metadata.conversationId,
+        });
+        return;
+      }
       const { isPermissionGranted, sendNotification } = await import(
         "@tauri-apps/plugin-notification"
       );

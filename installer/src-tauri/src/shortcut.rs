@@ -93,6 +93,26 @@ pub fn register_uninstall_entry(install_dir: &Path, target_exe: &Path) -> Result
     Ok(())
 }
 
+/// Mesmo `identifier` do app: o Windows só mostra avisos de quem tem um atalho no
+/// Menu Iniciar com a identidade usada neles.
+#[cfg(windows)]
+const CODIT_APP_ID: &str = "com.codit.app";
+
+#[cfg(windows)]
+unsafe fn set_app_identity(
+    shell_link: &windows::Win32::UI::Shell::IShellLinkW,
+) -> windows::core::Result<()> {
+    use windows::core::{Interface, PROPVARIANT};
+    use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
+    use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, PSCoerceToCanonicalValue};
+
+    let store: IPropertyStore = shell_link.cast()?;
+    let mut value = PROPVARIANT::from(CODIT_APP_ID);
+    PSCoerceToCanonicalValue(&PKEY_AppUserModel_ID, &mut value)?;
+    store.SetValue(&PKEY_AppUserModel_ID, &value)?;
+    store.Commit()
+}
+
 #[cfg(windows)]
 fn create_shortcut_in_known_folder(
     folder_id: &windows::core::GUID,
@@ -146,6 +166,9 @@ fn create_shortcut_in_known_folder(
             shell_link
                 .SetIconLocation(&target_h, 0)
                 .map_err(|err| format!("Falha ao definir ícone do atalho: {err}"))?;
+
+            // Sem ela o atalho ainda abre o Codit; só os avisos não aparecem.
+            let _ = set_app_identity(&shell_link);
 
             let persist_file: IPersistFile = shell_link
                 .cast()
