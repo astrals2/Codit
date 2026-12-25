@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import {
+  dismissNativeNotificationTag,
   showNativeRichNotification,
   type NativeRichNotificationPayload,
 } from "@/lib/codit-native-bridge";
@@ -124,6 +125,33 @@ function nextLocalNotificationId(): number {
   return lastLocalNotificationId;
 }
 
+const pageNotifications = new Map<string, Notification>();
+
+/** Fecha o aviso de uma conversa ou chamada que já foi vista, atendida ou terminou. */
+export function closeSystemNotification(tag: string): void {
+  dismissNativeNotificationTag(tag);
+  pageNotifications.get(tag)?.close();
+  pageNotifications.delete(tag);
+  // Os avisos do push pertencem ao service worker e ficariam na tela.
+  const worker = globalThis.navigator?.serviceWorker as
+    ServiceWorkerContainer | undefined;
+  void worker
+    ?.getRegistration()
+    .then((registration) => registration?.getNotifications({ tag }))
+    .then((list) => list?.forEach((item) => item.close()))
+    .catch(() => undefined);
+}
+
+/** Pelo roteador: recarregar a página derrubaria uma chamada em andamento. */
+function openNotificationLink(linkHref: string | null): void {
+  window.focus();
+  if (isSafeNotificationHref(linkHref)) {
+    window.dispatchEvent(
+      new CustomEvent("codit:native-navigate", { detail: { linkHref } }),
+    );
+  }
+}
+
 /** Chamada toca também com a janela à vista mas sem foco. */
 export function shouldRaiseSystemAlert(
   category: string | undefined,
@@ -232,15 +260,19 @@ export async function showSystemNotification(
       window.Notification.permission === "granted" &&
       !hasActiveWebPushRegistration()
     ) {
+      const tag = metadata?.tag ?? null;
       const notification = new window.Notification(title, {
         body: body ?? undefined,
         icon: "/icons/icon-192x192.png",
-      });
+        // Mesma conversa: troca o aviso anterior e alerta de novo.
+        ...(tag ? { tag, renotify: true } : {}),
+        requireInteraction: metadata?.category === "voice_call",
+      } as NotificationOptions);
+      if (tag) {
+        pageNotifications.set(tag, notification);
+      }
       notification.onclick = () => {
-        window.focus();
-        if (isSafeNotificationHref(linkHref)) {
-          window.location.assign(linkHref);
-        }
+        openNotificationLink(linkHref);
         notification.close();
       };
     }
@@ -368,12 +400,7 @@ export async function syncDailyStudyReminder(
                 icon: "/icons/icon-192x192.png",
               });
               notification.onclick = () => {
-                window.focus();
-                window.dispatchEvent(
-                  new CustomEvent("codit:native-navigate", {
-                    detail: { linkHref: "/trilhas" },
-                  }),
-                );
+                openNotificationLink("/trilhas");
                 notification.close();
               };
             }

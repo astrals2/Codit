@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CallButton, CallIcon } from "@/components/messaging/call-controls";
+import { CallAudioDevices } from "@/components/messaging/audio-device-list";
+import {
+  CallButton,
+  CallIcon,
+  MicrophoneControl,
+} from "@/components/messaging/call-controls";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
+
+const DEVICES_ID = "codit-call-stage-devices";
 
 type PipCorner = "br" | "bl" | "tr";
 
@@ -208,6 +215,7 @@ export function CallStagePanel({
   const [pinnedFeedKey, setPinnedFeedKey] = useState<string | null>(null);
   const [stageCollapsed, setStageCollapsed] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
   const [pipCorner, setPipCorner] = useState<PipCorner>("br");
   const [pipExpanded, setPipExpanded] = useState(false);
   const [retryingMic, setRetryingMic] = useState(false);
@@ -382,19 +390,13 @@ export function CallStagePanel({
       aria-label="Controles da chamada"
       className="mx-auto flex max-w-full flex-wrap items-center justify-center gap-2"
     >
-      <CallButton
-        icon={
-          !activeCall.hasMicrophone || activeCall.isMuted ? "micOff" : "mic"
-        }
-        tone={!activeCall.hasMicrophone || activeCall.isMuted ? "off" : "idle"}
-        label={
-          !activeCall.hasMicrophone
-            ? "Sem microfone"
-            : activeCall.isMuted
-              ? "Ativar microfone"
-              : "Silenciar microfone"
-        }
-        onClick={onToggleMute}
+      <MicrophoneControl
+        hasMicrophone={activeCall.hasMicrophone}
+        isMuted={activeCall.isMuted}
+        onToggleMute={onToggleMute}
+        devicesId={DEVICES_ID}
+        devicesOpen={devicesOpen}
+        onToggleDevices={() => setDevicesOpen((open) => !open)}
       />
       <CallButton
         icon={activeCall.isDeafened ? "headphonesOff" : "headphones"}
@@ -810,6 +812,12 @@ export function CallStagePanel({
       )}
 
       <div className="sticky bottom-0 codit-code-surface bg-[var(--bg-code)] pt-0.5">
+        {devicesOpen ? (
+          <CallAudioDevices
+            id={DEVICES_ID}
+            microphoneLabel={activeCall.microphoneLabel}
+          />
+        ) : null}
         {controls}
       </div>
     </section>

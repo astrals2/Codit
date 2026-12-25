@@ -13,7 +13,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { dismissNativeNotificationTag } from "@/lib/codit-native-bridge";
 import {
   emitMessagesChanged,
   emitNotificationsChanged,
@@ -62,7 +61,10 @@ import type {
 import { useNotificationChannels } from "@/modules/notifications/provider/use-notification-channels";
 import { useNotificationPrefs } from "@/modules/notifications/provider/use-notification-prefs";
 import { useNotificationToasts } from "@/modules/notifications/provider/use-notification-toasts";
-import { showSystemNotification } from "@/modules/notifications/system-notifications";
+import {
+  closeSystemNotification,
+  showSystemNotification,
+} from "@/modules/notifications/system-notifications";
 
 export type {
   ActiveNotificationToast,
@@ -166,7 +168,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     (conversationId: string | null) => {
       activeViewedConversationIdRef.current = conversationId;
       if (conversationId) {
-        dismissNativeNotificationTag(`conv:${conversationId}`);
+        closeSystemNotification(`conv:${conversationId}`);
       }
     },
     [],

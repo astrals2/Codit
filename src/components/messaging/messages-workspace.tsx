@@ -102,6 +102,7 @@ import {
   type ChatOutboxItem,
 } from "@/modules/messaging/chat-outbox";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
+import { useWatchCallRooms } from "@/modules/messaging/voice-call/call-room-observer";
 import {
   useNotificationsOptional,
 } from "@/modules/notifications/notifications-provider";
@@ -109,6 +110,9 @@ import {
   listUserFriendships,
   type FriendshipListItem,
 } from "@/modules/social/social-service";
+
+/** Cada grupo observado abre um canal do Realtime. */
+const MAX_WATCHED_GROUP_CALLS = 20;
 
 export function MessagesWorkspace() {
   const router = useRouter();
@@ -323,6 +327,20 @@ export function MessagesWorkspace() {
       conversations.find((item) => item.conversation.id === selectedId) ?? null,
     [conversations, selectedId],
   );
+
+  // Grupos mais recentes e a conversa aberta mostram quem já está em chamada.
+  const selectedConversationId = selectedSummary?.conversation.id;
+  const watchedCallRoomIds = useMemo(
+    () => [
+      ...conversations
+        .filter((item) => item.conversation.kind === "group")
+        .slice(0, MAX_WATCHED_GROUP_CALLS)
+        .map((item) => item.conversation.id),
+      ...(selectedConversationId ? [selectedConversationId] : []),
+    ],
+    [conversations, selectedConversationId],
+  );
+  useWatchCallRooms(watchedCallRoomIds);
 
   // Conversa aberta no celular: a barra inferior some (CSS em globals.css) e
   // volta quando o aluno sai para a lista ou para outra aba.

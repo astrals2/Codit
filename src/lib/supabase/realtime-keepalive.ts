@@ -22,8 +22,22 @@ export function reconnectRealtime(client: CoditSupabaseClient): void {
   realtime.connect();
 }
 
+/** Chrome e Edge não congelam a aba que segura uma trava. */
+function holdTabAwake(): () => void {
+  const locks = navigator.locks as LockManager | undefined;
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  void locks
+    ?.request("codit:keep-awake", { mode: "shared" }, () => held)
+    .catch(() => undefined);
+  return release;
+}
+
 export function keepRealtimeAlive(client: CoditSupabaseClient): () => void {
   const check = () => reconnectRealtime(client);
+  const releaseTab = holdTabAwake();
   let stopInterval: (() => void) | null = null;
 
   // Com a janela à vista o próprio cliente reconecta, com espera progressiva.
@@ -45,5 +59,6 @@ export function keepRealtimeAlive(client: CoditSupabaseClient): () => void {
     window.removeEventListener("online", check);
     stopInterval?.();
     stopInterval = null;
+    releaseTab();
   };
 }

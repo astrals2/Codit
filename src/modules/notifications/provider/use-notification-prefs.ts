@@ -202,7 +202,10 @@ export function useNotificationPrefs({
   );
 
   const resetPrefs = useCallback(() => {
-    const next = createDefaultNotificationPreferences();
+    const next = {
+      ...createDefaultNotificationPreferences(),
+      browserPushEnabled: prefsRef.current.browserPushEnabled,
+    };
     prefsRef.current = next;
     setPrefs(next);
     schedulePrefsPersistence(next);
@@ -240,7 +243,8 @@ export function useNotificationPrefs({
       }
 
       try {
-        const permissionPromptKey = `codit:native-notification-prompted:v2:${userId ?? "guest"}`;
+        // v3: até a v0.1.60, negar em outro aparelho desligava o push deste.
+        const permissionPromptKey = `codit:native-notification-prompted:v3:${userId ?? "guest"}`;
         if (window.localStorage.getItem(permissionPromptKey) === "1") return;
 
         if (permission === "granted") {

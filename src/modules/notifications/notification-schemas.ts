@@ -368,7 +368,9 @@ export function toDatabaseNotificationPrefs(
     mute_all: normalized.muteAll,
     toast_enabled: normalized.toastEnabled,
     sound_enabled: normalized.soundEnabled,
-    browser_push_enabled: normalized.browserPushEnabled,
+    // Ligar ou desligar o push vale para cada aparelho, que se registra ou sai da
+    // lista de envio. Gravar "false" aqui calava também o celular da pessoa.
+    browser_push_enabled: true,
     hide_push_preview: normalized.hidePushPreview,
     daily_reminder_enabled: normalized.dailyReminderEnabled,
     daily_reminder_time: normalized.dailyReminderTime,
@@ -483,7 +485,6 @@ export function isDefaultNotificationPreferences(
     prefs.muteAll === defaults.muteAll &&
     prefs.toastEnabled === defaults.toastEnabled &&
     prefs.soundEnabled === defaults.soundEnabled &&
-    prefs.browserPushEnabled === defaults.browserPushEnabled &&
     prefs.hidePushPreview === defaults.hidePushPreview &&
     prefs.dailyReminderEnabled === defaults.dailyReminderEnabled &&
     prefs.dailyReminderTime === defaults.dailyReminderTime &&

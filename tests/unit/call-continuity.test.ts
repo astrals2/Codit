@@ -196,6 +196,21 @@ describe("continuidade da chamada", () => {
     },
   );
 
+  it(
+    "refaz a rota em segundos quando só o caminho da mídia cai",
+    { repeats: 12 },
+    async () => {
+      await join("ana");
+      await join("bia");
+      // Troca de rede: o caminho antigo morre, mas os dois seguem na sala.
+      rtc.goOffline("bia");
+      await wait(1_000);
+      rtc.goOnline("bia");
+      await wait(9_500);
+      expect(rtc.hasMedia("ana", "bia")).toBe(true);
+    },
+  );
+
   it("refaz a conexão quando o outro lado criou uma nova", async () => {
     await join("ana");
     const bia = await join("bia");

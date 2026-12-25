@@ -191,9 +191,16 @@ export async function fetchUserNotificationPrefs(
     );
   }
 
-  const normalized = normalizeNotificationPreferences(data.notification_prefs);
-  writeLocalNotificationPrefs(normalized, user.id);
-  return normalized;
+  const accountPrefs = normalizeNotificationPreferences(
+    data.notification_prefs,
+  );
+  const prefs = {
+    ...accountPrefs,
+    browserPushEnabled:
+      localPrefs?.browserPushEnabled ?? accountPrefs.browserPushEnabled,
+  };
+  writeLocalNotificationPrefs(prefs, user.id);
+  return prefs;
 }
 
 export async function persistUserNotificationPrefs(

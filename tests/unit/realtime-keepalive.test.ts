@@ -86,6 +86,27 @@ describe("Realtime com a janela em segundo plano", () => {
     expect(hub.isConnected("ana")).toBe(false);
   });
 
+  it("segura uma trava compartilhada para o navegador não congelar a aba", async () => {
+    const request = vi.fn(
+      (_name: string, _options: LockOptions, hold: () => Promise<void>) =>
+        hold(),
+    );
+    vi.stubGlobal("navigator", { locks: { request } });
+    const { client } = await connectedClient();
+    const release = keepRealtimeAlive(client);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0]?.[1]).toEqual({ mode: "shared" });
+
+    let released = false;
+    void request.mock.results[0]?.value.then(() => (released = true));
+    await wait(60_000);
+    expect(released).toBe(false);
+    release();
+    await wait(0);
+    expect(released).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
   it("confere a conexão assim que a rede volta", async () => {
     const { hub, client } = await connectedClient();
     stop = keepRealtimeAlive(client);

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { dismissNativeNotificationTag } from "@/lib/codit-native-bridge";
 import {
   CALL_RINGING_TIMEOUT_MS,
   type IncomingCallNotice,
@@ -10,6 +9,7 @@ import {
   startIncomingCallRingtone,
   startOutgoingCallRingback,
 } from "@/modules/messaging/webrtc-media";
+import { closeSystemNotification } from "@/modules/notifications/system-notifications";
 
 export function useCallRinging() {
   const incomingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,7 +57,7 @@ export function useCallRinging() {
 
   const clearIncomingForConversation = useCallback(
     (conversationId: string) => {
-      dismissNativeNotificationTag(`call:${conversationId}`);
+      closeSystemNotification(`call:${conversationId}`);
       // O aviso pode ser de outra conversa: a que está tocando continua.
       if (ringingConversationRef.current !== conversationId) {
         return;

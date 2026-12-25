@@ -131,6 +131,8 @@ export interface VoiceCallManagerOptions {
 export const PENDING_SIGNAL_TTL_MS = 30_000;
 export const PENDING_SIGNAL_MAX_PER_SESSION = 64;
 export const NEGOTIATION_WATCHDOG_MS = 8_000;
+/** Queda recém-percebida costuma ser troca de rede: refaz a rota sem esperar o ciclo cheio. */
+export const DROPPED_ROUTE_RETRY_MS = 2_000;
 export const NEGOTIATION_MAX_ATTEMPTS = 4;
 /** Esgotadas as tentativas rápidas, insiste nesse ritmo enquanto a pessoa estiver na sala. */
 export const NEGOTIATION_SLOW_RETRY_MS = 30_000;

@@ -66,10 +66,10 @@ export function DraggableCallPanel({
     readStoredPosition(storageKey),
   );
 
-  const moveTo = useCallback((next: Position) => {
+  const place = useCallback((next: Position): Position | null => {
     const panel = panelRef.current;
     if (!panel) {
-      return;
+      return null;
     }
     const clamped = clampPanelPosition(
       next,
@@ -77,25 +77,43 @@ export function DraggableCallPanel({
       { width: window.innerWidth, height: window.innerHeight },
     );
     setPosition(clamped);
+    return clamped;
+  }, []);
+
+  const moveTo = useCallback((next: Position) => {
+    const placed = place(next);
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(clamped));
+      if (placed) {
+        window.localStorage.setItem(storageKey, JSON.stringify(placed));
+      }
     } catch {
       // Sem armazenamento, a posição vale só até recarregar.
     }
-  }, [storageKey]);
+  }, [place, storageKey]);
 
-  // Posição salva em uma janela maior não pode deixar o painel fora da tela.
+  // Janela menor ou painel que cresceu (lista de aparelhos aberta) não podem
+  // deixá-lo fora da tela; a posição escolhida volta quando houver espaço.
   useEffect(() => {
     const keepVisible = () => {
       const stored = readStoredPosition(storageKey);
       if (stored) {
-        moveTo(stored);
+        place(stored);
       }
     };
     keepVisible();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(keepVisible);
+    if (panelRef.current) {
+      observer?.observe(panelRef.current);
+    }
     window.addEventListener("resize", keepVisible);
-    return () => window.removeEventListener("resize", keepVisible);
-  }, [moveTo, storageKey]);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", keepVisible);
+    };
+  }, [place, storageKey]);
 
   function handlePointerDown(event: PointerEvent<HTMLElement>) {
     if (event.button !== 0 || (event.target as Element).closest("button, a")) {

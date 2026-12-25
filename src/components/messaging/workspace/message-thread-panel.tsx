@@ -46,6 +46,10 @@ import { ChatImageAttachment } from "@/components/messaging/chat-image-attachmen
 import { CodeMessageBlock } from "@/components/messaging/code-message-block";
 import { ConversationSearchBar } from "@/components/messaging/workspace/conversation-search-bar";
 import {
+  OngoingCallBanner,
+  useOngoingCall,
+} from "@/components/messaging/workspace/ongoing-call";
+import {
   formatDateSeparatorLabel,
   formatLastSeenLabel,
   formatShortTime,
@@ -230,6 +234,7 @@ export function MessageThreadPanel({
   const headerMenuRef = useRef<HTMLDivElement | null>(null);
   const [wallpaperDialogOpen, setWallpaperDialogOpen] = useState(false);
   const [callPlusDialog, setCallPlusDialog] = useState<"study" | "code" | null>(null);
+  const ongoingCall = useOngoingCall(selectedSummary);
   const wallpaperStore = useChatWallpaperStore(userId);
   const colorMode = useResolvedColorMode();
   const wallpaper = resolveChatWallpaper(
@@ -458,8 +463,12 @@ export function MessageThreadPanel({
                   isJoiningCall || !selectedSummary.canSendMessages || !isOnline
                 }
                 onClick={() => onJoinVoiceCall()}
-                title="Iniciar chamada de voz"
-                aria-label="Iniciar chamada de voz"
+                title={
+                  ongoingCall ? "Entrar na chamada" : "Iniciar chamada de voz"
+                }
+                aria-label={
+                  ongoingCall ? "Entrar na chamada" : "Iniciar chamada de voz"
+                }
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-2.5 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
                 <svg
@@ -476,7 +485,11 @@ export function MessageThreadPanel({
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                 </svg>
                 <span className="hidden sm:inline">
-                  {isJoiningCall ? "Conectando..." : "Voz"}
+                  {isJoiningCall
+                    ? "Conectando..."
+                    : ongoingCall
+                      ? "Entrar"
+                      : "Voz"}
                 </span>
               </button>
 
@@ -486,8 +499,16 @@ export function MessageThreadPanel({
                   isJoiningCall || !selectedSummary.canSendMessages || !isOnline
                 }
                 onClick={() => onJoinVoiceCall({ withVideo: true })}
-                title="Iniciar chamada de vídeo"
-                aria-label="Iniciar chamada de vídeo"
+                title={
+                  ongoingCall
+                    ? "Entrar na chamada com vídeo"
+                    : "Iniciar chamada de vídeo"
+                }
+                aria-label={
+                  ongoingCall
+                    ? "Entrar na chamada com vídeo"
+                    : "Iniciar chamada de vídeo"
+                }
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
                 <svg
@@ -873,6 +894,13 @@ export function MessageThreadPanel({
               />
             ) : null
           }
+        />
+      ) : ongoingCall ? (
+        <OngoingCallBanner
+          call={ongoingCall}
+          disabled={!selectedSummary.canSendMessages || !isOnline}
+          isJoining={isJoiningCall}
+          onJoin={() => onJoinVoiceCall()}
         />
       ) : null}
 

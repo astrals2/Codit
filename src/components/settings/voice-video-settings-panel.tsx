@@ -153,7 +153,7 @@ export function VoiceVideoSettingsPanel() {
     <div className="space-y-5">
       <SettingsPanel
         title="Voz e vídeo"
-        description="Ajustes valem para este aparelho. Microfone e processamento entram em vigor na próxima chamada; o volume de saída muda na hora."
+        description="Ajustes valem para este aparelho e mudam na hora, inclusive durante uma chamada."
         actions={
           <SecondaryButton
             onClick={() => voicePrefsStore.reset()}

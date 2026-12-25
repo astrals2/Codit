@@ -137,6 +137,62 @@ describe("notifications preferences & delivery logic", () => {
     expect(normalizeNotificationPreferences("corrupted")).toEqual(defaults);
   });
 
+  it("recusar o push neste aparelho não o desliga nos outros", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+      },
+    });
+    const accountPrefs = (browser_push_enabled: boolean) =>
+      ({
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: {
+                  notification_prefs: {
+                    browser_push_enabled,
+                    sound_enabled: false,
+                  },
+                },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      }) as unknown as CoditSupabaseClient;
+    const user = { id: USER_A, user_metadata: {} };
+    const withPush = (browserPushEnabled: boolean) =>
+      normalizeNotificationPreferences({ browserPushEnabled });
+
+    // O servidor filtra o envio por esta chave: só os aparelhos registrados recebem.
+    expect(
+      toDatabaseNotificationPrefs(withPush(false)).browser_push_enabled,
+    ).toBe(true);
+
+    // Aparelho novo começa com o que a conta usa.
+    expect(
+      (await fetchUserNotificationPrefs(user, accountPrefs(true)))
+        .browserPushEnabled,
+    ).toBe(true);
+
+    for (const choice of [true, false]) {
+      writeLocalNotificationPrefs(withPush(choice), USER_A);
+      const fetched = await fetchUserNotificationPrefs(
+        user,
+        accountPrefs(!choice),
+      );
+      expect(fetched.browserPushEnabled).toBe(choice);
+      expect(fetched.soundEnabled).toBe(false);
+      expect(readLocalNotificationPrefs(USER_A)?.browserPushEnabled).toBe(
+        choice,
+      );
+    }
+    expect(isDefaultNotificationPreferences(withPush(true))).toBe(true);
+  });
+
   it("normalizes quiet hours and rejects invalid timezones", () => {
     const parsed = normalizeNotificationPreferences({
       quiet_hours_enabled: true,

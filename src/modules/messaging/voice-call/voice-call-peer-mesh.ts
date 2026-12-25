@@ -1,6 +1,7 @@
 import type { CallSignalEnvelope } from "@/modules/messaging/messaging-schemas";
 import {
   isPolitePeer,
+  DROPPED_ROUTE_RETRY_MS,
   NEGOTIATION_MAX_ATTEMPTS,
   NEGOTIATION_SLOW_RETRY_MS,
   NEGOTIATION_WATCHDOG_MS,
@@ -119,8 +120,12 @@ export function schedulePeerNegotiationWatchdog(
   if (entry.watchdogTimer !== null) {
     clearTimeout(entry.watchdogTimer);
   }
-  const baseDelay =
-    entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS
+  const hasJustDropped =
+    entry.pc.connectionState === "disconnected" &&
+    entry.negotiationAttempts === 0;
+  const baseDelay = hasJustDropped
+    ? DROPPED_ROUTE_RETRY_MS
+    : entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS
       ? NEGOTIATION_SLOW_RETRY_MS
       : NEGOTIATION_WATCHDOG_MS;
   // Jitter evita que os dois lados refaçam a offer no mesmo instante.

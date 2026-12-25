@@ -2,96 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { CallAudioDevices } from "@/components/messaging/audio-device-list";
 import {
   CallButton,
   callButtonClass,
   CallIcon,
+  MicrophoneControl,
 } from "@/components/messaging/call-controls";
 import { DraggableCallPanel } from "@/components/messaging/draggable-call-panel";
+import { RemoteAudioPlayer } from "@/components/messaging/remote-audio-player";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { emitAppToast } from "@/lib/app-toast";
 import { normalizePathname } from "@/lib/navigation";
 import { CALL_RINGING_TIMEOUT_SECONDS } from "@/modules/messaging/messaging-schemas";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
-import { voicePrefsStore } from "@/modules/settings/voice-settings";
 
-function RemoteAudioPlayer({
-  stream,
-  deafened,
-}: {
-  stream: MediaStream;
-  deafened: boolean;
-}) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const boostGainRef = useRef<GainNode | null>(null);
-  const prefs = voicePrefsStore.useValue();
-  // Acima de 100% o volume nativo do elemento não amplifica: usa um GainNode.
-  const boosted = prefs.outputVolume > 100;
-
-  useEffect(() => {
-    const element = audioRef.current;
-    if (!element) {
-      return;
-    }
-    element.srcObject = stream;
-    void element.play().catch(() => undefined);
-
-    return () => {
-      element.srcObject = null;
-    };
-  }, [stream]);
-
-  useEffect(() => {
-    const element = audioRef.current;
-    if (element) {
-      element.volume = Math.min(1, prefs.outputVolume / 100);
-      element.muted = deafened || boosted;
-    }
-    if (boostGainRef.current) {
-      boostGainRef.current.gain.value = deafened ? 0 : prefs.outputVolume / 100;
-    }
-  }, [deafened, boosted, prefs.outputVolume]);
-
-  useEffect(() => {
-    const element = audioRef.current as
-      (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null;
-    if (element && typeof element.setSinkId === "function") {
-      void element.setSinkId(prefs.outputDeviceId).catch(() => undefined);
-    }
-  }, [prefs.outputDeviceId]);
-
-  // deafened e volume mudam pelo efeito acima via boostGainRef; aqui só o valor inicial.
-  const readInitialGain = useEffectEvent(() =>
-    deafened ? 0 : voicePrefsStore.read().outputVolume / 100,
-  );
-
-  useEffect(() => {
-    if (!boosted || typeof AudioContext === "undefined") {
-      return;
-    }
-    const context = new AudioContext() as AudioContext & {
-      setSinkId?: (id: string) => Promise<void>;
-    };
-    if (prefs.outputDeviceId && typeof context.setSinkId === "function") {
-      void context.setSinkId(prefs.outputDeviceId).catch(() => undefined);
-    }
-    const gain = context.createGain();
-    gain.gain.value = readInitialGain();
-    context.createMediaStreamSource(stream).connect(gain);
-    gain.connect(context.destination);
-    void context.resume().catch(() => undefined);
-    boostGainRef.current = gain;
-
-    return () => {
-      boostGainRef.current = null;
-      void context.close().catch(() => undefined);
-    };
-  }, [stream, boosted, prefs.outputDeviceId]);
-
-  return (
-    <audio ref={audioRef} autoPlay playsInline muted={deafened || boosted} />
-  );
-}
+const DEVICES_ID = "codit-floating-call-devices";
 
 function formatCallDuration(startedAt: number, nowMs: number): string {
   const totalSeconds = Math.max(0, Math.floor((nowMs - startedAt) / 1000));
@@ -105,6 +32,7 @@ export function GlobalCallOverlay() {
   const {
     activeCall,
     incomingCall,
+    callError,
     isOutgoingRinging,
     toggleMute,
     toggleDeafen,
@@ -113,10 +41,20 @@ export function GlobalCallOverlay() {
     leaveVoiceCall,
     acceptIncomingCall,
     dismissIncomingCall,
+    clearCallError,
   } = useVoiceCall();
 
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [devicesOpen, setDevicesOpen] = useState(false);
   const isMessagesRoute = normalizePathname(pathname) === "/mensagens";
+
+  // Em /mensagens o aviso aparece na própria tela; no resto do app sumia.
+  useEffect(() => {
+    if (callError && !isMessagesRoute) {
+      emitAppToast({ tone: "warning", title: "Chamada", detail: callError });
+      clearCallError();
+    }
+  }, [callError, clearCallError, isMessagesRoute]);
 
   useEffect(() => {
     if (!activeCall && !incomingCall) {
@@ -259,20 +197,32 @@ export function GlobalCallOverlay() {
                   : formatCallDuration(activeCall.startedAt, nowMs)}
               </span>
             </p>
+            {!activeCall.hasMicrophone && activeCall.micWarning ? (
+              <p
+                role="status"
+                className="w-0 min-w-full px-1 text-[11px] text-[var(--status-warning)]"
+              >
+                {activeCall.micWarning}
+              </p>
+            ) : null}
+            {devicesOpen ? (
+              <CallAudioDevices
+                id={DEVICES_ID}
+                microphoneLabel={activeCall.microphoneLabel}
+              />
+            ) : null}
             <div
               role="toolbar"
               aria-label="Controles da chamada"
               className="flex items-center justify-center gap-2"
             >
-              <CallButton
-                icon={activeCall.isMuted ? "micOff" : "mic"}
-                tone={activeCall.isMuted ? "off" : "idle"}
-                label={
-                  activeCall.isMuted
-                    ? "Ativar microfone"
-                    : "Silenciar microfone"
-                }
-                onClick={toggleMute}
+              <MicrophoneControl
+                hasMicrophone={activeCall.hasMicrophone}
+                isMuted={activeCall.isMuted}
+                onToggleMute={toggleMute}
+                devicesId={DEVICES_ID}
+                devicesOpen={devicesOpen}
+                onToggleDevices={() => setDevicesOpen((open) => !open)}
               />
               <CallButton
                 icon={activeCall.isDeafened ? "headphonesOff" : "headphones"}

@@ -90,6 +90,53 @@ export function callButtonClass(tone: CallTone, wide = false): string {
   } ${TONES[tone]}`;
 }
 
+/** Microfone com a seta que abre a escolha de aparelhos sem sair da chamada. */
+export function MicrophoneControl({
+  hasMicrophone,
+  isMuted,
+  onToggleMute,
+  devicesId,
+  devicesOpen,
+  onToggleDevices,
+}: {
+  hasMicrophone: boolean;
+  isMuted: boolean;
+  onToggleMute: () => void;
+  devicesId: string;
+  devicesOpen: boolean;
+  onToggleDevices: () => void;
+}) {
+  const off = !hasMicrophone || isMuted;
+  const devicesLabel = "Trocar microfone ou saída de áudio";
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-white/10">
+      <button
+        type="button"
+        aria-label={devicesLabel}
+        title={devicesLabel}
+        aria-expanded={devicesOpen}
+        aria-controls={devicesOpen ? devicesId : undefined}
+        onClick={onToggleDevices}
+        className="inline-flex h-11 w-8 items-center justify-center rounded-l-full text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        <CallIcon name={devicesOpen ? "expand" : "collapse"} size={16} />
+      </button>
+      <CallButton
+        icon={off ? "micOff" : "mic"}
+        tone={off ? "off" : "idle"}
+        label={
+          !hasMicrophone
+            ? "Sem microfone. Tentar de novo"
+            : isMuted
+              ? "Ativar microfone"
+              : "Silenciar microfone"
+        }
+        onClick={onToggleMute}
+      />
+    </span>
+  );
+}
+
 export function CallButton({
   icon,
   label,

@@ -9,6 +9,10 @@ import {
 import { useActivityLabel } from "@/components/profile/presence-indicators";
 import { DailyGoalMiniRing } from "@/components/today/daily-goal-ring";
 import { useDailyGoalSnapshot } from "@/components/today/use-daily-goal";
+import {
+  AudioDeviceList,
+  type AudioDeviceKind,
+} from "@/components/messaging/audio-device-list";
 import type { DailyGoalSnapshot } from "@/modules/learning/daily-goal";
 import { resolveNameplateVisual } from "@/components/social/user-nameplate-card";
 import { UserAvatar } from "@/components/social/user-avatar";
@@ -16,12 +20,7 @@ import type { ProfileRow } from "@/lib/supabase/database.types";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
 import { usePresence } from "@/modules/profiles/presence-store";
-import {
-  listAudioDevices,
-  supportsOutputDeviceSelection,
-  voicePrefsStore,
-  type AudioDeviceOption,
-} from "@/modules/settings/voice-settings";
+import { voicePrefsStore } from "@/modules/settings/voice-settings";
 
 const ICONS = {
   mic: "M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm-6-3a6 6 0 0 0 12 0m-6 6v3",
@@ -57,8 +56,6 @@ function Icon({
   );
 }
 
-type DeviceKind = "input" | "output";
-
 function DeviceControl({
   kind,
   active,
@@ -70,14 +67,14 @@ function DeviceControl({
   onOpenChange,
   children,
 }: {
-  kind: DeviceKind;
+  kind: AudioDeviceKind;
   active: boolean;
   label: string;
   menuLabel: string;
   onToggle: () => void;
   icon: keyof typeof ICONS;
   open: boolean;
-  onOpenChange: (next: DeviceKind | null) => void;
+  onOpenChange: (next: AudioDeviceKind | null) => void;
   children: ReactNode;
 }) {
   const tone = active
@@ -111,66 +108,16 @@ function DeviceControl({
   );
 }
 
-function DeviceMenu({ kind, inCall }: { kind: DeviceKind; inCall: boolean }) {
-  const prefs = voicePrefsStore.useValue();
-  const [devices, setDevices] = useState<AudioDeviceOption[] | null>(null);
-  const selected =
-    kind === "input" ? prefs.inputDeviceId : prefs.outputDeviceId;
-  const unsupported = kind === "output" && !supportsOutputDeviceSelection();
-
-  useEffect(() => {
-    let alive = true;
-    void listAudioDevices()
-      .then((result) => (kind === "input" ? result.inputs : result.outputs))
-      .catch(() => [])
-      .then((list) => {
-        if (alive) {
-          setDevices(list.filter((item) => item.deviceId !== "default"));
-        }
-      });
-    return () => {
-      alive = false;
-    };
-  }, [kind]);
-
-  const options = [{ deviceId: "", label: "Padrão do sistema" }, ...(devices ?? [])];
-
+function DeviceMenu({
+  kind,
+  inUse,
+}: {
+  kind: AudioDeviceKind;
+  inUse?: string | null;
+}) {
   return (
     <div className="codit-glass-popover absolute bottom-full left-0 right-0 z-50 mb-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.7)]">
-      <p className="px-2 py-1 text-xs font-semibold text-[var(--text-primary)]">
-        {kind === "input" ? "Dispositivo de entrada" : "Dispositivo de saída"}
-      </p>
-      {unsupported ? (
-        <p className="px-2 py-1 text-xs text-[var(--text-muted)]">
-          Este navegador não permite escolher a saída de áudio.
-        </p>
-      ) : (
-        <ul>
-          {options.map((device) => (
-            <li key={device.deviceId || "padrao"}>
-              <button
-                type="button"
-                aria-pressed={selected === device.deviceId}
-                onClick={() =>
-                  voicePrefsStore.update(
-                    kind === "input"
-                      ? { inputDeviceId: device.deviceId }
-                      : { outputDeviceId: device.deviceId },
-                  )
-                }
-                className="flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--text-primary)]"
-              >
-                <span className="truncate">{device.label}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {kind === "input" && inCall ? (
-        <p className="px-2 py-1 text-[11px] text-[var(--text-muted)]">
-          A troca de microfone vale na próxima chamada.
-        </p>
-      ) : null}
+      <AudioDeviceList kind={kind} inUse={inUse} />
       <Link
         href="/conta#voice"
         className="mt-1 flex min-h-8 items-center rounded-md border-t border-[var(--border-subtle)] px-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
@@ -188,7 +135,7 @@ export function SidebarUserPanelView({
   goalSnapshot = null,
   muted,
   deafened,
-  inCall,
+  microphoneLabel = null,
   onToggleMute,
   onToggleDeafen,
 }: {
@@ -198,11 +145,12 @@ export function SidebarUserPanelView({
   goalSnapshot?: DailyGoalSnapshot | null;
   muted: boolean;
   deafened: boolean;
-  inCall: boolean;
+  /** Microfone em uso na chamada; `null` fora dela. */
+  microphoneLabel?: string | null;
   onToggleMute: () => void;
   onToggleDeafen: () => void;
 }) {
-  const [openMenu, setOpenMenu] = useState<DeviceKind | null>(null);
+  const [openMenu, setOpenMenu] = useState<AudioDeviceKind | null>(null);
   const [failedPlateUrl, setFailedPlateUrl] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -302,7 +250,7 @@ export function SidebarUserPanelView({
         open={openMenu === "input"}
         onOpenChange={setOpenMenu}
       >
-        <DeviceMenu kind="input" inCall={inCall} />
+        <DeviceMenu kind="input" inUse={microphoneLabel} />
       </DeviceControl>
       <DeviceControl
         kind="output"
@@ -314,7 +262,7 @@ export function SidebarUserPanelView({
         open={openMenu === "output"}
         onOpenChange={setOpenMenu}
       >
-        <DeviceMenu kind="output" inCall={inCall} />
+        <DeviceMenu kind="output" />
       </DeviceControl>
       <SettingsLink className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]" />
     </div>
@@ -359,7 +307,7 @@ export function SidebarUserPanel() {
       goalSnapshot={goalSnapshot}
       muted={muted}
       deafened={deafened}
-      inCall={Boolean(activeCall)}
+      microphoneLabel={activeCall?.microphoneLabel ?? null}
       onToggleMute={() => {
         if (activeCall) {
           toggleMute();
