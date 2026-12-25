@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   countOfflineAttempts,
+  discardOfflineAttempt,
   enqueueOfflineAttempt,
   flushOfflineAttempts,
   MAX_QUEUED_ATTEMPTS,
@@ -105,6 +106,55 @@ describe("offline-attempt-queue: falhas", () => {
     expect(countOfflineAttempts("u1", storage)).toBe(1);
     await flushOfflineAttempts("u1", send, storage);
     expect(countOfflineAttempts("u1", storage)).toBe(0);
+  });
+
+  it("falha temporária não gasta tentativas: o resultado espera o servidor voltar", async () => {
+    const storage = memoryStorageForFailures();
+    enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    const send = vi.fn().mockRejectedValue(new Error("Espere alguns minutos"));
+    for (let i = 0; i < 6; i += 1) {
+      await flushOfflineAttempts("u1", send, storage, {
+        isTemporaryError: () => true,
+      });
+    }
+    expect(countOfflineAttempts("u1", storage)).toBe(1);
+    send.mockResolvedValue({});
+    expect(await flushOfflineAttempts("u1", send, storage)).toBe(1);
+  });
+
+  it("não perde o que entra na fila durante o envio", async () => {
+    const storage = memoryStorageForFailures();
+    enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    const send = vi.fn(async () => {
+      if (send.mock.calls.length === 1)
+        enqueueOfflineAttempt("u1", attemptForFailures("b"), storage);
+    });
+    expect(await flushOfflineAttempts("u1", send, storage)).toBe(1);
+    expect(countOfflineAttempts("u1", storage)).toBe(1);
+    expect(await flushOfflineAttempts("u1", send, storage)).toBe(1);
+    expect(countOfflineAttempts("u1", storage)).toBe(0);
+  });
+
+  it("dois envios ao mesmo tempo não mandam a tentativa em dobro", async () => {
+    const storage = memoryStorageForFailures();
+    enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    const send = vi.fn(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    const results = await Promise.all([
+      flushOfflineAttempts("u1", send, storage),
+      flushOfflineAttempts("u1", send, storage),
+    ]);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(results.reduce((sum, sent) => sum + sent, 0)).toBe(1);
+  });
+
+  it("remove da fila só a tentativa já salva por outro caminho", () => {
+    const storage = memoryStorageForFailures();
+    const first = enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    enqueueOfflineAttempt("u1", attemptForFailures("a"), storage);
+    discardOfflineAttempt("u2", first, storage);
+    expect(countOfflineAttempts("u1", storage)).toBe(2);
+    discardOfflineAttempt("u1", first, storage);
+    expect(countOfflineAttempts("u1", storage)).toBe(1);
   });
 });
 

@@ -169,6 +169,36 @@ describe("learning-service", () => {
     expect(second.already_completed).toBe(true);
   });
 
+  it("diz se vale reenviar a tentativa que o servidor não registrou", async () => {
+    const failWith = async (error: { code?: string; message: string }, status: number) => {
+      const client = {
+        rpc: vi.fn().mockResolvedValue({ data: null, error, status }),
+      } as unknown as Parameters<typeof recordLessonAttempt>[1];
+      const input = {
+        lessonId: "550e8400-e29b-41d4-a716-446655440000",
+        code: "function saudar(n){return n;}",
+        passed: true,
+        passedCases: 1,
+        totalCases: 1,
+        executionMs: 1,
+        hintLevelUsed: 0,
+      };
+      return recordLessonAttempt(input, client).then(
+        () => "salva",
+        (err: LearningServiceError) => err.attemptFailure,
+      );
+    };
+    expect(await failWith({ code: "P0001", message: "Submissão inconsistente para conclusão da lição." }, 400)).toBe("refused");
+    expect(await failWith({ code: "P0002", message: "Lição não encontrada ou não publicada." }, 400)).toBe("refused");
+    expect(
+      await failWith({ code: "P0001", message: "Muitas lições concluídas em pouco tempo. Espere alguns minutos e envie de novo." }, 400),
+    ).toBe("temporary");
+    expect(await failWith({ message: "TypeError: Failed to fetch" }, 0)).toBe("temporary");
+    expect(await failWith({ message: "boom" }, 503)).toBe("temporary");
+    expect(await failWith({ code: "PGRST303", message: "JWT expired" }, 401)).toBe("temporary");
+    expect(await failWith({ code: "42501", message: "permission denied" }, 403)).toBe("unknown");
+  });
+
   it("throws LearningServiceError on invalid lessonId before hitting Supabase", async () => {
     await expect(
       recordLessonAttempt({

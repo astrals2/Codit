@@ -1332,6 +1332,9 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "lesson.section.history": "History and race against your record",
   "lesson.section.awaiting": "Waiting for a run",
   "lesson.reset": "Reset to starter",
+  "lesson.unsaved.title": "The tests passed, but your progress isn't saved yet",
+  "lesson.unsaved.queued": "The result is kept on this device and will be sent again automatically.",
+  "lesson.unsaved.retry": "Save now",
   "lesson.done.title": "Challenge complete!",
   "lesson.next": "Go to next lesson",
   "lesson.backToTracksShort": "Back to tracks",
@@ -1611,6 +1614,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "today.panel.partial": "{{remaining}} more to hit your goal.",
   "today.panel.reached": "Goal reached. Anything else today is a bonus.",
   "today.panel.streakCloses": "Your streak closes at midnight.",
+  "today.panel.streakClosesAt": "Your streak closes at {{time}} your time.",
   "today.review.title": "60 s review",
   "today.review.hint": "Go over what you have seen before it slips away.",
 

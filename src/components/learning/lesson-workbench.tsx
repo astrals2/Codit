@@ -22,6 +22,7 @@ import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-p
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
 import { LessonMoreMenu } from "@/components/learning/lesson-more-menu";
 import { LessonOctopyMood } from "@/components/learning/lesson-octopy-mood";
+import { LessonUnsavedNotice } from "@/components/learning/lesson-unsaved-notice";
 import { LessonVictoryCard, useBestAttemptMs } from "@/components/learning/lesson-victory-card";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
 import { activeHelpView, guardTimeline, helpAppliedKey, restoreOwnCode, type HelpView } from "@/modules/learning/help-view";
@@ -65,7 +66,10 @@ import {
   normalizeLessonLanguage,
   runLessonForLanguage,
 } from "@/modules/learning/lesson-language-runner";
-import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import {
+  getBadgeMeta,
+  type RecordLessonAttemptInput,
+} from "@/modules/learning/learning-schemas";
 import { parseLessonExplainer } from "@/modules/learning/lesson-explainer";
 import { learningAuthHref, resolveTrackUnlock } from "@/modules/learning/track-unlock";
 import { useTrackUnlock } from "@/modules/learning/use-track-unlock";
@@ -74,6 +78,7 @@ import {
   saveLessonBundle,
 } from "@/modules/learning/lesson-offline-cache";
 import {
+  discardOfflineAttempt,
   enqueueOfflineAttempt,
   flushOfflineAttempts,
 } from "@/modules/learning/offline-attempt-queue";
@@ -113,6 +118,8 @@ function toEditorLanguage(language: string): CodeEditorLanguage {
   return "plain";
 }
 
+const OFFLINE_RETRY_MS = 60_000;
+
 export function LessonWorkbench() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug")?.trim() ?? "";
@@ -146,6 +153,12 @@ export function LessonWorkbench() {
   const consoleRef = useRef<HTMLElement | null>(null);
   const [running, setRunning] = useState(false);
   const [savingAttempt, setSavingAttempt] = useState(false);
+  // Última tentativa que o servidor não registrou (`queuedId` nulo: ele recusou).
+  const [unsaved, setUnsaved] = useState<{
+    input: RecordLessonAttemptInput;
+    reason: string;
+    queuedId: string | null;
+  } | null>(null);
   const [runSummary, setRunSummary] = useState<AssertRunSummary | null>(null);
   // Conta execuções para reiniciar a revelação dos casos a cada nova rodada.
   const [runSeq, setRunSeq] = useState(0);
@@ -233,12 +246,13 @@ export function LessonWorkbench() {
         {
           // Recusa do servidor com a rede ativa (lição removida, dado inválido) não se resolve sozinha.
           isPermanentError: (error) =>
-            navigator.onLine &&
-            error instanceof LearningServiceError &&
-            !/fetch|network|rede|conex/i.test(error.message),
+            error instanceof LearningServiceError && error.attemptFailure === "refused",
+          isTemporaryError: (error) =>
+            error instanceof LearningServiceError && error.attemptFailure === "temporary",
         },
       );
       if (sent > 0) {
+        setUnsaved(null);
         emitAppToast({
           tone: "success",
           title: t("lesson.toast.synced"),
@@ -249,7 +263,11 @@ export function LessonWorkbench() {
     }
     void flush();
     window.addEventListener("online", flush);
-    return () => window.removeEventListener("online", flush);
+    const retryId = window.setInterval(flush, OFFLINE_RETRY_MS);
+    return () => {
+      window.removeEventListener("online", flush);
+      window.clearInterval(retryId);
+    };
   }, [user, refreshProfile, t]);
 
   useEffect(() => {
@@ -274,6 +292,7 @@ export function LessonWorkbench() {
         if (cancelled) return;
         setBundle(result);
         setRunSummary(null);
+        setUnsaved(null);
         setLastRpcResult(null);
         setHintLevelUsed(0);
         setErrorMessage(null);
@@ -306,6 +325,7 @@ export function LessonWorkbench() {
         if (cached) {
           setBundle(cached);
           setRunSummary(null);
+          setUnsaved(null);
           setLastRpcResult(null);
           setHintLevelUsed(0);
           setErrorMessage(null);
@@ -387,6 +407,69 @@ export function LessonWorkbench() {
     bundle?.progress?.status === "completed" ||
     lastRpcResult?.status === "completed";
 
+  async function saveAttempt(input: RecordLessonAttemptInput, queuedId?: string) {
+    const client = getSupabaseClient();
+    if (!client || !user) return;
+    const keepInQueue = () => queuedId ?? enqueueOfflineAttempt(user.id, input);
+    if (!navigator.onLine) {
+      setUnsaved({ input, reason: t("lesson.toast.offline"), queuedId: keepInQueue() });
+      emitAppToast({
+        tone: "info",
+        title: t("lesson.toast.offline"),
+        detail: t("lesson.toast.offlineQueued"),
+      });
+      return;
+    }
+    setSavingAttempt(true);
+    try {
+      const rpcResult = await recordLessonAttempt(input, client);
+      if (queuedId) discardOfflineAttempt(user.id, queuedId);
+      setUnsaved(null);
+      setLastRpcResult(rpcResult);
+      if (duel?.status === "active" && duel.lesson_id === input.lessonId) {
+        // Depois do registro: a vitória é conferida pela submissão no banco.
+        void reportDuel(input.passedCases).catch(() => undefined);
+      }
+      if (!input.passed) return;
+      if (rpcResult.xp_earned > 0) {
+        const unlocked = rpcResult.newly_unlocked_badges.length > 0;
+        uiFeedback(unlocked ? "levelUp" : "complete");
+        celebrate({
+          origin: testsSectionRef.current,
+          size: unlocked ? "large" : "small",
+        });
+        // XP e sequência aparecem na tela de vitória; o toast fica só para emblemas novos.
+        if (unlocked) {
+          emitAppToast({
+            tone: "success",
+            title: t("lesson.toast.completed", { xp: rpcResult.xp_earned }),
+            detail: t("lesson.toast.newBadge", {
+              badges: rpcResult.newly_unlocked_badges
+                .map((id) => getBadgeMeta(id).label)
+                .join(", "),
+            }),
+          });
+        }
+      } else {
+        emitAppToast({
+          tone: "info",
+          title: t("lesson.toast.allPassed"),
+          detail: t("lesson.toast.alreadyDone"),
+        });
+      }
+      await refreshProfile();
+    } catch (err) {
+      const refused = err instanceof LearningServiceError && err.attemptFailure === "refused";
+      if (refused && queuedId) discardOfflineAttempt(user.id, queuedId);
+      const reason =
+        err instanceof LearningServiceError ? err.message : t("lesson.toast.saveFailedDetail");
+      setUnsaved({ input, reason, queuedId: refused ? null : keepInQueue() });
+      emitAppToast({ tone: "error", title: t("lesson.toast.saveFailed"), detail: reason });
+    } finally {
+      setSavingAttempt(false);
+    }
+  }
+
   async function handleRunTests() {
     if (!bundle || running) {
       return;
@@ -410,6 +493,7 @@ export function LessonWorkbench() {
         { onPyodideProgress: (progress) => setPyodideProgress(progress) },
       );
       setRunSummary(summary);
+      setUnsaved(null);
       setRunSeq((current) => current + 1);
       // No celular a cena fica abaixo do enunciado: leva a pessoa até ela (UX-07).
       if (window.matchMedia("(max-width: 1023px)").matches) {
@@ -439,82 +523,16 @@ export function LessonWorkbench() {
       }
 
       if (user && !helpView) {
-        const client = getSupabaseClient();
-        if (client) {
-          setSavingAttempt(true);
-          try {
-            const failedCaseIds = summary.results
-              .filter((r) => !r.passed)
-              .map((r) => r.id);
-            const attemptInput = {
-              lessonId: bundle.lesson.id,
-              code,
-              passed: summary.passed,
-              passedCases: summary.passedCount,
-              totalCases: summary.totalCount,
-              executionMs: summary.executionMs,
-              hintLevelUsed,
-              failedCaseIds,
-            };
-            if (!navigator.onLine) {
-              enqueueOfflineAttempt(user.id, attemptInput);
-              emitAppToast({
-                tone: "info",
-                title: t("lesson.toast.offline"),
-                detail:
-                  t("lesson.toast.offlineQueued"),
-              });
-              return;
-            }
-            const rpcResult = await recordLessonAttempt(attemptInput, client);
-            setLastRpcResult(rpcResult);
-            if (duel?.status === "active" && duel.lesson_id === bundle.lesson.id) {
-              // Depois do registro: a vitória é conferida pela submissão no banco.
-              void reportDuel(summary.passedCount).catch(() => undefined);
-            }
-
-            if (summary.passed) {
-              if (rpcResult.xp_earned > 0) {
-                const unlocked = rpcResult.newly_unlocked_badges.length > 0;
-                uiFeedback(unlocked ? "levelUp" : "complete");
-                celebrate({
-                  origin: testsSectionRef.current,
-                  size: unlocked ? "large" : "small",
-                });
-                // XP e sequência aparecem na tela de vitória; o toast fica só para emblemas novos.
-                if (unlocked) {
-                  emitAppToast({
-                    tone: "success",
-                    title: t("lesson.toast.completed", { xp: rpcResult.xp_earned }),
-                    detail: t("lesson.toast.newBadge", {
-                      badges: rpcResult.newly_unlocked_badges
-                        .map((id) => getBadgeMeta(id).label)
-                        .join(", "),
-                    }),
-                  });
-                }
-              } else {
-                emitAppToast({
-                  tone: "info",
-                  title: t("lesson.toast.allPassed"),
-                  detail: t("lesson.toast.alreadyDone"),
-                });
-              }
-              await refreshProfile();
-            }
-          } catch (err) {
-            if (!(err instanceof LearningServiceError)) {
-              emitAppToast({
-                tone: "error",
-                title: t("lesson.toast.saveFailed"),
-                detail:
-                  t("lesson.toast.saveFailedDetail"),
-              });
-            }
-          } finally {
-            setSavingAttempt(false);
-          }
-        }
+        await saveAttempt({
+          lessonId: bundle.lesson.id,
+          code,
+          passed: summary.passed,
+          passedCases: summary.passedCount,
+          totalCases: summary.totalCount,
+          executionMs: summary.executionMs,
+          hintLevelUsed,
+          failedCaseIds: summary.results.filter((r) => !r.passed).map((r) => r.id),
+        });
       } else if (summary.passed) {
         emitAppToast({
           tone: "success",
@@ -1140,6 +1158,14 @@ export function LessonWorkbench() {
               concepts={bundle.lesson.concepts ?? []}
               siblings={bundle.siblings}
               nextLessonSlug={bundle.nextLessonSlug}
+            />
+          ) : runSummary?.passed && unsaved ? (
+            <LessonUnsavedNotice
+              reason={unsaved.reason}
+              queued={unsaved.queuedId !== null}
+              saving={savingAttempt}
+              nextLessonSlug={bundle.nextLessonSlug}
+              onRetry={() => void saveAttempt(unsaved.input, unsaved.queuedId ?? undefined)}
             />
           ) : runSummary?.passed ? (
             <div

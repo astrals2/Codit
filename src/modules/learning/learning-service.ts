@@ -69,14 +69,37 @@ export interface LessonDetailBundle {
   nextLessonSlug: string | null;
 }
 
+/**
+ * Por que uma tentativa não foi salva: `refused` = o servidor avaliou e recusou
+ * (reenviar igual não adianta); `temporary` = rede, sessão, servidor fora ou limite
+ * por minuto (passa sozinho).
+ */
+export type AttemptFailure = "refused" | "temporary" | "unknown";
+
 export class LearningServiceError extends Error {
   readonly isMigrationMissing: boolean;
+  readonly attemptFailure: AttemptFailure;
 
-  constructor(message: string, isMigrationMissing = false) {
+  constructor(
+    message: string,
+    isMigrationMissing = false,
+    attemptFailure: AttemptFailure = "unknown",
+  ) {
     super(message);
     this.name = "LearningServiceError";
     this.isMigrationMissing = isMigrationMissing;
+    this.attemptFailure = attemptFailure;
   }
+}
+
+function classifyAttemptFailure(
+  error: { code?: string; message?: string },
+  status: number | undefined,
+): AttemptFailure {
+  if (/em pouco tempo/i.test(error.message ?? "")) return "temporary";
+  if (/^(P000[12]|2[23])/.test(error.code ?? "")) return "refused";
+  const isTransientStatus = !status || status === 401 || status === 429 || status >= 500;
+  return isTransientStatus ? "temporary" : "unknown";
 }
 
 const PUBLIC_LESSON_COLUMNS =
@@ -390,16 +413,18 @@ export async function recordLessonAttempt(
   if (!parsed.success) {
     throw new LearningServiceError(
       parsed.error.issues[0]?.message ?? "Dados da tentativa inválidos.",
+      false,
+      "refused",
     );
   }
 
   const supabase = client ?? requireSupabaseClient();
   await assertHasAuthenticatedSession(
     supabase,
-    (message) => new LearningServiceError(message),
+    (message) => new LearningServiceError(message, false, "temporary"),
   );
 
-  const { data, error } = await supabase.rpc("record_lesson_attempt", {
+  const { data, error, status } = await supabase.rpc("record_lesson_attempt", {
     p_lesson_id: parsed.data.lessonId,
     p_code: parsed.data.code,
     p_passed: parsed.data.passed,
@@ -418,8 +443,11 @@ export async function recordLessonAttempt(
       mapSupabaseDatabaseError(error, {
         table: "user_lesson_progress",
         operation: "learning.recordLessonAttempt",
+        // Quem chama avisa: a tentativa vai para a fila e o aviso muda conforme a causa.
+        silent: true,
       }),
       missing,
+      classifyAttemptFailure(error, status),
     );
   }
 

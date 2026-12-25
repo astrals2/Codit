@@ -1334,6 +1334,9 @@ export const PT_BR_DICTIONARY = {
   "lesson.section.history": "Histórico e corrida contra seu recorde",
   "lesson.section.awaiting": "Aguardando execução",
   "lesson.reset": "Restaurar inicial",
+  "lesson.unsaved.title": "Os testes passaram, mas o progresso ainda não foi salvo",
+  "lesson.unsaved.queued": "O resultado está guardado neste aparelho e será enviado de novo sozinho.",
+  "lesson.unsaved.retry": "Salvar agora",
   "lesson.done.title": "Desafio concluído com sucesso!",
   "lesson.next": "Ir para próxima lição",
   "lesson.backToTracksShort": "Voltar para trilhas",
@@ -1613,6 +1616,7 @@ export const PT_BR_DICTIONARY = {
   "today.panel.partial": "Mais {{remaining}} para bater a meta.",
   "today.panel.reached": "Meta batida. O que vier agora é bônus.",
   "today.panel.streakCloses": "A sequência fecha à meia-noite.",
+  "today.panel.streakClosesAt": "A sequência fecha às {{time}} no seu horário.",
   "today.review.title": "Revisão de 60 s",
   "today.review.hint": "Reveja o que você já viu antes que escape.",
 

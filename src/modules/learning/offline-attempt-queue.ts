@@ -5,10 +5,11 @@ import {
 
 const STORAGE_KEY = "codit:offline-lesson-attempts:v1";
 export const MAX_QUEUED_ATTEMPTS = 50;
-/** Após este número de falhas no reenvio, a tentativa é descartada para não travar a fila. */
+/** Após este número de falhas sem causa conhecida, a tentativa é descartada para não travar a fila. */
 export const MAX_FLUSH_FAILURES = 3;
 
 interface QueuedAttempt {
+  id?: string;
   userId: string;
   queuedAt: string;
   input: RecordLessonAttemptInput;
@@ -18,7 +19,18 @@ interface QueuedAttempt {
 export interface FlushOptions {
   /** true quando o erro é definitivo (dado inválido, lição removida): descarta na hora. */
   isPermanentError?: (error: unknown) => boolean;
+  /** true quando vai passar sozinho (rede, servidor fora, limite por minuto): espera sem contar falha. */
+  isTemporaryError?: (error: unknown) => boolean;
 }
+
+/** Tentativas guardadas antes de existir `id` se reconhecem pelo conteúdo. */
+function attemptKey(item: QueuedAttempt): string {
+  return (
+    item.id ?? `${item.queuedAt}|${item.input.lessonId}|${item.input.code}`
+  );
+}
+
+const flushingUsers = new Set<string>();
 
 function readAll(storage: Storage): QueuedAttempt[] {
   try {
@@ -47,15 +59,29 @@ function writeAll(storage: Storage, items: QueuedAttempt[]) {
   }
 }
 
-/** Guarda uma tentativa feita sem conexão para reenvio posterior. */
+/** Guarda uma tentativa que não chegou ao servidor. Devolve o id dela na fila. */
 export function enqueueOfflineAttempt(
   userId: string,
   input: RecordLessonAttemptInput,
   storage: Storage = window.localStorage,
-): void {
+): string {
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   const items = readAll(storage);
-  items.push({ userId, queuedAt: new Date().toISOString(), input });
+  items.push({ id, userId, queuedAt: new Date().toISOString(), input });
   writeAll(storage, items.slice(-MAX_QUEUED_ATTEMPTS));
+  return id;
+}
+
+/** Tira da fila uma tentativa que já foi salva por outro caminho. */
+export function discardOfflineAttempt(
+  userId: string,
+  id: string,
+  storage: Storage = window.localStorage,
+): void {
+  writeAll(
+    storage,
+    readAll(storage).filter((item) => item.userId !== userId || item.id !== id),
+  );
 }
 
 export function countOfflineAttempts(
@@ -67,9 +93,9 @@ export function countOfflineAttempts(
 
 /**
  * Reenvia as tentativas do usuário em ordem. Erro definitivo descarta a tentativa e
- * segue para a próxima; erro transitório (rede) conta uma falha e interrompe o envio.
- * Uma tentativa que falha `MAX_FLUSH_FAILURES` vezes é descartada.
- * Retorna quantas foram enviadas com sucesso.
+ * segue para a próxima; erro temporário interrompe o envio e guarda tudo; erro sem
+ * causa conhecida conta uma falha, e a tentativa sai após `MAX_FLUSH_FAILURES`.
+ * Retorna quantas foram enviadas com sucesso (0 se já há um envio em andamento).
  */
 export async function flushOfflineAttempts(
   userId: string,
@@ -77,34 +103,48 @@ export async function flushOfflineAttempts(
   storage: Storage = window.localStorage,
   options: FlushOptions = {},
 ): Promise<number> {
-  const all = readAll(storage);
-  const mine = all.filter((item) => item.userId === userId);
-  if (mine.length === 0) return 0;
+  if (flushingUsers.has(userId)) return 0;
+  flushingUsers.add(userId);
   let sent = 0;
-  const remaining: QueuedAttempt[] = [];
-  let stopped = false;
-  for (const item of mine) {
-    if (stopped) {
-      remaining.push(item);
-      continue;
-    }
-    try {
-      await send(item.input);
-      sent += 1;
-    } catch (error) {
-      if (options.isPermanentError?.(error)) {
-        continue;
+  // Relê a fila a cada mudança: outra tentativa pode ter entrado durante o envio.
+  const settle = (item: QueuedAttempt, next: QueuedAttempt | null) => {
+    const key = attemptKey(item);
+    writeAll(
+      storage,
+      readAll(storage).flatMap((current) =>
+        current.userId === userId && attemptKey(current) === key
+          ? next
+            ? [next]
+            : []
+          : [current],
+      ),
+    );
+  };
+  try {
+    for (const item of readAll(storage).filter(
+      (entry) => entry.userId === userId,
+    )) {
+      try {
+        await send(item.input);
+        sent += 1;
+        settle(item, null);
+      } catch (error) {
+        if (options.isPermanentError?.(error)) {
+          settle(item, null);
+          continue;
+        }
+        if (!options.isTemporaryError?.(error)) {
+          const failures = (item.failures ?? 0) + 1;
+          settle(
+            item,
+            failures < MAX_FLUSH_FAILURES ? { ...item, failures } : null,
+          );
+        }
+        break;
       }
-      const failures = (item.failures ?? 0) + 1;
-      if (failures < MAX_FLUSH_FAILURES) {
-        remaining.push({ ...item, failures });
-      }
-      stopped = true;
     }
+  } finally {
+    flushingUsers.delete(userId);
   }
-  writeAll(storage, [
-    ...all.filter((item) => item.userId !== userId),
-    ...remaining,
-  ]);
   return sent;
 }

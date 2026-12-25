@@ -17,7 +17,10 @@ const JS_SOLUTION = `function saudar(nome) {
 }
 `;
 
+// Diferente do código inicial: o servidor recusa concluir a lição sem mudar nada.
 const PYTHON_SOLUTION = `def calcular_media(notas):
+    if not notas:
+        return 0
     return sum(notas) / len(notas)
 
 media = calcular_media([8.0, 9.0, 10.0])
@@ -47,7 +50,7 @@ test.describe("Trilhas práticas: execução de lições JS e Python", () => {
 
       await page.getByRole("button", { name: "Executar testes" }).click();
       await expect(
-        page.getByText("Desafio concluído com sucesso!"),
+        page.getByRole("heading", { name: /^Passou n/ }),
       ).toBeVisible({ timeout: 25_000 });
       await expectNoSeriousA11yViolations(page);
 
@@ -59,7 +62,7 @@ test.describe("Trilhas práticas: execução de lições JS e Python", () => {
 
       await page.getByRole("button", { name: "Executar testes" }).click();
       await expect(
-        page.getByText("Desafio concluído com sucesso!"),
+        page.getByRole("heading", { name: /^Passou n/ }),
       ).toBeVisible({ timeout: 90_000 });
     } finally {
       await cleanupUsersByIds(admin, createdIds);
