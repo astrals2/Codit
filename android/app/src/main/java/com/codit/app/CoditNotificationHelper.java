@@ -7,6 +7,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -45,9 +46,12 @@ public final class CoditNotificationHelper {
     public static final String EXTRA_NOTIFICATION_TAG = "codit_notification_tag";
     public static final String EXTRA_NOTIFICATION_ID = "codit_notification_id";
     public static final String EXTRA_CALL_ACTION = "codit_call_action";
+    public static final String EXTRA_CALL_ID = "codit_call_id";
     public static final String EXTRA_CALL_EXPIRES_AT_MS = "codit_call_expires_at_ms";
 
     private static final int TAGGED_NOTIFICATION_ID = 0;
+    /** Toques mostrados aqui e ainda sem resposta, pela tag. */
+    private static final String RINGS_PREFS_NAME = "codit_ringing_calls";
 
     private static final ExecutorService NOTIFICATION_EXECUTOR =
         Executors.newFixedThreadPool(2);
@@ -65,6 +69,9 @@ public final class CoditNotificationHelper {
         public final String actorName;
         public final String actorUsername;
         public final String actorAvatarUrl;
+        public String callId = "";
+        /** A pessoa pediu avisos sem remetente: nem a foto pode aparecer. */
+        public boolean hidePreview = false;
 
         public RichNotificationSpec(
             String title,
@@ -201,29 +208,26 @@ public final class CoditNotificationHelper {
         }
         try {
             JSONObject obj = new JSONObject(rawJson);
-            String title = obj.optString("title", "").trim();
+            String title = text(obj, "title", "");
             if (title.isEmpty()) {
                 return;
             }
-            String body = obj.optString("body", "").trim();
-            String category = obj.optString("category", "message").trim();
-            String conversationId = obj.optString("conversationId", "").trim();
-            String conversationTitle = obj.optString("conversationTitle", "").trim();
+            String body = text(obj, "body", "");
+            String category = text(obj, "category", "message");
+            String conversationId = text(obj, "conversationId", "");
+            String conversationTitle = text(obj, "conversationTitle", "");
             boolean isGroup = obj.optBoolean("isGroup", false);
-            String linkHref = sanitizeSafeHref(obj.optString("linkHref", "/"));
-            String tag = obj.optString("tag", "").trim();
+            String linkHref = sanitizeSafeHref(text(obj, "linkHref", "/"));
+            String tag = text(obj, "tag", "");
             if (tag.isEmpty()) {
                 tag = !conversationId.isEmpty()
                     ? ("voice_call".equals(category) ? "call:" + conversationId : "conv:" + conversationId)
                     : "notif:" + Math.abs(title.hashCode());
             }
-            String actorId = obj.optString("actorId", "").trim();
-            String actorName = obj.optString("actorName", title).trim();
-            String actorUsername = obj.optString("actorUsername", "").trim();
-            String actorAvatarUrl = obj.optString("actorAvatarUrl", "").trim();
-            if ("null".equalsIgnoreCase(actorAvatarUrl)) {
-                actorAvatarUrl = "";
-            }
+            String actorId = text(obj, "actorId", "");
+            String actorName = text(obj, "actorName", title);
+            String actorUsername = text(obj, "actorUsername", "");
+            String actorAvatarUrl = text(obj, "actorAvatarUrl", "");
 
             RichNotificationSpec spec = new RichNotificationSpec(
                 title,
@@ -239,8 +243,19 @@ public final class CoditNotificationHelper {
                 actorUsername,
                 actorAvatarUrl
             );
+            spec.hidePreview = obj.optBoolean("hidePreview", false);
             dispatchRichNotificationAsync(context.getApplicationContext(), spec);
         } catch (Throwable ignored) {}
+    }
+
+    /** `optString` devolve a palavra "null" para um campo nulo. */
+    @NonNull
+    static String text(
+        @NonNull JSONObject obj,
+        @NonNull String key,
+        @NonNull String fallback
+    ) {
+        return obj.isNull(key) ? fallback : obj.optString(key, fallback).trim();
     }
 
     public static void dispatchRichNotificationAsync(
@@ -267,6 +282,7 @@ public final class CoditNotificationHelper {
         }
 
         if ("voice_call".equals(spec.category)) {
+            rings(context).edit().putBoolean(spec.tag, true).apply();
             // Toca já: a foto de quem liga pode levar segundos numa rede ruim.
             String callerName = !spec.actorName.isEmpty() ? spec.actorName : spec.title;
             postRichNotification(
@@ -293,7 +309,11 @@ public final class CoditNotificationHelper {
         @NonNull RichNotificationSpec spec
     ) {
         String avatarUrl = spec.actorAvatarUrl;
-        if ((avatarUrl == null || avatarUrl.isEmpty()) && (!spec.actorId.isEmpty() || !spec.conversationId.isEmpty())) {
+        if (
+            !spec.hidePreview &&
+            (avatarUrl == null || avatarUrl.isEmpty()) &&
+            (!spec.actorId.isEmpty() || !spec.conversationId.isEmpty())
+        ) {
             String resolvedAvatar = NativeSessionStore.lookupPeerAvatarUrl(
                 context,
                 spec.conversationId,
@@ -349,6 +369,13 @@ public final class CoditNotificationHelper {
             : "Toque para visualizar no Codit.";
 
         boolean isIncomingCall = "voice_call".equals(spec.category);
+        boolean isMissedCall = "voice_call_cancel".equals(spec.category);
+        String publicText = "Você tem uma nova notificação.";
+        if (isIncomingCall) {
+            publicText = "Chamada recebida.";
+        } else if (isMissedCall) {
+            publicText = "Chamada perdida.";
+        }
 
         Notification publicVersion = new NotificationCompat.Builder(
             context,
@@ -357,9 +384,7 @@ public final class CoditNotificationHelper {
             .setSmallIcon(R.drawable.ic_stat_codit)
             .setColor(ContextCompat.getColor(context, R.color.codit_notification_accent))
             .setContentTitle("Codit")
-            .setContentText(
-                isIncomingCall ? "Chamada recebida." : "Você tem uma nova notificação."
-            )
+            .setContentText(publicText)
             .build();
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
@@ -453,6 +478,7 @@ public final class CoditNotificationHelper {
                 declineIntent.setAction(NotificationActionReceiver.ACTION_CALL_DECLINE);
                 declineIntent.putExtra(EXTRA_NOTIFICATION_TAG, spec.tag);
                 declineIntent.putExtra(EXTRA_CONVERSATION_ID, spec.conversationId);
+                declineIntent.putExtra(EXTRA_CALL_ID, spec.callId);
                 PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
                     context,
                     reqBase + 2,
@@ -475,7 +501,11 @@ public final class CoditNotificationHelper {
                 );
                 builder.addAction(R.drawable.ic_stat_codit, "Atender", answerPendingIntent);
             } else {
-                builder.setCategory(NotificationCompat.CATEGORY_SOCIAL);
+                builder.setCategory(
+                    isMissedCall
+                        ? NotificationCompat.CATEGORY_MISSED_CALL
+                        : NotificationCompat.CATEGORY_SOCIAL
+                );
             }
             builder.setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody));
         }
@@ -565,14 +595,27 @@ public final class CoditNotificationHelper {
         return false;
     }
 
-    public static void dismissByTag(@NonNull Context context, @Nullable String tag) {
+    @NonNull
+    private static SharedPreferences rings(@NonNull Context context) {
+        return context
+            .getApplicationContext()
+            .getSharedPreferences(RINGS_PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    /** Fecha o aviso. Devolve se era de um toque que ninguém respondeu neste aparelho. */
+    public static boolean dismissByTag(@NonNull Context context, @Nullable String tag) {
         if (tag == null || tag.trim().isEmpty()) {
-            return;
+            return false;
         }
         NotificationManager manager =
             (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) {
             manager.cancel(tag.trim(), TAGGED_NOTIFICATION_ID);
         }
+        boolean wasRinging = rings(context).contains(tag.trim());
+        if (wasRinging) {
+            rings(context).edit().remove(tag.trim()).apply();
+        }
+        return wasRinging;
     }
 }

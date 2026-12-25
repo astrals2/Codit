@@ -169,7 +169,8 @@ export function useCallInboxChannel({
             ? event.payload
             : event;
         const parsed = callTimeoutNoticeSchema.safeParse(rawPayload);
-        if (!parsed.success) {
+        // No grupo, outra pessoa atender não para o toque: ainda dá para entrar.
+        if (!parsed.success || parsed.data.answeredBy !== userId) {
           return;
         }
         clearIncomingForConversation(parsed.data.conversationId);

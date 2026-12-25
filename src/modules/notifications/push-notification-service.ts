@@ -144,10 +144,12 @@ export async function dispatchVoiceCallPush(
   }
 }
 
-export async function dispatchVoiceCallAnswer(
+async function dispatchVoiceCallState(
+  kind: "voice_call_answer" | "voice_call_decline" | "voice_call_cancel",
   conversationId: string,
   callId: string | null | undefined,
   client: CoditSupabaseClient,
+  extra: Record<string, unknown> = {},
 ): Promise<void> {
   const parsedConv = uuidSchema.safeParse(conversationId);
   if (!parsedConv.success || typeof client.functions?.invoke !== "function") {
@@ -158,9 +160,10 @@ export async function dispatchVoiceCallAnswer(
   try {
     await client.functions.invoke("send-push", {
       body: {
-        kind: "voice_call_answer",
+        kind,
         conversationId: parsedConv.data,
         ...(parsedCallId?.success ? { callId: parsedCallId.data } : {}),
+        ...extra,
       },
     });
   } catch {
@@ -168,28 +171,48 @@ export async function dispatchVoiceCallAnswer(
   }
 }
 
-export async function dispatchVoiceCallCancel(
+/** Para o toque nos outros aparelhos de quem atendeu. */
+export function dispatchVoiceCallAnswer(
   conversationId: string,
   callId: string | null | undefined,
   client: CoditSupabaseClient,
 ): Promise<void> {
-  const parsedConv = uuidSchema.safeParse(conversationId);
-  if (!parsedConv.success || typeof client.functions?.invoke !== "function") {
-    return;
-  }
-  const parsedCallId = callId ? uuidSchema.safeParse(callId) : null;
+  return dispatchVoiceCallState(
+    "voice_call_answer",
+    conversationId,
+    callId,
+    client,
+  );
+}
 
-  try {
-    await client.functions.invoke("send-push", {
-      body: {
-        kind: "voice_call_cancel",
-        conversationId: parsedConv.data,
-        ...(parsedCallId?.success ? { callId: parsedCallId.data } : {}),
-      },
-    });
-  } catch {
-    // noop
-  }
+/** Para o toque nos outros aparelhos de quem recusou e avisa quem ligou. */
+export function dispatchVoiceCallDecline(
+  conversationId: string,
+  callId: string | null | undefined,
+  client: CoditSupabaseClient,
+): Promise<void> {
+  return dispatchVoiceCallState(
+    "voice_call_decline",
+    conversationId,
+    callId,
+    client,
+  );
+}
+
+/** Quem ligou desistiu: o toque para em todos e fica a chamada perdida. */
+export function dispatchVoiceCallCancel(
+  conversationId: string,
+  callId: string | null | undefined,
+  client: CoditSupabaseClient,
+  { declined = false }: { declined?: boolean } = {},
+): Promise<void> {
+  return dispatchVoiceCallState(
+    "voice_call_cancel",
+    conversationId,
+    callId,
+    client,
+    declined ? { declined } : {},
+  );
 }
 
 export async function dispatchNotificationQuickReply(

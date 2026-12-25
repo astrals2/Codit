@@ -36,6 +36,7 @@ function createFakeResponse(
 function loadServiceWorkerHarness(
   fetchMock: ReturnType<typeof vi.fn>,
   swUrl?: string,
+  userAgent = "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36",
 ) {
   const swPath = path.resolve(process.cwd(), "public/sw.js");
   const source = readFileSync(swPath, "utf8");
@@ -81,6 +82,7 @@ function loadServiceWorkerHarness(
   };
 
   const selfMock = {
+    navigator: { userAgent },
     location: swUrl
       ? { origin: "https://codit.app", href: swUrl }
       : { origin: "https://codit.app" },
@@ -347,6 +349,152 @@ describe("public/sw.js offline cache", () => {
 
     expect(closeMock).toHaveBeenCalledTimes(1);
     expect(selfMock.registration.showNotification).not.toHaveBeenCalled();
+  });
+
+  describe("aviso de chamada encerrada e conversa já aberta", () => {
+    const IPHONE =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+    const missed = {
+      title: "Chamada perdida",
+      body: "Ana ligou para você.",
+      linkHref: "/mensagens?c=conv-1",
+      category: "voice_call_cancel",
+      tag: "call:conv-1",
+    };
+
+    async function push(
+      payload: Record<string, unknown>,
+      {
+        userAgent,
+        ringing = false,
+        answeredElsewhere = false,
+        viewing = false,
+      }: {
+        userAgent?: string;
+        ringing?: boolean;
+        answeredElsewhere?: boolean;
+        viewing?: boolean;
+      } = {},
+    ) {
+      const { listeners, selfMock } = loadServiceWorkerHarness(
+        vi.fn(),
+        undefined,
+        userAgent,
+      );
+      const onScreen = new Map<
+        string,
+        { close: () => void; data?: { category: string } }
+      >();
+      const put = (label: string, category: string) =>
+        onScreen.set(label, {
+          close: () => void onScreen.delete(label),
+          data: { category },
+        });
+      if (ringing) {
+        put("toque", "voice_call");
+      }
+      if (answeredElsewhere) {
+        put("Chamada atendida", "voice_call_cancel");
+      }
+      selfMock.registration.showNotification.mockImplementation(
+        async (...args: unknown[]) => {
+          const { body, data } = args[1] as {
+            body: string;
+            data: { category: string };
+          };
+          put(`${args[0]}: ${body}`, data.category);
+        },
+      );
+      selfMock.registration.getNotifications.mockImplementation(async () => [
+        ...onScreen.values(),
+      ]);
+      if (viewing) {
+        selfMock.clients.matchAll.mockResolvedValue([
+          {
+            url: "https://codit.app/mensagens?c=conv-1",
+            focused: true,
+            visibilityState: "visible",
+          },
+        ]);
+      }
+      const waits: Promise<unknown>[] = [];
+      listeners.get("push")?.({
+        data: { json: () => payload },
+        waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+      });
+      await Promise.all(waits);
+      return {
+        left: [...onScreen.keys()],
+        showed: selfMock.registration.showNotification.mock.calls.length > 0,
+      };
+    }
+
+    it("troca o toque por chamada perdida", async () => {
+      expect(await push(missed, { ringing: true })).toEqual({
+        left: ["Chamada perdida: Ana ligou para você."],
+        showed: true,
+      });
+    });
+
+    it("mostra a perdida a quem estava sem internet na hora do toque", async () => {
+      expect(await push(missed)).toEqual({
+        left: ["Chamada perdida: Ana ligou para você."],
+        showed: true,
+      });
+    });
+
+    it("não avisa quem já resolveu a chamada", async () => {
+      const groupMissed = { ...missed, onlyIfRinging: true };
+      expect(await push(groupMissed)).toEqual({ left: [], showed: false });
+      expect(await push(groupMissed, { answeredElsewhere: true })).toEqual({
+        left: ["Chamada atendida"],
+        showed: false,
+      });
+    });
+
+    // O Safari cancela a inscrição depois de três pushes sem aviso na tela.
+    it("no iPhone sempre mostra algo, mesmo que saia em seguida", async () => {
+      const onIphone = { userAgent: IPHONE };
+      expect(
+        await push(
+          { ...missed, title: "Chamada encerrada", body: "", silent: true },
+          { ...onIphone, ringing: true },
+        ),
+      ).toEqual({
+        left: ["Chamada encerrada: Toque para abrir a conversa."],
+        showed: true,
+      });
+      expect(
+        await push({ ...missed, onlyIfRinging: true }, onIphone),
+      ).toEqual({ left: [], showed: true });
+      expect(
+        await push(
+          {
+            title: "Ana",
+            body: "Oi",
+            linkHref: "/mensagens?c=conv-1",
+            category: "message",
+            tag: "conv:conv-1",
+          },
+          { ...onIphone, viewing: true },
+        ),
+      ).toEqual({ left: [], showed: true });
+    });
+
+    it("fora do iPhone, a conversa na tela segue sem aviso", async () => {
+      expect(
+        await push(
+          {
+            title: "Ana",
+            body: "Oi",
+            linkHref: "/mensagens?c=conv-1",
+            category: "message",
+            tag: "conv:conv-1",
+          },
+          { viewing: true },
+        ),
+      ).toEqual({ left: [], showed: false });
+    });
   });
 
   it("opens safe target route on notificationclick and blocks external open redirects", async () => {

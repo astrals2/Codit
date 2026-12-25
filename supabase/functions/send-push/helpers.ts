@@ -38,6 +38,60 @@ export interface PushMessageSpec {
   hasVideo?: boolean;
   timeoutSeconds?: number | null;
   supportsReply?: boolean;
+  callNotice?: CallNotice;
+  /** Só troca o toque na tela; sem ele, o aparelho não mostra nada. */
+  onlyIfRinging?: boolean;
+}
+
+/** Como o toque terminou para quem recebe o aviso. */
+export type CallNotice = "missed" | "answered" | "declined" | "ended";
+
+/** Aviso que toma o lugar do toque nos aparelhos. */
+export function buildCallNoticeSpec(
+  notice: CallNotice,
+  call: {
+    callId: string | null;
+    conversationId: string;
+    groupTitle: string | null;
+    callerId: string | null;
+    callerName: string;
+    callerUsername: string | null;
+    callerAvatarUrl: string | null;
+  },
+): PushMessageSpec {
+  const isMissed = notice === "missed";
+  const [title, body] = {
+    missed: [
+      "Chamada perdida",
+      call.groupTitle
+        ? `${call.callerName} ligou no grupo ${call.groupTitle}.`
+        : `${call.callerName} ligou para você.`,
+    ],
+    answered: ["Chamada atendida", "Você atendeu em outro aparelho."],
+    declined: ["Chamada recusada", "Você recusou em outro aparelho."],
+    ended: ["Chamada encerrada", "A ligação já terminou."],
+  }[notice] as [string, string];
+
+  return {
+    title,
+    body,
+    linkHref: `/mensagens?c=${encodeURIComponent(call.conversationId)}`,
+    category: "voice_call_cancel",
+    conversationId: call.conversationId,
+    conversationTitle: (call.groupTitle ?? call.callerName).slice(0, 140),
+    isGroup: Boolean(call.groupTitle),
+    tag: `call:${call.conversationId}`,
+    // A perdida espera o aparelho voltar; o resto só vale durante o toque.
+    ttl: isMissed ? "86400s" : `${CALL_RINGING_TIMEOUT_SECONDS}s`,
+    actorId: call.callerId,
+    actorName: call.callerName.slice(0, 120),
+    actorUsername: call.callerUsername,
+    actorAvatarUrl: call.callerAvatarUrl,
+    callId: call.callId,
+    callNotice: notice,
+    // No grupo não dá para saber quem entrou: quem está na chamada não vê "perdida".
+    onlyIfRinging: !isMissed || Boolean(call.groupTitle),
+  };
 }
 
 export interface FcmDataOnlyMessagePayload {
@@ -79,10 +133,40 @@ export function sanitizeAvatarUrl(rawUrl: unknown): string {
  * seja sempre invocado no Android (inclusive em segundo plano/Doze), permitindo renderizar
  * `largeIcon` circular com avatar e ação `RemoteInput` ("Responder").
  */
+/** O aviso de quem escondeu a prévia: sem texto, remetente nem foto. */
+export function redactPushPreview(spec: PushMessageSpec): PushMessageSpec {
+  const anonymous: PushMessageSpec = {
+    ...spec,
+    conversationTitle: "Codit",
+    actorId: null,
+    actorName: "Codit",
+    actorUsername: null,
+    actorAvatarUrl: null,
+  };
+  const isMissedCall = spec.callNotice === "missed";
+  if (spec.category === "voice_call_cancel" && !isMissedCall) {
+    // "Chamada atendida", recusada ou encerrada não dizem de quem era.
+    return anonymous;
+  }
+  const bodies: Partial<Record<PushNotificationCategory, string>> = {
+    message: "Você recebeu uma nova mensagem.",
+    voice_call: "Chamada recebida. Abra o Codit para responder.",
+    voice_call_cancel: "Você tem uma chamada perdida.",
+  };
+  return {
+    ...anonymous,
+    title: "Codit",
+    body: bodies[spec.category] ?? "Você tem uma nova notificação no Codit.",
+  };
+}
+
 export function buildFcmDataOnlyMessage(
   deviceToken: string,
-  spec: PushMessageSpec,
+  rawSpec: PushMessageSpec,
+  options?: { hidePreview?: boolean },
 ): FcmDataOnlyMessagePayload {
+  const hidePreview = options?.hidePreview === true;
+  const spec = hidePreview ? redactPushPreview(rawSpec) : rawSpec;
   const safeAvatarUrl = sanitizeAvatarUrl(spec.actorAvatarUrl);
   const safeConversationTitle = (spec.conversationTitle ?? spec.title).trim();
   const safeActorName = (spec.actorName ?? spec.title).trim();
@@ -115,6 +199,9 @@ export function buildFcmDataOnlyMessage(
             ? String(spec.timeoutSeconds)
             : "",
         supportsReply: supportsReply ? "true" : "false",
+        callNotice: spec.callNotice ?? "",
+        onlyIfRinging: spec.onlyIfRinging ? "true" : "false",
+        hidePreview: hidePreview ? "true" : "false",
       },
       android: {
         priority: "HIGH",
@@ -323,7 +410,8 @@ export class CallRingingRegistry {
     callId?: string | null,
   ): InternalRingingEntry | null {
     if (callId) {
-      return this.entriesByCallId.get(callId) ?? null;
+      const entry = this.entriesByCallId.get(callId);
+      return entry?.session.conversationId === conversationId ? entry : null;
     }
     const activeId = this.activeCallIdByConversation.get(conversationId);
     if (!activeId) {
@@ -364,6 +452,7 @@ export interface WebPushPayload {
   badge: string;
   requireInteraction: boolean;
   silent: boolean;
+  onlyIfRinging: boolean;
 }
 
 export function shouldHidePushPreview(rawPrefs: unknown): boolean {
@@ -396,31 +485,15 @@ export function buildWebPushPayload(
   spec: PushMessageSpec,
   options?: { hidePreview?: boolean },
 ): WebPushPayload {
-  const hidePreview = options?.hidePreview === true;
-  const safeLinkHref = sanitizeSafeLinkPath(spec.linkHref);
+  const { title, body } =
+    options?.hidePreview === true ? redactPushPreview(spec) : spec;
   const isSilentCancel =
     spec.category === "voice_call_cancel" && !spec.body.trim();
 
-  let title = spec.title.trim().slice(0, 140) || "Codit";
-  let body = spec.body.trim().slice(0, 240);
-
-  if (hidePreview && !isSilentCancel) {
-    title = "Codit";
-    if (spec.category === "message") {
-      body = "Você recebeu uma nova mensagem.";
-    } else if (spec.category === "voice_call") {
-      body = "Chamada recebida. Abra o Codit para responder.";
-    } else if (spec.category === "voice_call_cancel") {
-      body = "Você tem uma chamada perdida.";
-    } else {
-      body = "Você tem uma nova notificação no Codit.";
-    }
-  }
-
   return {
-    title,
-    body,
-    linkHref: safeLinkHref,
+    title: title.trim().slice(0, 140) || "Codit",
+    body: body.trim().slice(0, 240),
+    linkHref: sanitizeSafeLinkPath(spec.linkHref),
     category: spec.category,
     tag: spec.tag.slice(0, 64),
     conversationId: spec.conversationId ?? "",
@@ -430,6 +503,7 @@ export function buildWebPushPayload(
     badge: "/icons/icon-192x192.png",
     requireInteraction: spec.category === "voice_call",
     silent: isSilentCancel,
+    onlyIfRinging: spec.onlyIfRinging === true,
   };
 }
 

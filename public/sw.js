@@ -233,6 +233,19 @@ function sanitizePushHref(rawHref) {
   return "/";
 }
 
+// O Safari (e todo navegador do iPhone) cancela a inscrição depois de três
+// pushes sem aviso na tela: nele, até o aviso dispensável aparece e sai.
+const MUST_SHOW_EVERY_PUSH = (() => {
+  const agent = self.navigator?.userAgent ?? "";
+  return /AppleWebKit/.test(agent) && !/Chrom|Android/.test(agent);
+})();
+
+async function listNotifications(tag) {
+  return typeof self.registration?.getNotifications === "function"
+    ? self.registration.getNotifications({ tag })
+    : [];
+}
+
 function parsePushPayload(event) {
   const fallback = {
     title: "Codit",
@@ -246,6 +259,7 @@ function parsePushPayload(event) {
     badge: "/icons/icon-192x192.png",
     requireInteraction: false,
     silent: false,
+    onlyIfRinging: false,
   };
 
   if (!event || !event.data) {
@@ -285,6 +299,7 @@ function parsePushPayload(event) {
           : fallback.badge,
       requireInteraction: parsed.requireInteraction === true,
       silent: parsed.silent === true,
+      onlyIfRinging: parsed.onlyIfRinging === true,
     };
   } catch {
     try {
@@ -304,15 +319,18 @@ self.addEventListener("push", (event) => {
     (async () => {
       const payload = parsePushPayload(event);
 
+      let isRedundant = false;
       if (payload.category === "voice_call_cancel") {
-        if (self.registration && typeof self.registration.getNotifications === "function") {
-          const active = await self.registration.getNotifications({ tag: payload.tag });
-          for (const notification of active) {
-            notification.close();
-          }
-        }
+        const ringing = (await listNotifications(payload.tag)).filter(
+          (notification) => notification.data?.category !== "voice_call_cancel",
+        );
+        ringing.forEach((notification) => notification.close());
+        isRedundant = payload.onlyIfRinging && ringing.length === 0;
         if (payload.silent || !payload.body) {
-          return;
+          if (!MUST_SHOW_EVERY_PUSH) {
+            return;
+          }
+          payload.body = "Toque para abrir a conversa.";
         }
       }
 
@@ -338,8 +356,11 @@ self.addEventListener("push", (event) => {
           }
         });
         if (alreadyViewing && payload.category !== "voice_call") {
-          return;
+          isRedundant = true;
         }
+      }
+      if (isRedundant && !MUST_SHOW_EVERY_PUSH) {
+        return;
       }
 
       await self.registration.showNotification(payload.title, {
@@ -357,6 +378,11 @@ self.addEventListener("push", (event) => {
           callId: payload.callId,
         },
       });
+      if (isRedundant) {
+        for (const notification of await listNotifications(payload.tag)) {
+          notification.close();
+        }
+      }
     })(),
   );
 });

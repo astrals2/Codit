@@ -40,13 +40,15 @@ function isUnregisteredFcmError(status: number, errorText: string): boolean {
 async function sendFcmToTokens(
   supabaseUrl: string,
   serviceKey: string,
-  tokens: string[],
+  devices: Array<{ token: string; hidePreview: boolean }>,
   spec: PushMessageSpec,
 ): Promise<{ sent: number; failed: number; removed: number }> {
-  const uniqueTokens = Array.from(
-    new Set(tokens.filter((t) => t.trim().length >= 20)),
+  const hidePreviewByToken = new Map(
+    devices
+      .filter(({ token }) => token.trim().length >= 20)
+      .map(({ token, hidePreview }) => [token, hidePreview]),
   );
-  if (uniqueTokens.length === 0) {
+  if (hidePreviewByToken.size === 0) {
     return { sent: 0, failed: 0, removed: 0 };
   }
 
@@ -58,8 +60,10 @@ async function sendFcmToTokens(
   let failed = 0;
 
   await Promise.allSettled(
-    uniqueTokens.map(async (deviceToken) => {
-      const payload = buildFcmDataOnlyMessage(deviceToken, spec);
+    Array.from(hidePreviewByToken, async ([deviceToken, hidePreview]) => {
+      const payload = buildFcmDataOnlyMessage(deviceToken, spec, {
+        hidePreview,
+      });
 
       const res = await fetch(fcmUrl, {
         method: "POST",
@@ -188,15 +192,20 @@ export async function dispatchPushToDevices(
   prefsByUser?: Map<string, unknown>,
   singleUserPrefs?: unknown,
 ): Promise<{ sent: number; failed: number; removed: number }> {
-  const androidTokens: string[] = [];
+  const androidTargets: Array<{ token: string; hidePreview: boolean }> = [];
   const webTargets: Array<{
     subscription: WebPushSubscriptionRecord;
     hidePreview: boolean;
   }> = [];
 
   for (const device of devices) {
+    const hidePreview = shouldHidePushPreview(
+      device.user_id && prefsByUser
+        ? prefsByUser.get(device.user_id)
+        : singleUserPrefs,
+    );
     if (device.platform === "android") {
-      androidTokens.push(device.token);
+      androidTargets.push({ token: device.token, hidePreview });
     } else if (
       device.platform === "web" &&
       typeof device.p256dh === "string" &&
@@ -204,25 +213,21 @@ export async function dispatchPushToDevices(
       typeof device.auth_secret === "string" &&
       device.auth_secret.trim().length > 0
     ) {
-      const userPrefs =
-        device.user_id && prefsByUser
-          ? prefsByUser.get(device.user_id)
-          : singleUserPrefs;
       webTargets.push({
         subscription: {
           endpoint: device.token,
           p256dh: device.p256dh,
           auth: device.auth_secret,
         },
-        hidePreview: shouldHidePushPreview(userPrefs),
+        hidePreview,
       });
     }
   }
 
   const [fcmResult, webResult] = await Promise.all([
-    androidTokens.length > 0
-      ? sendFcmToTokens(supabaseUrl, serviceKey, androidTokens, spec).catch(
-          () => ({ sent: 0, failed: androidTokens.length, removed: 0 }),
+    androidTargets.length > 0
+      ? sendFcmToTokens(supabaseUrl, serviceKey, androidTargets, spec).catch(
+          () => ({ sent: 0, failed: androidTargets.length, removed: 0 }),
         )
       : Promise.resolve({ sent: 0, failed: 0, removed: 0 }),
     webTargets.length > 0

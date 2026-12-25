@@ -14,6 +14,7 @@ export interface NativeRichNotificationPayload {
   actorName?: string | null;
   actorUsername?: string | null;
   actorAvatarUrl?: string | null;
+  hidePreview?: boolean;
 }
 
 export interface NativeOngoingCallPayload {

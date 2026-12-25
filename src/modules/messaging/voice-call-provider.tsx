@@ -40,6 +40,7 @@ import { useNotificationsOptional } from "@/modules/notifications/notifications-
 import {
   dispatchVoiceCallAnswer,
   dispatchVoiceCallCancel,
+  dispatchVoiceCallDecline,
   dispatchVoiceCallPush,
 } from "@/modules/notifications/push-notification-service";
 
@@ -97,6 +98,8 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     conversationId: string;
     callId: string;
     expiresAt: number;
+    pushed: Promise<void>;
+    declined?: boolean;
   } | null>(null);
   const resumeRoomRef = useRef<(() => void) | null>(null);
   const notificationsRef = useRef(notifications);
@@ -177,7 +180,11 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     stopNativeCallNotification();
     const client = getSupabaseClient();
     if (client && ring && isAlone && Date.now() < ring.expiresAt) {
-      void dispatchVoiceCallCancel(ring.conversationId, ring.callId, client);
+      // Cancelar antes de o toque chegar ao servidor o deixaria tocando.
+      const { conversationId, callId, declined } = ring;
+      void ring.pushed.then(() =>
+        dispatchVoiceCallCancel(conversationId, callId, client, { declined }),
+      );
     }
     if (resumeRoomRef.current) {
       setTimeout(resumeRoomRef.current, ROOM_RESUME_DELAY_MS);
@@ -322,6 +329,10 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           conversationId,
           callId,
           expiresAt: Date.now() + CALL_RINGING_TIMEOUT_MS,
+          pushed: dispatchVoiceCallPush(conversationId, client, {
+            callId,
+            hasVideo,
+          }),
         };
         void notifyIncomingCall(
           userId,
@@ -333,7 +344,6 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
             setCallError(error.message);
           }
         });
-        void dispatchVoiceCallPush(conversationId, client, { callId, hasVideo });
 
         const notifPrefs = notificationsRef.current?.prefs;
         startOutgoingAlert({
@@ -412,6 +422,9 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           },
           onDeclined: () => {
             setCallError("Chamada recusada.");
+            if (outgoingRingRef.current) {
+              outgoingRingRef.current.declined = true;
+            }
             void leaveVoiceCall();
           },
         });
@@ -536,6 +549,10 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const declineCall = useCallback(
     (conversationId: string, callId: string | null = null) => {
       void callRooms.decline(conversationId, callId);
+      const client = getSupabaseClient();
+      if (client) {
+        void dispatchVoiceCallDecline(conversationId, callId, client);
+      }
       clearIncomingForConversation(conversationId);
       notificationsRef.current?.markCallSeen(conversationId);
     },

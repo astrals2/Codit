@@ -396,9 +396,75 @@ public final class NativeSessionStore {
             return false;
         }
 
-        SessionSnapshot session = read(context);
+        SessionSnapshot session = postWithFreshSession(context, (current) ->
+            postJson(
+                current,
+                "/rest/v1/chat_messages",
+                new JSONObject()
+                    .put("conversation_id", cleanConvId)
+                    .put("sender_id", current.userId)
+                    .put("message_type", "text")
+                    .put("content", trimmedContent),
+                HTTP_CONNECT_TIMEOUT_MS,
+                HTTP_READ_TIMEOUT_MS
+            )
+        );
         if (session == null) {
             return false;
+        }
+        try {
+            postJson(
+                session,
+                "/rest/v1/rpc/mark_conversation_read",
+                new JSONObject().put("p_conversation_id", cleanConvId),
+                3_000,
+                3_000
+            );
+        } catch (JSONException impossible) {
+            // A mensagem já saiu; marcar como lida é complementar.
+        }
+        return true;
+    }
+
+    /** Recusa a chamada no servidor, que avisa quem ligou e os outros aparelhos. */
+    public static boolean declineCallViaSupabase(
+        @NonNull Context context,
+        @NonNull String conversationId,
+        @NonNull String callId
+    ) {
+        if (!isValidUuid(conversationId)) {
+            return false;
+        }
+        return postWithFreshSession(context, (current) -> {
+            JSONObject payload = new JSONObject()
+                .put("kind", "voice_call_decline")
+                .put("conversationId", conversationId);
+            if (isValidUuid(callId)) {
+                payload.put("callId", callId);
+            }
+            return postJson(
+                current,
+                "/functions/v1/send-push",
+                payload,
+                HTTP_CONNECT_TIMEOUT_MS,
+                HTTP_READ_TIMEOUT_MS
+            );
+        }) != null;
+    }
+
+    private interface AuthorizedPost {
+        int send(@NonNull SessionSnapshot session) throws JSONException;
+    }
+
+    /** Envia com a sessão salva, renovando-a se venceu. Devolve a sessão aceita ou `null`. */
+    @Nullable
+    private static SessionSnapshot postWithFreshSession(
+        @NonNull Context context,
+        @NonNull AuthorizedPost post
+    ) {
+        SessionSnapshot session = read(context);
+        if (session == null) {
+            return null;
         }
 
         long nowSec = System.currentTimeMillis() / 1000L;
@@ -411,20 +477,19 @@ public final class NativeSessionStore {
             }
         }
 
-        int status = postChatMessage(session, cleanConvId, trimmedContent);
-        if (status == 401 && !refreshedAlready) {
-            SessionSnapshot refreshed = refreshAccessToken(context, session);
-            if (refreshed != null) {
-                session = refreshed;
-                status = postChatMessage(session, cleanConvId, trimmedContent);
+        try {
+            int status = post.send(session);
+            if (status == 401 && !refreshedAlready) {
+                SessionSnapshot refreshed = refreshAccessToken(context, session);
+                if (refreshed != null) {
+                    session = refreshed;
+                    status = post.send(session);
+                }
             }
+            return status >= 200 && status < 300 ? session : null;
+        } catch (JSONException impossible) {
+            return null;
         }
-
-        if (status >= 200 && status < 300) {
-            markConversationReadBestEffort(session, cleanConvId);
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -532,29 +597,24 @@ public final class NativeSessionStore {
         }
     }
 
-    private static int postChatMessage(
+    private static int postJson(
         @NonNull SessionSnapshot session,
-        @NonNull String conversationId,
-        @NonNull String content
+        @NonNull String path,
+        @NonNull JSONObject payload,
+        int connectTimeoutMs,
+        int readTimeoutMs
     ) {
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(session.supabaseUrl + "/rest/v1/chat_messages");
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(HTTP_CONNECT_TIMEOUT_MS);
-            conn.setReadTimeout(HTTP_READ_TIMEOUT_MS);
+            conn = (HttpURLConnection) new URL(session.supabaseUrl + path).openConnection();
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setRequestProperty("apikey", session.anonKey);
             conn.setRequestProperty("Authorization", "Bearer " + session.accessToken);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             conn.setRequestProperty("Prefer", "return=minimal");
-
-            JSONObject payload = new JSONObject();
-            payload.put("conversation_id", conversationId);
-            payload.put("sender_id", session.userId);
-            payload.put("message_type", "text");
-            payload.put("content", content);
 
             byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
             try (OutputStream out = conn.getOutputStream()) {
@@ -563,39 +623,6 @@ public final class NativeSessionStore {
             return conn.getResponseCode();
         } catch (Throwable ignored) {
             return -1;
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.disconnect();
-                } catch (Throwable ignored) {}
-            }
-        }
-    }
-
-    private static void markConversationReadBestEffort(
-        @NonNull SessionSnapshot session,
-        @NonNull String conversationId
-    ) {
-        HttpURLConnection conn = null;
-        try {
-            URL url = new URL(session.supabaseUrl + "/rest/v1/rpc/mark_conversation_read");
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(3000);
-            conn.setReadTimeout(3000);
-            conn.setRequestMethod("POST");
-            conn.setDoOutput(true);
-            conn.setRequestProperty("apikey", session.anonKey);
-            conn.setRequestProperty("Authorization", "Bearer " + session.accessToken);
-            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-
-            JSONObject payload = new JSONObject();
-            payload.put("p_conversation_id", conversationId);
-            byte[] bytes = payload.toString().getBytes(StandardCharsets.UTF_8);
-            try (OutputStream out = conn.getOutputStream()) {
-                out.write(bytes);
-            }
-            conn.getResponseCode();
-        } catch (Throwable ignored) {
         } finally {
             if (conn != null) {
                 try {

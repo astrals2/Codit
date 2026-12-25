@@ -906,15 +906,15 @@ public class MainActivity extends BridgeActivity {
             runOnUiThread(() -> {
                 try {
                     JSONObject obj = new JSONObject(callJson);
-                    String conversationId = obj.optString("conversationId", "").trim();
-                    String conversationTitle = obj.optString("conversationTitle", "Chamada Codit").trim();
+                    String conversationId = CoditNotificationHelper.text(obj, "conversationId", "");
+                    String conversationTitle = CoditNotificationHelper.text(obj, "conversationTitle", "Chamada Codit");
                     boolean isGroup = obj.optBoolean("isGroup", false);
                     boolean isMuted = obj.optBoolean("isMuted", false);
                     boolean cameraEnabled = obj.optBoolean("cameraEnabled", false);
                     int participantCount = Math.max(1, obj.optInt("participantCount", 1));
                     long startedAtMs = obj.optLong("startedAtMs", System.currentTimeMillis());
-                    String avatarUrl = obj.optString("avatarUrl", "").trim();
-                    String username = obj.optString("username", "").trim();
+                    String avatarUrl = CoditNotificationHelper.text(obj, "avatarUrl", "");
+                    String username = CoditNotificationHelper.text(obj, "username", "");
 
                     Intent serviceIntent = new Intent(MainActivity.this, CallForegroundService.class);
                     serviceIntent.setAction(CallForegroundService.ACTION_START_OR_UPDATE);

@@ -136,29 +136,32 @@ export async function findCallSessionOwner(
   return rows[0] ?? null;
 }
 
-export async function isCallSessionStillRingingInDb(
+export async function readCallSessionState(
   supabaseUrl: string,
   serviceKey: string,
   callId: string,
   conversationId: string,
-): Promise<boolean> {
+): Promise<{ status: string; answeredBy: string | null }> {
   try {
-    const rows = await fetchSupabaseRest<Array<{ status?: string }>>(
+    const rows = await fetchSupabaseRest<
+      Array<{ status: string; answered_by: string | null }>
+    >(
       supabaseUrl,
       serviceKey,
-      `call_sessions?id=eq.${encodeURIComponent(callId)}&conversation_id=eq.${encodeURIComponent(conversationId)}&select=status&limit=1`,
+      `call_sessions?id=eq.${encodeURIComponent(callId)}&conversation_id=eq.${encodeURIComponent(conversationId)}&select=status,answered_by&limit=1`,
     );
-    if (rows.length === 0) {
-      return true;
-    }
-    return rows[0]?.status === "ringing";
+    return {
+      status: rows[0]?.status ?? "ringing",
+      answeredBy: rows[0]?.answered_by ?? null,
+    };
   } catch {
     // Sem resposta do banco não dá para saber: não declara "não atendida", porque
     // isso derrubava chamadas em andamento.
-    return false;
+    return { status: "unknown", answeredBy: null };
   }
 }
 
+/** Devolve se a chamada mudou: `false` quando ela já não estava como o filtro pede. */
 export async function updateCallSessionStatusInDb(
   supabaseUrl: string,
   serviceKey: string,
@@ -166,19 +169,24 @@ export async function updateCallSessionStatusInDb(
   conversationId: string,
   patch: Record<string, unknown>,
   onlyIfRinging = false,
-): Promise<void> {
+): Promise<boolean> {
   // Filtra também pela conversa: um membro só altera chamadas da conversa dele.
   const base = `id=eq.${encodeURIComponent(callId)}&conversation_id=eq.${encodeURIComponent(conversationId)}`;
   const filter = onlyIfRinging ? `${base}&status=eq.ringing` : base;
   const url = `${supabaseUrl.replace(/\/$/, "")}/rest/v1/call_sessions?${filter}`;
-  await fetch(url, {
-    method: "PATCH",
-    headers: {
-      ...supabaseHeaders(serviceKey),
-      Prefer: "return=minimal",
-    },
-    body: JSON.stringify(patch),
-  }).catch(() => undefined);
+  try {
+    const response = await fetch(`${url}&select=id`, {
+      method: "PATCH",
+      headers: {
+        ...supabaseHeaders(serviceKey),
+        Prefer: "return=representation",
+      },
+      body: JSON.stringify(patch),
+    });
+    return response.ok && ((await response.json()) as unknown[]).length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Chamada que ainda toca na conversa (a mais recente), para quando o cliente não manda o callId. */

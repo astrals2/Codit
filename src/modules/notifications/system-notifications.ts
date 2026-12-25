@@ -33,7 +33,14 @@ export interface SystemNotificationMetadata {
   actorName?: string | null;
   actorUsername?: string | null;
   actorAvatarUrl?: string | null;
+  /** Aviso genérico, como o push de quem escondeu a prévia. */
+  hidePreview?: boolean;
 }
+
+const HIDDEN_PREVIEW_BODIES: Record<string, string> = {
+  message: "Você recebeu uma nova mensagem.",
+  voice_call: "Chamada recebida. Abra o Codit para responder.",
+};
 
 function isCapacitorAndroid(): boolean {
   return (
@@ -167,16 +174,27 @@ export function shouldRaiseSystemAlert(
 }
 
 export async function showSystemNotification(
-  title: string,
+  rawTitle: string,
   rawBody: string | null,
   linkHref: string | null,
-  metadata?: SystemNotificationMetadata,
+  rawMetadata?: SystemNotificationMetadata,
 ): Promise<void> {
-  const body =
+  let title = rawTitle;
+  let body = rawBody;
+  let metadata = rawMetadata;
+  if (rawMetadata?.hidePreview) {
+    const { category, conversationId, tag } = rawMetadata;
+    title = "Codit";
+    body =
+      HIDDEN_PREVIEW_BODIES[category ?? ""] ??
+      "Você tem uma nova notificação no Codit.";
+    metadata = { category, conversationId, tag, hidePreview: true };
+  } else if (
     metadata?.category === "message" &&
     privacyControlsStore.read().hideMessagePreview
-      ? null
-      : rawBody;
+  ) {
+    body = null;
+  }
   if (
     typeof window === "undefined" ||
     typeof document === "undefined" ||
@@ -228,6 +246,7 @@ export async function showSystemNotification(
         actorName: metadata?.actorName ?? null,
         actorUsername: metadata?.actorUsername ?? null,
         actorAvatarUrl: metadata?.actorAvatarUrl ?? null,
+        hidePreview: metadata?.hidePreview ?? false,
       };
 
       // Para mensagens (RemoteInput + MessagingStyle + largeIcon circular) ou quando

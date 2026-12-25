@@ -295,6 +295,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           actorName: notice.callerName,
           actorUsername: notice.callerUsername,
           actorAvatarUrl: notice.callerAvatarUrl ?? null,
+          hidePreview: prefsRef.current.hidePushPreview,
         });
       }
     },
@@ -422,6 +423,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           actorName: senderName,
           actorUsername: senderUsername,
           actorAvatarUrl: senderAvatarUrl ?? null,
+          hidePreview: prefsRef.current.hidePushPreview,
         });
       }
     },

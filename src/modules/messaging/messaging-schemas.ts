@@ -598,6 +598,7 @@ export const callTimeoutNoticeSchema = z.object({
   callerId: uuidSchema,
   reason: z.enum(["missed", "timeout", "cancelled"]).default("missed"),
   timedOutAt: z.string().min(1),
+  answeredBy: uuidSchema.optional(),
 });
 
 export type CallTimeoutNotice = z.infer<typeof callTimeoutNoticeSchema>;

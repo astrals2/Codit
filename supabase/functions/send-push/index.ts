@@ -15,8 +15,10 @@
  */
 
 import {
+  buildCallNoticeSpec,
   CALL_RINGING_TIMEOUT_MS,
   CALL_RINGING_TIMEOUT_SECONDS,
+  type CallNotice,
   CallRingingRegistry,
   isWithinQuietHours,
   type PushNotificationCategory,
@@ -34,7 +36,7 @@ import {
   persistCallSessionRinging,
   findCallSessionOwner,
   findRingingCallIdForConversation,
-  isCallSessionStillRingingInDb,
+  readCallSessionState,
   updateCallSessionStatusInDb,
 } from "./supabase-rest.ts";
 import { buildSharedCorsHeaders } from "../_shared/cors.ts";
@@ -560,6 +562,51 @@ function isVoiceCallRateLimited(
   return false;
 }
 
+/** Aparelhos que o toque alcança: quem silenciou chamadas fica de fora. */
+async function loadCallDevices(
+  supabaseUrl: string,
+  serviceKey: string,
+  userIds: string[],
+  conversationId: string,
+): Promise<{
+  registeredCount: number;
+  devices: PushDeviceRecord[];
+  prefsByUser: Map<string, unknown>;
+}> {
+  if (userIds.length === 0) {
+    return { registeredCount: 0, devices: [], prefsByUser: new Map() };
+  }
+  const idFilter = `in.(${userIds.join(",")})`;
+  const [profiles, registered] = await Promise.all([
+    fetchSupabaseRest<Array<{ id: string; notification_prefs?: unknown }>>(
+      supabaseUrl,
+      serviceKey,
+      `profiles?id=${encodeURIComponent(idFilter)}&select=id,notification_prefs`,
+    ),
+    fetchSupabaseRest<PushDeviceRecord[]>(
+      supabaseUrl,
+      serviceKey,
+      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
+    ),
+  ]);
+  const prefsByUser = new Map(
+    profiles.map((profile) => [profile.id, profile.notification_prefs]),
+  );
+  return {
+    registeredCount: registered.length,
+    devices: registered.filter(
+      (device) =>
+        device.user_id &&
+        shouldSendPushForPrefs(
+          prefsByUser.get(device.user_id),
+          "voice_calls",
+          conversationId,
+        ),
+    ),
+    prefsByUser,
+  };
+}
+
 async function handleVoiceCallPush(
   req: Request,
   supabaseUrl: string,
@@ -685,33 +732,15 @@ async function handleVoiceCallPush(
     }
   }
 
-  const idFilter = `in.(${recipientIds.join(",")})`;
-  const [recipientProfiles, devices] = await Promise.all([
-    fetchSupabaseRest<Array<{ id: string; notification_prefs?: unknown }>>(
-      supabaseUrl,
-      serviceKey,
-      `profiles?id=${encodeURIComponent(idFilter)}&select=id,notification_prefs`,
-    ),
-    fetchSupabaseRest<PushDeviceRecord[]>(
-      supabaseUrl,
-      serviceKey,
-      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
-    ),
-  ]);
-
-  const prefsByUser = new Map<string, unknown>();
-  for (const profile of recipientProfiles) {
-    prefsByUser.set(profile.id, profile.notification_prefs);
-  }
-
-  const eligibleDevices = devices.filter((device) =>
-    device.user_id
-      ? shouldSendPushForPrefs(
-          prefsByUser.get(device.user_id),
-          "voice_calls",
-          conversationId,
-        )
-      : false,
+  const {
+    registeredCount,
+    devices: eligibleDevices,
+    prefsByUser,
+  } = await loadCallDevices(
+    supabaseUrl,
+    serviceKey,
+    recipientIds,
+    conversationId,
   );
 
   const callerProfile = callerProfiles[0];
@@ -741,13 +770,34 @@ async function handleVoiceCallPush(
       timeoutMs: CALL_RINGING_TIMEOUT_MS,
     },
     async (expiredSession) => {
-      const stillRinging = await isCallSessionStillRingingInDb(
+      const { status, answeredBy } = await readCallSessionState(
         supabaseUrl,
         serviceKey,
         expiredSession.callId,
         expiredSession.conversationId,
       );
-      if (!stillRinging) {
+      const sendMissedNotice = () =>
+        dispatchPushToDevices(
+          supabaseUrl,
+          serviceKey,
+          eligibleDevices.filter((device) => device.user_id !== answeredBy),
+          buildCallNoticeSpec("missed", {
+            callId: expiredSession.callId,
+            conversationId: expiredSession.conversationId,
+            groupTitle: isGroup ? groupTitle : null,
+            callerId,
+            callerName,
+            callerUsername: callerProfile?.username ?? null,
+            callerAvatarUrl: callerProfile?.avatar_url ?? null,
+          }),
+          prefsByUser,
+        );
+      // A chamada do grupo segue: só quem não entrou fica com a perdida.
+      if (isGroup && status === "active") {
+        await sendMissedNotice();
+        return;
+      }
+      if (status !== "ringing") {
         return;
       }
 
@@ -788,30 +838,7 @@ async function handleVoiceCallPush(
 
       await Promise.allSettled([
         broadcastRealtimeEvents(supabaseUrl, serviceKey, broadcastTargets),
-        eligibleDevices.length > 0
-          ? dispatchPushToDevices(
-              supabaseUrl,
-              serviceKey,
-              eligibleDevices,
-              {
-                title: "Chamada perdida",
-                body: `${callerName} ligou para você.`,
-                linkHref: `/mensagens?c=${encodeURIComponent(expiredSession.conversationId)}`,
-                category: "voice_call_cancel",
-                conversationId: expiredSession.conversationId,
-                conversationTitle: isGroup ? groupTitle : callerName,
-                isGroup,
-                tag: `call:${expiredSession.conversationId}`,
-                ttl: "30s",
-                actorId: callerId,
-                actorName: callerName.slice(0, 120),
-                actorUsername: callerProfile?.username ?? null,
-                actorAvatarUrl: callerProfile?.avatar_url ?? null,
-                callId: expiredSession.callId,
-              },
-              prefsByUser,
-            )
-          : Promise.resolve(),
+        sendMissedNotice(),
       ]);
     },
   );
@@ -827,7 +854,9 @@ async function handleVoiceCallPush(
     return jsonResponse({
       ok: true,
       skipped:
-        devices.length === 0 ? "no_registered_devices" : "all_recipients_muted",
+        registeredCount === 0
+          ? "no_registered_devices"
+          : "all_recipients_muted",
       callId,
       timeoutSeconds: CALL_RINGING_TIMEOUT_SECONDS,
     });
@@ -873,7 +902,7 @@ async function handleVoiceCallStateChange(
   supabaseUrl: string,
   serviceKey: string,
   body: Record<string, unknown>,
-  action: "answer" | "cancel",
+  action: "answer" | "decline" | "cancel",
 ): Promise<Response> {
   const auth = await authenticateBearerUser(req, supabaseUrl, serviceKey);
   if ("error" in auth) {
@@ -888,99 +917,178 @@ async function handleVoiceCallStateChange(
   }
 
   const rawCallId = typeof body.callId === "string" ? body.callId.trim() : "";
-  const callId = UUID_REGEX.test(rawCallId) ? rawCallId : null;
+  const requestedCallId = UUID_REGEX.test(rawCallId) ? rawCallId : null;
 
-  const activeMembers = await fetchSupabaseRest<Array<{ user_id: string }>>(
-    supabaseUrl,
-    serviceKey,
-    `chat_conversation_members?conversation_id=eq.${encodeURIComponent(conversationId)}&left_at=is.null&select=user_id`,
-  );
-
+  const [conversations, activeMembers] = await Promise.all([
+    fetchSupabaseRest<Array<{ kind: string; title: string | null }>>(
+      supabaseUrl,
+      serviceKey,
+      `chat_conversations?id=eq.${encodeURIComponent(conversationId)}&select=kind,title&limit=1`,
+    ),
+    fetchSupabaseRest<Array<{ user_id: string }>>(
+      supabaseUrl,
+      serviceKey,
+      `chat_conversation_members?conversation_id=eq.${encodeURIComponent(conversationId)}&left_at=is.null&select=user_id`,
+    ),
+  ]);
   if (!activeMembers.some((m) => m.user_id === actorId)) {
     return jsonResponse({ error: "Você não participa desta conversa." }, 403);
   }
-
-  const session =
-    action === "answer"
-      ? callRingingRegistry.markAnswered(conversationId, callId)
-      : callRingingRegistry.markCancelled(conversationId, callId);
+  const isGroup = conversations[0]?.kind === "group";
 
   // O registro de toques fica em memória de uma instância; outra instância pode
   // atender o "answer". Sem callId, busca no banco a chamada que ainda toca.
-  const effectiveCallId =
-    callId ??
+  const session = callRingingRegistry.getSession(
+    conversationId,
+    requestedCallId,
+  );
+  const callId =
+    requestedCallId ??
     session?.callId ??
     (await findRingingCallIdForConversation(
       supabaseUrl,
       serviceKey,
       conversationId,
     ));
+  const stored = callId
+    ? await findCallSessionOwner(supabaseUrl, serviceKey, callId).catch(
+        () => null,
+      )
+    : null;
+  const callerId =
+    session?.callerId ??
+    (stored?.conversation_id === conversationId ? stored.caller_id : null);
+  if (action === "cancel" && callerId && callerId !== actorId) {
+    return jsonResponse({ error: "Só quem ligou encerra o toque." }, 403);
+  }
+
+  // Num grupo, atender ou recusar só vale para quem tocou no botão: os outros
+  // seguem ouvindo o toque e podem entrar.
+  const endsForEveryone = action === "cancel" || !isGroup;
+  const wasDeclined = action === "decline" || body.declined === true;
   const nowIso = new Date().toISOString();
+  if (endsForEveryone) {
+    if (action === "answer") {
+      callRingingRegistry.markAnswered(conversationId, callId);
+    } else {
+      callRingingRegistry.markCancelled(conversationId, callId);
+    }
+  }
+  const wasRinging =
+    callId && (action === "answer" || endsForEveryone)
+      ? await updateCallSessionStatusInDb(
+          supabaseUrl,
+          serviceKey,
+          callId,
+          conversationId,
+          action === "answer"
+            ? { status: "active", answered_by: actorId, answered_at: nowIso }
+            : {
+                status: "cancelled",
+                ended_at: nowIso,
+                end_reason: wasDeclined ? "declined" : "cancelled",
+              },
+          true,
+        )
+      : false;
 
-  if (effectiveCallId) {
-    await updateCallSessionStatusInDb(
-      supabaseUrl,
-      serviceKey,
-      effectiveCallId,
-      conversationId,
-      action === "answer"
-        ? { status: "active", answered_by: actorId, answered_at: nowIso }
-        : { status: "cancelled", ended_at: nowIso, end_reason: "cancelled" },
-      true,
-    );
+  // Numa conversa direta, quem chega depois do fim não tem mais a quem avisar.
+  const isDirectAndOver =
+    !isGroup && !wasRinging && (action === "decline" || stored !== null);
+  if (isDirectAndOver) {
+    return jsonResponse({ ok: true, skipped: "not_ringing", callId });
   }
 
-  const otherMemberIds = activeMembers
-    .map((m) => m.user_id)
-    .filter((id) => id !== actorId && UUID_REGEX.test(id));
-
-  if (otherMemberIds.length > 0) {
-    const idFilter = `in.(${otherMemberIds.join(",")})`;
-    const devices = await fetchSupabaseRest<PushDeviceRecord[]>(
-      supabaseUrl,
-      serviceKey,
-      `push_devices?user_id=${encodeURIComponent(idFilter)}&platform=in.(android,web)&select=user_id,platform,token,p256dh,auth_secret`,
-    ).catch(() => []);
-
-    const eventName = action === "answer" ? "call:answered" : "call:cancelled";
-    const broadcastPayload = {
-      callId: effectiveCallId ?? undefined,
-      conversationId,
-      callerId: session?.callerId ?? actorId,
-      reason: action === "answer" ? "timeout" : "cancelled",
-      timedOutAt: nowIso,
-    };
-
-    await Promise.allSettled([
-      broadcastRealtimeEvents(
-        supabaseUrl,
-        serviceKey,
-        otherMemberIds.map((rid) => ({
-          topic: `codit:user-inbox:${rid}`,
-          event: eventName,
-          payload: broadcastPayload,
-        })),
-      ),
-      devices.length > 0
-        ? dispatchPushToDevices(supabaseUrl, serviceKey, devices, {
-            title: "Chamada encerrada",
-            body: "",
-            linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
-            category: "voice_call_cancel",
-            conversationId,
-            tag: `call:${conversationId}`,
-            ttl: "30s",
-            callId: effectiveCallId,
-          })
-        : Promise.resolve(),
-    ]);
+  let notice: CallNotice = "ended";
+  if (action === "answer") {
+    notice = "answered";
+  } else if (action === "decline") {
+    notice = "declined";
+  } else if (wasRinging && !wasDeclined) {
+    notice = "missed";
   }
 
-  return jsonResponse({
-    ok: true,
-    kind: action === "answer" ? "voice_call_answer" : "voice_call_cancel",
-    callId: effectiveCallId,
-  });
+  const audienceIds =
+    action === "cancel"
+      ? await filterUnblockedRecipients(
+          supabaseUrl,
+          serviceKey,
+          actorId,
+          activeMembers
+            .map((m) => m.user_id)
+            .filter((id) => id !== actorId && UUID_REGEX.test(id)),
+        )
+      : [actorId];
+  const [{ devices, prefsByUser }, actorProfiles] = await Promise.all([
+    loadCallDevices(
+      supabaseUrl,
+      serviceKey,
+      audienceIds,
+      conversationId,
+    ).catch(() => ({ devices: [], prefsByUser: new Map<string, unknown>() })),
+    notice === "missed"
+      ? fetchSupabaseRest<
+          Array<{
+            full_name: string | null;
+            username: string | null;
+            avatar_url: string | null;
+          }>
+        >(
+          supabaseUrl,
+          serviceKey,
+          `public_profiles?id=eq.${encodeURIComponent(actorId)}&select=full_name,username,avatar_url&limit=1`,
+        ).catch(() => [])
+      : Promise.resolve([]),
+  ]);
+
+  const statePayload = {
+    callId: callId ?? undefined,
+    conversationId,
+    callerId: callerId ?? actorId,
+    reason: action === "answer" ? "timeout" : "cancelled",
+    timedOutAt: nowIso,
+    ...(action === "answer" ? { answeredBy: actorId } : {}),
+  };
+  const events: Array<{
+    topic: string;
+    event: string;
+    payload: Record<string, unknown>;
+  }> = audienceIds.map((id) => ({
+    topic: `codit:user-inbox:${id}`,
+    event: action === "answer" ? "call:answered" : "call:cancelled",
+    payload: statePayload,
+  }));
+  if (action === "decline" && callId) {
+    // Quem recusa com o app fechado não está na sala para avisar quem ligou.
+    events.push({
+      topic: `codit:call:${conversationId}`,
+      event: "call:declined",
+      payload: { userId: actorId, callId },
+    });
+  }
+
+  await Promise.allSettled([
+    broadcastRealtimeEvents(supabaseUrl, serviceKey, events),
+    dispatchPushToDevices(
+      supabaseUrl,
+      serviceKey,
+      devices,
+      buildCallNoticeSpec(notice, {
+        callId,
+        conversationId,
+        groupTitle: isGroup
+          ? conversations[0]?.title?.trim() || "Grupo Codit"
+          : null,
+        callerId,
+        callerName: formatActorDisplayName(actorProfiles[0], "Amigo do Codit"),
+        callerUsername: actorProfiles[0]?.username ?? null,
+        callerAvatarUrl: actorProfiles[0]?.avatar_url ?? null,
+      }),
+      prefsByUser,
+    ),
+  ]);
+
+  return jsonResponse({ ok: true, kind: `voice_call_${action}`, callId });
 }
 
 async function handleQuickReply(
@@ -1206,6 +1314,16 @@ async function handleRequest(req: Request): Promise<Response> {
         serviceKey,
         body,
         "answer",
+      );
+    }
+
+    if (body.kind === "voice_call_decline") {
+      return await handleVoiceCallStateChange(
+        req,
+        supabaseUrl,
+        serviceKey,
+        body,
+        "decline",
       );
     }
 

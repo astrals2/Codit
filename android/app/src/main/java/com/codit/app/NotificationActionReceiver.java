@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
  *   (com fallback para a ponte JS quando a WebView está ativa) e atualiza a barra.
  * - `ACTION_CALL_TOGGLE_MUTE`: alterna mudo na chamada ativa sem forçar troca de tela.
  * - `ACTION_CALL_HANGUP`: encerra chamada e serviços de mídia imediatamente.
- * - `ACTION_CALL_DECLINE`: fecha o aviso e, com o app no ar, recusa a chamada nele.
+ * - `ACTION_CALL_DECLINE`: fecha o aviso e recusa a chamada, mesmo com o app fechado.
  */
 public class NotificationActionReceiver extends BroadcastReceiver {
     public static final String ACTION_DIRECT_REPLY = "com.codit.app.action.DIRECT_REPLY";
@@ -46,15 +46,30 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_CALL_DECLINE.equals(action)) {
+            final String conversationId = safeExtra(
+                intent,
+                CoditNotificationHelper.EXTRA_CONVERSATION_ID
+            );
+            final String callId = safeExtra(intent, CoditNotificationHelper.EXTRA_CALL_ID);
             CoditNotificationHelper.dismissByTag(
                 appContext,
                 safeExtra(intent, CoditNotificationHelper.EXTRA_NOTIFICATION_TAG)
             );
-            // Com o app fechado, quem ligou vê a chamada expirar.
-            MainActivity.dispatchCallActionFromReceiver(
-                "decline",
-                safeExtra(intent, CoditNotificationHelper.EXTRA_CONVERSATION_ID)
-            );
+            MainActivity.dispatchCallActionFromReceiver("decline", conversationId);
+
+            // A página pode não existir ou estar congelada: o servidor avisa quem ligou.
+            final PendingResult pendingResult = goAsync();
+            ACTION_EXECUTOR.execute(() -> {
+                try {
+                    NativeSessionStore.declineCallViaSupabase(
+                        appContext,
+                        conversationId,
+                        callId
+                    );
+                } finally {
+                    pendingResult.finish();
+                }
+            });
             return;
         }
 

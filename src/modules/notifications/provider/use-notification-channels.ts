@@ -306,6 +306,7 @@ export function useNotificationChannels({
                 conversationId: convId,
                 tag: rawRow.entity_key ?? `notif:${rawRow.id}`,
                 actorId: rawRow.actor_id ?? null,
+                hidePreview: prefsRef.current.hidePushPreview,
               },
             );
           }

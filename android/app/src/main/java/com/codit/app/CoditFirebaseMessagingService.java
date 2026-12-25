@@ -33,8 +33,17 @@ public class CoditFirebaseMessagingService extends FirebaseMessagingService {
             if (cancelTag.isEmpty() && !conversationId.isEmpty()) {
                 cancelTag = "call:" + conversationId;
             }
-            CoditNotificationHelper.dismissByTag(getApplicationContext(), cancelTag);
-            return;
+            boolean wasRinging = CoditNotificationHelper.dismissByTag(
+                getApplicationContext(),
+                cancelTag
+            );
+            boolean onlyIfRinging = "true".equals(valueOrEmpty(data.get("onlyIfRinging")));
+            if (
+                !"missed".equals(valueOrEmpty(data.get("callNotice"))) ||
+                (onlyIfRinging && !wasRinging)
+            ) {
+                return;
+            }
         }
 
         // Em primeiro plano o React já exibe toast in-app e gerencia o som.
@@ -103,6 +112,8 @@ public class CoditFirebaseMessagingService extends FirebaseMessagingService {
                 actorUsername,
                 actorAvatarUrl
             );
+        spec.callId = valueOrEmpty(data.get("callId"));
+        spec.hidePreview = "true".equals(valueOrEmpty(data.get("hidePreview")));
 
         // Já estamos numa worker thread do FirebaseMessagingService; executa de forma síncrona.
         CoditNotificationHelper.showRichNotificationSync(getApplicationContext(), spec);
