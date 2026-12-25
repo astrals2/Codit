@@ -428,6 +428,10 @@ export const PT_BR_DICTIONARY = {
   "notifications.invite.enable": "Ligar avisos",
   "notifications.invite.dismiss": "Agora não",
   "notifications.title.calling": "{{name}} está ligando",
+  "notifications.battery.title": "Uso em segundo plano",
+  "notifications.battery.body":
+    "Alguns celulares fecham apps para poupar bateria, o que corta ligações e atrasa avisos. Em Bateria, escolha Sem restrições.",
+  "notifications.battery.open": "Abrir ajustes",
   "chat.outbox.sending": "Enviando...",
   "chat.outbox.queued": "Na fila: sai quando a conexão voltar",
   "chat.outbox.cancel": "Cancelar",

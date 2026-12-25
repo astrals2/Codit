@@ -22,6 +22,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 
 /** A lista reordena a cada mensagem: espera antes de fechar para não reabrir. */
 const RELEASE_DELAY_MS = 3_000;
+const JOIN_TIMEOUT_MS = 5_000;
 
 export interface CallRoom {
   /** A lista já chegou do servidor (vazia ou não). */
@@ -138,7 +139,24 @@ export function createCallRoomObserver(
     });
   };
 
-  return {
+  const whenKnown = (conversationId: string) =>
+    new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        listeners.delete(check);
+        resolve();
+      };
+      const check = () => {
+        if (rooms.get(conversationId)?.room.known) {
+          finish();
+        }
+      };
+      const timer = setTimeout(finish, JOIN_TIMEOUT_MS);
+      listeners.add(check);
+      check();
+    });
+
+  const observer: CallRoomObserver = {
     setViewer(userId) {
       if (userId === viewerId) {
         return;
@@ -215,17 +233,21 @@ export function createCallRoomObserver(
     },
 
     async decline(conversationId, callId) {
-      const channel = rooms.get(conversationId)?.channel;
-      if (!channel || !viewerId) {
+      if (!viewerId) {
         return;
       }
-      await channel
-        .send({
+      // Recusar pela notificação pode vir antes de a página saber da chamada.
+      const release = observer.watch(conversationId);
+      await whenKnown(conversationId);
+      await rooms
+        .get(conversationId)
+        ?.channel?.send({
           type: "broadcast",
           event: CALL_DECLINED_EVENT,
           payload: { userId: viewerId, callId } satisfies CallDecline,
         })
         .catch(() => undefined);
+      release();
     },
 
     onDeclined(listener) {
@@ -233,6 +255,7 @@ export function createCallRoomObserver(
       return () => declineListeners.delete(listener);
     },
   };
+  return observer;
 }
 
 export const callRooms = createCallRoomObserver(getSupabaseClient);

@@ -426,6 +426,10 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "notifications.invite.enable": "Turn on alerts",
   "notifications.invite.dismiss": "Not now",
   "notifications.title.calling": "{{name}} is calling",
+  "notifications.battery.title": "Background use",
+  "notifications.battery.body":
+    "Some phones close apps to save battery, which cuts calls and delays alerts. Under Battery, choose Unrestricted.",
+  "notifications.battery.open": "Open settings",
   "chat.outbox.sending": "Sending...",
   "chat.outbox.queued": "Queued: sends when you are back online",
   "chat.outbox.cancel": "Cancel",

@@ -2,13 +2,6 @@
 
 import { fetchRingingCall } from "@/modules/messaging/voice-call/ringing-recovery";
 import { useEffect, type MutableRefObject } from "react";
-import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import {
-  startOrUpdateNativeCallNotification,
-  stopNativeCallNotification,
-  type NativeCallActionDetail,
-  type NativeOngoingCallPayload,
-} from "@/lib/codit-native-bridge";
 import {
   emitMessagesChanged,
   subscribeFriendshipsChanged,
@@ -34,11 +27,11 @@ import type {
 interface UseCallInboxChannelParams {
   userId: string | null;
   isConfigured: boolean;
-  activeCall: VoiceCallSnapshot | null;
   activeCallRef: MutableRefObject<VoiceCallSnapshot | null>;
+  /** Conversa em que a pessoa está entrando ou já está em chamada. */
+  engagedConversationRef: MutableRefObject<string | null>;
   managerRef: MutableRefObject<VoiceCallSessionManager | null>;
   notificationsRef: MutableRefObject<NotificationsContextValue | null>;
-  routerRef: MutableRefObject<AppRouterInstance>;
   leaveVoiceCall: () => Promise<void>;
   setCallError: (error: string | null) => void;
   startIncomingAlert: (
@@ -51,89 +44,15 @@ interface UseCallInboxChannelParams {
 export function useCallInboxChannel({
   userId,
   isConfigured,
-  activeCall,
   activeCallRef,
+  engagedConversationRef,
   managerRef,
   notificationsRef,
-  routerRef,
   leaveVoiceCall,
   setCallError,
   startIncomingAlert,
   clearIncomingForConversation,
 }: UseCallInboxChannelParams): void {
-  const remotePeer =
-    activeCall && !activeCall.isGroup
-      ? activeCall.participants.find((item) => item.userId !== userId)
-      : undefined;
-  // O snapshot muda a cada fala; a notificação só precisa saber do que mostra.
-  const nativeCallKey = activeCall
-    ? JSON.stringify({
-        conversationId: activeCall.conversationId,
-        conversationTitle: activeCall.conversationTitle,
-        isGroup: activeCall.isGroup,
-        isMuted: activeCall.isMuted,
-        cameraEnabled: activeCall.isCameraEnabled,
-        participantCount: Math.max(1, activeCall.participants.length),
-        startedAtMs: activeCall.startedAt,
-        avatarUrl: remotePeer?.avatarUrl ?? null,
-        username: remotePeer?.username ?? null,
-      } satisfies NativeOngoingCallPayload)
-    : null;
-
-  // Sincroniza a notificação persistente (`Ongoing`) da chamada ativa no Android.
-  useEffect(() => {
-    if (nativeCallKey === null) {
-      stopNativeCallNotification();
-      return;
-    }
-    startOrUpdateNativeCallNotification(
-      JSON.parse(nativeCallKey) as NativeOngoingCallPayload,
-    );
-  }, [nativeCallKey]);
-
-  // Recebe ações dos botões da notificação persistente Android (Mutar/Desmutar, Encerrar, Voltar).
-  useEffect(() => {
-    const onNativeCallAction = (event: Event) => {
-      const detail = (event as CustomEvent<NativeCallActionDetail>).detail;
-      if (!detail?.action) {
-        return;
-      }
-
-      if (detail.action === "toggle-mute") {
-        managerRef.current?.toggleMute();
-        return;
-      }
-
-      if (detail.action === "hangup") {
-        void leaveVoiceCall();
-        return;
-      }
-
-      if (detail.action === "return") {
-        const targetConvId =
-          detail.conversationId || activeCallRef.current?.conversationId;
-        const href =
-          detail.linkHref &&
-          detail.linkHref.startsWith("/") &&
-          !detail.linkHref.startsWith("//") &&
-          !detail.linkHref.includes("\\")
-            ? detail.linkHref
-            : targetConvId
-              ? `/mensagens?c=${encodeURIComponent(targetConvId)}`
-              : "/mensagens";
-        routerRef.current.push(href);
-      }
-    };
-
-    window.addEventListener("codit:native-call-action", onNativeCallAction);
-    return () => {
-      window.removeEventListener(
-        "codit:native-call-action",
-        onNativeCallAction,
-      );
-    };
-  }, [activeCallRef, leaveVoiceCall, managerRef, routerRef]);
-
   // Escutar inbox pessoal para chamadas recebidas, novas mensagens e alterações RLS.
   useEffect(() => {
     if (!userId || !isConfigured) {
@@ -151,7 +70,7 @@ export function useCallInboxChannel({
     const ring = (notice: IncomingCallNotice) => {
       if (
         notice.callerId === userId ||
-        activeCallRef.current?.conversationId === notice.conversationId ||
+        engagedConversationRef.current === notice.conversationId ||
         // A mesma chamada chega pelo canal e pelo banco; recusada, não volta.
         (notice.callId && notice.callId === lastCallId)
       ) {
@@ -293,6 +212,7 @@ export function useCallInboxChannel({
     };
   }, [
     activeCallRef,
+    engagedConversationRef,
     managerRef,
     clearIncomingForConversation,
     isConfigured,

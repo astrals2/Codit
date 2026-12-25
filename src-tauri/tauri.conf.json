@@ -51,6 +51,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCOThEOUJFQUU3Q0ZBNkUKUldSdStueXV2dG1ZYXo2eEl5K21OQ1Vmb3JtSG1Sa3R4bGRlaWlJRTExOUtMb3FvMDdBbzlOdG4K",
       "endpoints": [
+        "https://github.com/astrals2/Codit/releases/latest/download/latest.json",
         "https://github.com/siriuszzz17/Codit/releases/latest/download/latest.json"
       ],
       "windows": {

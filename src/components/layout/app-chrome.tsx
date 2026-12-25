@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { UiFeedbackBridge } from "@/components/feedback/ui-feedback-bridge";
 import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { AppShell } from "@/components/layout/top-navbar";
+import { NativeBackButton } from "@/components/native/native-back-button";
 import { NativeInsetsSync } from "@/components/native/native-insets-sync";
 import { NotificationToastViewport } from "@/components/notifications/notification-toast-viewport";
 import { TitleBadge } from "@/components/notifications/title-badge";
@@ -79,6 +80,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <TelemetryErrorObserver />
           <ObservabilityErrorObserver />
           <NativeInsetsSync />
+          <NativeBackButton />
           <ServiceWorkerRegister />
           <OfflineBanner />
           <AnnouncementBanner />

@@ -70,6 +70,20 @@ public class CallForegroundService extends Service {
         return active;
     }
 
+    /**
+     * Pela fila de comandos: `stopService` logo depois de `startForegroundService`
+     * derruba o app. Em segundo plano e sem serviço no ar, `startService` é recusado.
+     */
+    public static void stop(@NonNull Context context) {
+        Intent intent = new Intent(context, CallForegroundService.class);
+        intent.setAction(ACTION_STOP);
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException refused) {
+            context.stopService(intent);
+        }
+    }
+
     @Override
     @Nullable
     public IBinder onBind(Intent intent) {
@@ -172,6 +186,13 @@ public class CallForegroundService extends Service {
         return START_NOT_STICKY;
     }
 
+    /** Fechar o app pelos recentes encerra a chamada, que vive na WebView. */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        teardownAndStop();
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override
     public void onDestroy() {
         active = false;
@@ -186,18 +207,12 @@ public class CallForegroundService extends Service {
         Notification notification = buildOngoingCallNotification();
 
         if (ensureForeground || !foregroundStarted) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    int fgsType = resolveAllowedForegroundServiceTypes();
-                    startForeground(NOTIFICATION_ID, notification, fgsType);
-                } else {
-                    startForeground(NOTIFICATION_ID, notification);
-                }
-                foregroundStarted = true;
-                return;
-            } catch (Throwable ignored) {
-                foregroundStarted = false;
+            foregroundStarted = enterForeground(notification);
+            if (!foregroundStarted) {
+                // Sem primeiro plano o sistema encerra o serviço e o aviso ficaria preso.
+                teardownAndStop();
             }
+            return;
         }
 
         if (CoditNotificationHelper.canPostNotifications(this)) {
@@ -207,6 +222,27 @@ public class CallForegroundService extends Service {
                 manager.notify(NOTIFICATION_ID, notification);
             }
         }
+    }
+
+    private boolean enterForeground(@NonNull Notification notification) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notification);
+            return true;
+        }
+        int[] attempts = {
+            resolveAllowedForegroundServiceTypes(),
+            // Microfone recusado (app fora da tela): o áudio dos outros continua.
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        };
+        for (int types : attempts) {
+            try {
+                startForeground(NOTIFICATION_ID, notification, types);
+                return true;
+            } catch (RuntimeException refused) {
+                // Tenta o próximo tipo.
+            }
+        }
+        return false;
     }
 
     private int resolveAllowedForegroundServiceTypes() {
@@ -244,7 +280,7 @@ public class CallForegroundService extends Service {
         Intent returnIntent = new Intent(this, MainActivity.class);
         returnIntent.setAction(MainActivity.ACTION_CALL_RETURN);
         returnIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        MainActivity.signInternalIntent(returnIntent);
+        MainActivity.signInternalIntent(this, returnIntent);
         returnIntent.putExtra(CoditNotificationHelper.EXTRA_LINK_HREF, linkHref);
         returnIntent.putExtra(CoditNotificationHelper.EXTRA_CONVERSATION_ID, currentConversationId);
         returnIntent.putExtra(CoditNotificationHelper.EXTRA_CALL_ACTION, "return");
@@ -361,10 +397,11 @@ public class CallForegroundService extends Service {
                 WifiManager wm =
                     (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 if (wm != null) {
-                    int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                        ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-                        : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
-                    wifiLock = wm.createWifiLock(mode, "codit:voice_call_wifilock");
+                    // LOW_LATENCY só vale com o app na frente e a tela ligada.
+                    wifiLock = wm.createWifiLock(
+                        WifiManager.WIFI_MODE_FULL_HIGH_PERF,
+                        "codit:voice_call_wifilock"
+                    );
                     wifiLock.setReferenceCounted(false);
                 }
             }

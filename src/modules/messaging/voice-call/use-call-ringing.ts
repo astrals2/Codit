@@ -5,10 +5,8 @@ import {
   CALL_RINGING_TIMEOUT_MS,
   type IncomingCallNotice,
 } from "@/modules/messaging/messaging-schemas";
-import {
-  startIncomingCallRingtone,
-  startOutgoingCallRingback,
-} from "@/modules/messaging/webrtc-media";
+import { startIncomingRing } from "@/modules/messaging/voice-call/incoming-ring";
+import { startOutgoingCallRingback } from "@/modules/messaging/webrtc-media";
 import { closeSystemNotification } from "@/modules/notifications/system-notifications";
 
 export function useCallRinging() {
@@ -85,7 +83,7 @@ export function useCallRinging() {
       };
       setIncomingCall(options.allowToast ? notice : null);
       if (options.allowSound) {
-        stopRingtoneRef.current = startIncomingCallRingtone();
+        stopRingtoneRef.current = startIncomingRing(notice.conversationId);
       }
       incomingTimerRef.current = setTimeout(
         () => clearIncomingForConversation(notice.conversationId),

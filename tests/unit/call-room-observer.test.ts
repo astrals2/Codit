@@ -166,6 +166,24 @@ describe("quem já está na chamada do grupo", () => {
     expect(ids()).toEqual([]);
   });
 
+  it("recusa pela notificação mesmo sem a conversa estar sendo observada", async () => {
+    const declines: unknown[] = [];
+    const caller = createHubClient(hub, ANA);
+    const channel = createCallRealtimeChannel(caller, GROUP, ANA);
+    channel.on("broadcast", { event: "call:declined" }, (event) =>
+      declines.push(event.payload),
+    );
+    channel.subscribe();
+    await wait();
+
+    const sent = observer.decline(GROUP, null);
+    await wait();
+    await sent;
+    expect(declines).toEqual([{ userId: ME, callId: null }]);
+    await wait(10_000);
+    expect(hub.members(TOPIC)).not.toContain("eu");
+  });
+
   it("troca de conta apaga o que a anterior via", async () => {
     await enterCall(ANA);
     observer.watch(GROUP);

@@ -90,7 +90,12 @@ public final class NotificationAvatarLoader {
         }
 
         if (resolved == null) {
-            resolved = renderInitialsFallbackCircle(displayName, username);
+            Bitmap initials = renderInitialsFallbackCircle(displayName, username);
+            if (!trimmedUrl.isEmpty()) {
+                // Rede falhou: guardar as iniciais esconderia a foto até o app reiniciar.
+                return initials;
+            }
+            resolved = initials;
         }
 
         synchronized (AVATAR_CACHE) {

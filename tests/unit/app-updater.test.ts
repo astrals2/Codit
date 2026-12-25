@@ -41,6 +41,17 @@ describe("app-updater helpers", () => {
         "https://github.com/other/repo/releases/download/v0.2.0/app.apk",
       ),
     ).toBe(false);
+    // A conta do GitHub mudou de nome: a API já devolve o endereço novo.
+    expect(
+      isAllowedReleaseDownloadUrl(
+        "https://github.com/astrals2/Codit/releases/download/v0.1.60/Codit-mobile.apk",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedReleaseDownloadUrl(
+        "https://github.com/astrals2/outro/releases/download/v0.1.60/app.apk",
+      ),
+    ).toBe(false);
     expect(isAllowedReleaseDownloadUrl("https://evil.example/app.apk")).toBe(
       false,
     );

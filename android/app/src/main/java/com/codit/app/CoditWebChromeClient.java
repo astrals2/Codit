@@ -1,8 +1,11 @@
 package com.codit.app;
 
 import android.Manifest;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.PermissionRequest;
@@ -30,6 +33,9 @@ public class CoditWebChromeClient extends BridgeWebChromeClient {
     public interface RuntimePermissionCallback {
         void onResult(Map<String, Boolean> grantMap);
     }
+
+    private static final String PERMISSION_PREFS = "codit_web_permissions";
+    private static final String KEY_ASKED_BLUETOOTH = "asked_bluetooth_headset";
 
     private final MainActivity activity;
     private final RuntimePermissionRequester permissionRequester;
@@ -62,6 +68,29 @@ public class CoditWebChromeClient extends BridgeWebChromeClient {
             return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host);
         }
         return false;
+    }
+
+    /**
+     * Sem esta permissão a WebView não enxerga fone Bluetooth na chamada. É opcional:
+     * pede uma vez, junto com o microfone, e a chamada segue se a pessoa negar.
+     */
+    private boolean shouldAskForBluetoothHeadset() {
+        if (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false;
+        }
+        SharedPreferences prefs = activity.getSharedPreferences(
+            PERMISSION_PREFS,
+            Context.MODE_PRIVATE
+        );
+        if (prefs.getBoolean(KEY_ASKED_BLUETOOTH, false)) {
+            return false;
+        }
+        prefs.edit().putBoolean(KEY_ASKED_BLUETOOTH, true).apply();
+        return true;
     }
 
     @Override
@@ -101,6 +130,9 @@ public class CoditWebChromeClient extends BridgeWebChromeClient {
                         PackageManager.PERMISSION_GRANTED
                     ) {
                         missingAndroidPermissions.add(Manifest.permission.RECORD_AUDIO);
+                    }
+                    if (shouldAskForBluetoothHeadset()) {
+                        missingAndroidPermissions.add(Manifest.permission.BLUETOOTH_CONNECT);
                     }
                 } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
                     if (

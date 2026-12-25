@@ -13,6 +13,7 @@ import android.graphics.Color;
 import android.media.AudioAttributes;
 import android.os.Build;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
@@ -44,6 +45,7 @@ public final class CoditNotificationHelper {
     public static final String EXTRA_NOTIFICATION_TAG = "codit_notification_tag";
     public static final String EXTRA_NOTIFICATION_ID = "codit_notification_id";
     public static final String EXTRA_CALL_ACTION = "codit_call_action";
+    public static final String EXTRA_CALL_EXPIRES_AT_MS = "codit_call_expires_at_ms";
 
     private static final int TAGGED_NOTIFICATION_ID = 0;
 
@@ -178,7 +180,12 @@ public final class CoditNotificationHelper {
     public static String sanitizeSafeHref(@Nullable String rawHref) {
         if (rawHref != null) {
             String trimmed = rawHref.trim();
-            if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+            // `/\host` vira `//host` na WebView.
+            if (
+                trimmed.startsWith("/") &&
+                !trimmed.startsWith("//") &&
+                !trimmed.contains("\\")
+            ) {
                 return trimmed;
             }
         }
@@ -259,6 +266,32 @@ public final class CoditNotificationHelper {
             return;
         }
 
+        if ("voice_call".equals(spec.category)) {
+            // Toca já: a foto de quem liga pode levar segundos numa rede ruim.
+            String callerName = !spec.actorName.isEmpty() ? spec.actorName : spec.title;
+            postRichNotification(
+                context,
+                manager,
+                spec,
+                NotificationAvatarLoader.renderInitialsFallbackCircle(
+                    callerName,
+                    spec.actorUsername
+                )
+            );
+            Bitmap photo = resolveActorAvatar(context, spec);
+            if (isShowing(context, spec.tag)) {
+                postRichNotification(context, manager, spec, photo);
+            }
+            return;
+        }
+        postRichNotification(context, manager, spec, resolveActorAvatar(context, spec));
+    }
+
+    @NonNull
+    private static Bitmap resolveActorAvatar(
+        @NonNull Context context,
+        @NonNull RichNotificationSpec spec
+    ) {
         String avatarUrl = spec.actorAvatarUrl;
         if ((avatarUrl == null || avatarUrl.isEmpty()) && (!spec.actorId.isEmpty() || !spec.conversationId.isEmpty())) {
             String resolvedAvatar = NativeSessionStore.lookupPeerAvatarUrl(
@@ -272,13 +305,20 @@ public final class CoditNotificationHelper {
         }
 
         String displayForAvatar = !spec.actorName.isEmpty() ? spec.actorName : spec.title;
-        Bitmap largeIcon = NotificationAvatarLoader.loadAvatarBitmap(
+        return NotificationAvatarLoader.loadAvatarBitmap(
             context,
             avatarUrl,
             displayForAvatar,
             spec.actorUsername
         );
+    }
 
+    private static void postRichNotification(
+        @NonNull Context context,
+        @NonNull NotificationManager manager,
+        @NonNull RichNotificationSpec spec,
+        @NonNull Bitmap largeIcon
+    ) {
         String effectiveHref = sanitizeSafeHref(spec.linkHref);
         if ("/".equals(effectiveHref) && NativeSessionStore.isValidUuid(spec.conversationId)) {
             effectiveHref = "/mensagens?c=" + spec.conversationId;
@@ -287,7 +327,7 @@ public final class CoditNotificationHelper {
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.setAction(MainActivity.ACTION_OPEN_FROM_NOTIFICATION);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        MainActivity.signInternalIntent(openIntent);
+        MainActivity.signInternalIntent(context, openIntent);
         openIntent.putExtra(EXTRA_LINK_HREF, effectiveHref);
         openIntent.putExtra(EXTRA_CONVERSATION_ID, spec.conversationId);
         openIntent.putExtra(EXTRA_CATEGORY, spec.category);
@@ -308,6 +348,8 @@ public final class CoditNotificationHelper {
             ? spec.body
             : "Toque para visualizar no Codit.";
 
+        boolean isIncomingCall = "voice_call".equals(spec.category);
+
         Notification publicVersion = new NotificationCompat.Builder(
             context,
             HIGH_PRIORITY_CHANNEL_ID
@@ -315,10 +357,10 @@ public final class CoditNotificationHelper {
             .setSmallIcon(R.drawable.ic_stat_codit)
             .setColor(ContextCompat.getColor(context, R.color.codit_notification_accent))
             .setContentTitle("Codit")
-            .setContentText("Você tem uma nova notificação.")
+            .setContentText(
+                isIncomingCall ? "Chamada recebida." : "Você tem uma nova notificação."
+            )
             .build();
-
-        boolean isIncomingCall = "voice_call".equals(spec.category);
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(
             context,
@@ -410,6 +452,7 @@ public final class CoditNotificationHelper {
                 Intent declineIntent = new Intent(context, NotificationActionReceiver.class);
                 declineIntent.setAction(NotificationActionReceiver.ACTION_CALL_DECLINE);
                 declineIntent.putExtra(EXTRA_NOTIFICATION_TAG, spec.tag);
+                declineIntent.putExtra(EXTRA_CONVERSATION_ID, spec.conversationId);
                 PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
                     context,
                     reqBase + 2,
@@ -417,7 +460,20 @@ public final class CoditNotificationHelper {
                     immutableFlags
                 );
                 builder.addAction(R.drawable.ic_stat_codit, "Recusar", declinePendingIntent);
-                builder.addAction(R.drawable.ic_stat_codit, "Atender", contentPendingIntent);
+
+                Intent answerIntent = new Intent(openIntent);
+                answerIntent.putExtra(EXTRA_CALL_ACTION, "answer");
+                answerIntent.putExtra(
+                    EXTRA_CALL_EXPIRES_AT_MS,
+                    System.currentTimeMillis() + INCOMING_CALL_TIMEOUT_MS
+                );
+                PendingIntent answerPendingIntent = PendingIntent.getActivity(
+                    context,
+                    reqBase + 3,
+                    answerIntent,
+                    immutableFlags
+                );
+                builder.addAction(R.drawable.ic_stat_codit, "Atender", answerPendingIntent);
             } else {
                 builder.setCategory(NotificationCompat.CATEGORY_SOCIAL);
             }
@@ -453,7 +509,7 @@ public final class CoditNotificationHelper {
         Intent openIntent = new Intent(context, MainActivity.class);
         openIntent.setAction(MainActivity.ACTION_OPEN_FROM_NOTIFICATION);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        MainActivity.signInternalIntent(openIntent);
+        MainActivity.signInternalIntent(context, openIntent);
         openIntent.putExtra(EXTRA_LINK_HREF, "/mensagens?c=" + conversationId);
         openIntent.putExtra(EXTRA_CONVERSATION_ID, conversationId);
         openIntent.putExtra(EXTRA_CATEGORY, "message");
@@ -493,6 +549,20 @@ public final class CoditNotificationHelper {
             .build();
 
         manager.notify(tag, notificationId, updated);
+    }
+
+    public static boolean isShowing(@NonNull Context context, @Nullable String tag) {
+        NotificationManager manager =
+            (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null || tag == null) {
+            return false;
+        }
+        for (StatusBarNotification shown : manager.getActiveNotifications()) {
+            if (tag.trim().equals(shown.getTag())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void dismissByTag(@NonNull Context context, @Nullable String tag) {

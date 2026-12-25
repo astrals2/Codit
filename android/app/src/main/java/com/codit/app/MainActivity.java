@@ -3,6 +3,7 @@ package com.codit.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -11,6 +12,8 @@ import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.view.View;
@@ -38,6 +41,7 @@ import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
@@ -64,7 +68,9 @@ public class MainActivity extends BridgeActivity {
         "com.codit.app.action.CALL_RETURN";
     public static final String EXTRA_INTERNAL_INTENT_TOKEN =
         "codit_internal_intent_token";
-    private static final String INTERNAL_INTENT_SECRET = UUID.randomUUID().toString();
+    private static final String INTERNAL_INTENT_PREFS = "codit_internal_intents";
+    private static final String KEY_INTERNAL_INTENT_SECRET = "secret";
+    private static String internalIntentSecret;
     private static final String ANDROID_WEBVIEW_CSP =
         "default-src 'self'; " +
         "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/pyodide/v0.27.4/full/; " +
@@ -79,8 +85,24 @@ public class MainActivity extends BridgeActivity {
         "base-uri 'self'; " +
         "form-action 'self'";
 
-    public static void signInternalIntent(@NonNull Intent intent) {
-        intent.putExtra(EXTRA_INTERNAL_INTENT_TOKEN, INTERNAL_INTENT_SECRET);
+    public static void signInternalIntent(@NonNull Context context, @NonNull Intent intent) {
+        intent.putExtra(EXTRA_INTERNAL_INTENT_TOKEN, internalIntentSecret(context));
+    }
+
+    /** Fica gravado: o aviso continua na barra depois que o processo que o criou morre. */
+    private static synchronized String internalIntentSecret(@NonNull Context context) {
+        if (internalIntentSecret == null) {
+            SharedPreferences prefs = context
+                .getApplicationContext()
+                .getSharedPreferences(INTERNAL_INTENT_PREFS, Context.MODE_PRIVATE);
+            String saved = prefs.getString(KEY_INTERNAL_INTENT_SECRET, null);
+            if (saved == null) {
+                saved = UUID.randomUUID().toString();
+                prefs.edit().putString(KEY_INTERNAL_INTENT_SECRET, saved).commit();
+            }
+            internalIntentSecret = saved;
+        }
+        return internalIntentSecret;
     }
 
     // Mesmos valores de --background em src/app/globals.css (claro / escuro).
@@ -91,25 +113,61 @@ public class MainActivity extends BridgeActivity {
         new WeakReference<>(null);
     private static volatile boolean appInForeground = false;
     private static volatile String pendingNavigationHref = null;
+    /** "Atender" tocado antes de a página existir (`consumePendingCallAnswer`). */
+    private static volatile String pendingCallAnswer = null;
+    private static volatile long pendingCallAnswerExpiresAtMs = 0L;
+    /** O Capacitor reentrega o intent original dentro do próprio `onCreate`. */
+    private boolean isRestoring = false;
 
     private volatile int insetTop = 0;
     private volatile int insetRight = 0;
     private volatile int insetBottom = 0;
     private volatile int insetLeft = 0;
 
-    private CoditWebChromeClient.RuntimePermissionCallback pendingWebPermissionCallback;
+    private static final class WebPermissionRequest {
+        final String[] permissions;
+        final CoditWebChromeClient.RuntimePermissionCallback callback;
+
+        WebPermissionRequest(
+            String[] permissions,
+            CoditWebChromeClient.RuntimePermissionCallback callback
+        ) {
+            this.permissions = permissions;
+            this.callback = callback;
+        }
+    }
+
+    /** O Android responde vazio a um segundo pedido feito com o primeiro na tela. */
+    private final ArrayDeque<WebPermissionRequest> webPermissionQueue = new ArrayDeque<>();
 
     private final ActivityResultLauncher<String[]> webPermissionLauncher =
         registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(),
             (Map<String, Boolean> grantMap) -> {
-                CoditWebChromeClient.RuntimePermissionCallback cb = pendingWebPermissionCallback;
-                pendingWebPermissionCallback = null;
-                if (cb != null) {
-                    cb.onResult(grantMap);
+                WebPermissionRequest answered = webPermissionQueue.poll();
+                if (answered != null) {
+                    answered.callback.onResult(grantMap);
                 }
+                launchNextWebPermission();
             }
         );
+
+    private void requestWebPermissions(
+        String[] permissions,
+        CoditWebChromeClient.RuntimePermissionCallback callback
+    ) {
+        webPermissionQueue.add(new WebPermissionRequest(permissions, callback));
+        if (webPermissionQueue.size() == 1) {
+            launchNextWebPermission();
+        }
+    }
+
+    private void launchNextWebPermission() {
+        WebPermissionRequest next = webPermissionQueue.peek();
+        if (next != null) {
+            webPermissionLauncher.launch(next.permissions);
+        }
+    }
 
     private final ActivityResultLauncher<Intent> screenCaptureLauncher =
         registerForActivityResult(
@@ -213,6 +271,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.AppTheme_NoActionBar);
         EdgeToEdge.enable(this);
+        isRestoring = savedInstanceState != null;
         super.onCreate(savedInstanceState);
         activeInstanceRef = new WeakReference<>(this);
         CoditNotificationHelper.ensureChannels(this);
@@ -220,6 +279,7 @@ public class MainActivity extends BridgeActivity {
         ScreenCaptureService.setListener(screenCaptureListener);
         installNativeBridge();
         captureNotificationIntent(getIntent(), false);
+        isRestoring = false;
     }
 
     @Override
@@ -239,7 +299,10 @@ public class MainActivity extends BridgeActivity {
     public void onStop() {
         super.onStop();
         // Ícone sazonal: aplica a troca pedida pelo front só com o app fora da tela.
-        LauncherIconSwitcher.applyPending(this);
+        // Alguns launchers fecham o app na troca, o que derrubaria a chamada.
+        if (!CallForegroundService.isActive() && !ScreenCaptureService.isRunning()) {
+            LauncherIconSwitcher.applyPending(this);
+        }
     }
 
     @Override
@@ -257,6 +320,9 @@ public class MainActivity extends BridgeActivity {
             activeInstanceRef = new WeakReference<>(null);
         }
         ScreenCaptureService.setListener(null);
+        if (CallForegroundService.isActive()) {
+            CallForegroundService.stop(this);
+        }
         super.onDestroy();
     }
 
@@ -268,7 +334,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void captureNotificationIntent(@Nullable Intent intent, boolean dispatchImmediately) {
-        if (intent == null) {
+        // Recriada pelo sistema ou reaberta pelos recentes: esse intent já foi atendido.
+        if (
+            intent == null ||
+            isRestoring ||
+            (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        ) {
             return;
         }
         if (StudyWidgetProvider.ACTION_OPEN_FROM_WIDGET.equals(intent.getAction())) {
@@ -287,7 +358,7 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         String intentToken = intent.getStringExtra(EXTRA_INTERNAL_INTENT_TOKEN);
-        if (!INTERNAL_INTENT_SECRET.equals(intentToken)) {
+        if (!internalIntentSecret(this).equals(intentToken)) {
             return;
         }
         String rawHref = intent.getStringExtra(CoditNotificationHelper.EXTRA_LINK_HREF);
@@ -306,11 +377,27 @@ public class MainActivity extends BridgeActivity {
         String callAction = intent.getStringExtra(CoditNotificationHelper.EXTRA_CALL_ACTION);
         String convId = intent.getStringExtra(CoditNotificationHelper.EXTRA_CONVERSATION_ID);
 
+        long answerExpiresAtMs = intent.getLongExtra(
+            CoditNotificationHelper.EXTRA_CALL_EXPIRES_AT_MS,
+            0L
+        );
+        boolean isAnswer =
+            "answer".equals(callAction) &&
+            convId != null &&
+            System.currentTimeMillis() < answerExpiresAtMs;
+        if (isAnswer) {
+            // Tocar numa ação não fecha o aviso, e o toque continuaria.
+            CoditNotificationHelper.dismissByTag(this, "call:" + convId);
+            pendingCallAnswer = convId;
+            pendingCallAnswerExpiresAtMs = answerExpiresAtMs;
+        }
+
         if (dispatchImmediately) {
-            if ("return".equals(callAction)) {
+            if ("return".equals(callAction) || isAnswer) {
                 String callPayload = String.format(
                     Locale.US,
-                    "{\"action\":\"return\",\"conversationId\":%s,\"linkHref\":%s}",
+                    "{\"action\":%s,\"conversationId\":%s,\"linkHref\":%s}",
+                    JSONObject.quote(callAction),
                     JSONObject.quote(convId != null ? convId : ""),
                     JSONObject.quote(safeHref)
                 );
@@ -380,10 +467,7 @@ public class MainActivity extends BridgeActivity {
             new CoditWebChromeClient(
                 this,
                 getBridge(),
-                (permissions, callback) -> {
-                    pendingWebPermissionCallback = callback;
-                    webPermissionLauncher.launch(permissions);
-                }
+                this::requestWebPermissions
             )
         );
         installTokenGatedBridge(webView);
@@ -559,13 +643,18 @@ public class MainActivity extends BridgeActivity {
         "getScreenFrameDataUrl",
         "getScreenDimensions",
         "syncAuthSession",
+        "getAuthSession",
         "clearAuthSession",
         "showRichNotification",
         "dismissNotificationTag",
+        "isNotificationShowing",
         "startOrUpdateCallNotification",
         "stopCallNotification",
         "saveFile",
         "consumePendingNavigationHref",
+        "consumePendingCallAnswer",
+        "isBatteryUnrestricted",
+        "openAppSettings",
         "updateWidget",
         "clearWidget",
     };
@@ -759,6 +848,13 @@ public class MainActivity extends BridgeActivity {
             NativeSessionStore.saveFromJson(getApplicationContext(), sessionJson);
         }
 
+        /** Sessão renovada aqui (resposta pela notificação); vazio sem sessão. */
+        @JavascriptInterface
+        public String getAuthSession(String token) {
+            if (!isBridgeTokenValid(token)) return "";
+            return NativeSessionStore.toJson(getApplicationContext());
+        }
+
         @JavascriptInterface
         public void clearAuthSession(String token) {
             if (!isBridgeTokenValid(token)) return;
@@ -793,6 +889,12 @@ public class MainActivity extends BridgeActivity {
         public void dismissNotificationTag(String token, String tag) {
             if (!isBridgeTokenValid(token)) return;
             CoditNotificationHelper.dismissByTag(getApplicationContext(), tag);
+        }
+
+        @JavascriptInterface
+        public boolean isNotificationShowing(String token, String tag) {
+            if (!isBridgeTokenValid(token)) return false;
+            return CoditNotificationHelper.isShowing(getApplicationContext(), tag);
         }
 
         @JavascriptInterface
@@ -838,11 +940,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void stopCallNotification(String token) {
             if (!isBridgeTokenValid(token)) return;
-            runOnUiThread(() -> {
-                Intent stopIntent = new Intent(MainActivity.this, CallForegroundService.class);
-                stopIntent.setAction(CallForegroundService.ACTION_STOP);
-                startService(stopIntent);
-            });
+            runOnUiThread(() -> CallForegroundService.stop(MainActivity.this));
         }
 
         @JavascriptInterface
@@ -878,6 +976,45 @@ public class MainActivity extends BridgeActivity {
             String href = pendingNavigationHref;
             pendingNavigationHref = null;
             return href != null ? href : "";
+        }
+
+        /** Conversa em que a pessoa tocou em "Atender" na notificação. */
+        @JavascriptInterface
+        public String consumePendingCallAnswer(String token) {
+            if (!isBridgeTokenValid(token)) return "";
+            String conversationId = pendingCallAnswer;
+            pendingCallAnswer = null;
+            return (
+                conversationId != null &&
+                System.currentTimeMillis() < pendingCallAnswerExpiresAtMs
+            )
+                ? conversationId
+                : "";
+        }
+
+        @JavascriptInterface
+        public boolean isBatteryUnrestricted(String token) {
+            if (!isBridgeTokenValid(token)) return true;
+            PowerManager manager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            return manager == null || manager.isIgnoringBatteryOptimizations(getPackageName());
+        }
+
+        /** Tela do Codit nas configurações do Android (bateria, permissões). */
+        @JavascriptInterface
+        public void openAppSettings(String token) {
+            if (!isBridgeTokenValid(token)) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(
+                        new Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)
+                        )
+                    );
+                } catch (RuntimeException ignored) {
+                    // Aparelho sem essa tela: nada a abrir.
+                }
+            });
         }
     }
 }

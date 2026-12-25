@@ -15,6 +15,7 @@ import java.util.concurrent.Executors;
  *   (com fallback para a ponte JS quando a WebView está ativa) e atualiza a barra.
  * - `ACTION_CALL_TOGGLE_MUTE`: alterna mudo na chamada ativa sem forçar troca de tela.
  * - `ACTION_CALL_HANGUP`: encerra chamada e serviços de mídia imediatamente.
+ * - `ACTION_CALL_DECLINE`: fecha o aviso e, com o app no ar, recusa a chamada nele.
  */
 public class NotificationActionReceiver extends BroadcastReceiver {
     public static final String ACTION_DIRECT_REPLY = "com.codit.app.action.DIRECT_REPLY";
@@ -45,10 +46,14 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_CALL_DECLINE.equals(action)) {
-            // Silencia neste aparelho; quem ligou vê a chamada expirar.
             CoditNotificationHelper.dismissByTag(
                 appContext,
                 safeExtra(intent, CoditNotificationHelper.EXTRA_NOTIFICATION_TAG)
+            );
+            // Com o app fechado, quem ligou vê a chamada expirar.
+            MainActivity.dispatchCallActionFromReceiver(
+                "decline",
+                safeExtra(intent, CoditNotificationHelper.EXTRA_CONVERSATION_ID)
             );
             return;
         }
@@ -56,9 +61,7 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         if (ACTION_CALL_HANGUP.equals(action)) {
             String conversationId = safeExtra(intent, CoditNotificationHelper.EXTRA_CONVERSATION_ID);
 
-            Intent stopCallIntent = new Intent(appContext, CallForegroundService.class);
-            stopCallIntent.setAction(CallForegroundService.ACTION_STOP);
-            appContext.startService(stopCallIntent);
+            CallForegroundService.stop(appContext);
 
             if (ScreenCaptureService.isRunning()) {
                 Intent stopScreenIntent = new Intent(appContext, ScreenCaptureService.class);

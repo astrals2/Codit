@@ -34,9 +34,6 @@ public class CoditFirebaseMessagingService extends FirebaseMessagingService {
                 cancelTag = "call:" + conversationId;
             }
             CoditNotificationHelper.dismissByTag(getApplicationContext(), cancelTag);
-            if (!conversationId.isEmpty()) {
-                CoditNotificationHelper.dismissByTag(getApplicationContext(), "conv:" + conversationId);
-            }
             return;
         }
 

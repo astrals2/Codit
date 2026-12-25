@@ -29,7 +29,7 @@ export interface NativeOngoingCallPayload {
 }
 
 export interface NativeCallActionDetail {
-  action?: "toggle-mute" | "hangup" | "return";
+  action?: "toggle-mute" | "hangup" | "return" | "answer" | "decline";
   conversationId?: string;
   linkHref?: string;
 }
@@ -49,12 +49,17 @@ export interface CoditNativeBridge {
   getScreenFrameDataUrl?: () => string;
   getScreenDimensions?: () => string;
   syncAuthSession?: (sessionJson: string) => void;
+  getAuthSession?: () => string;
   clearAuthSession?: () => void;
   showRichNotification?: (payloadJson: string) => void;
   dismissNotificationTag?: (tag: string) => void;
+  isNotificationShowing?: (tag: string) => boolean;
   startOrUpdateCallNotification?: (callJson: string) => void;
   stopCallNotification?: () => void;
   consumePendingNavigationHref?: () => string;
+  consumePendingCallAnswer?: () => string;
+  isBatteryUnrestricted?: () => boolean;
+  openAppSettings?: () => void;
   /** Ícone sazonal do launcher; aplicado quando o app sai da tela. */
   setLauncherIcon?: (variant: "default" | "christmas") => void;
   /** Widget de estudo: JSON de `src/lib/native-widget.ts` (validado de novo no Java). */
@@ -184,6 +189,58 @@ export function syncNativeAuthSession(session: Session | null): void {
   }
 }
 
+interface StoredAuthSession {
+  expires_at?: number;
+  user?: { id?: string };
+}
+
+interface NativeAuthSession {
+  userId?: string;
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAtSec?: number;
+}
+
+/**
+ * Responder pela notificação com o app fechado renova a sessão só no lado nativo.
+ * A página voltaria com um token já trocado, e o Supabase encerra a sessão de quem
+ * reusa um deles. Chamar antes de criar o cliente.
+ */
+export function adoptNewerNativeSession(storageKey: string): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    const native = JSON.parse(
+      window.CoditNative?.getAuthSession?.() || "null",
+    ) as NativeAuthSession | null;
+    const stored = JSON.parse(
+      window.localStorage.getItem(storageKey) || "null",
+    ) as StoredAuthSession | null;
+    if (
+      !native?.accessToken ||
+      !native.refreshToken ||
+      !native.expiresAtSec ||
+      !stored ||
+      stored.user?.id !== native.userId ||
+      native.expiresAtSec <= (stored.expires_at ?? 0)
+    ) {
+      return;
+    }
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        ...stored,
+        access_token: native.accessToken,
+        refresh_token: native.refreshToken,
+        expires_at: native.expiresAtSec,
+      }),
+    );
+  } catch {
+    // Fica a sessão que a página já tinha.
+  }
+}
+
 export function clearNativeAuthSession(): void {
   if (typeof window === "undefined") {
     return;
@@ -266,5 +323,34 @@ export function consumeNativePendingNavigationHref(): string | null {
       : null;
   } catch {
     return null;
+  }
+}
+
+/** Conversa em que a pessoa tocou em "Atender" na notificação; só entrega uma vez. */
+export function consumeNativePendingCallAnswer(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  try {
+    return window.CoditNative?.consumePendingCallAnswer?.() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** `false` fora do Android ou com o Codit já em "Sem restrições". */
+export function isNativeBatteryRestricted(): boolean {
+  try {
+    return window.CoditNative?.isBatteryUnrestricted?.() === false;
+  } catch {
+    return false;
+  }
+}
+
+export function openNativeAppSettings(): void {
+  try {
+    window.CoditNative?.openAppSettings?.();
+  } catch {
+    // Aparelho sem essa tela.
   }
 }

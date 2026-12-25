@@ -22,7 +22,18 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
-const activeDialogStack: symbol[] = [];
+interface OpenDialog {
+  close: () => void;
+}
+
+const activeDialogStack: OpenDialog[] = [];
+
+/** Fecha o que está aberto por cima da tela; `false` se não há nada. */
+export function closeTopDialog(): boolean {
+  const dialog = activeDialogStack[activeDialogStack.length - 1];
+  dialog?.close();
+  return dialog !== undefined;
+}
 
 export interface UseDialogA11yOptions {
   open: boolean;
@@ -49,10 +60,10 @@ export function useDialogA11y({
       return;
     }
 
-    const dialogToken = Symbol("codit-dialog");
-    activeDialogStack.push(dialogToken);
+    const dialog: OpenDialog = { close: () => onCloseRef.current?.() };
+    activeDialogStack.push(dialog);
     const isTopMostDialog = () =>
-      activeDialogStack[activeDialogStack.length - 1] === dialogToken;
+      activeDialogStack[activeDialogStack.length - 1] === dialog;
 
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement
@@ -139,7 +150,7 @@ export function useDialogA11y({
     document.addEventListener("keydown", handleKeyDown, true);
 
     return () => {
-      const idx = activeDialogStack.lastIndexOf(dialogToken);
+      const idx = activeDialogStack.lastIndexOf(dialog);
       if (idx !== -1) {
         activeDialogStack.splice(idx, 1);
       }

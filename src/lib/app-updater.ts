@@ -9,11 +9,13 @@ import {
 export const CURRENT_APP_VERSION =
   process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.60";
 
-export const RELEASE_MANIFEST_URL =
-  "https://github.com/siriuszzz17/Codit/releases/latest/download/latest.json";
+const RELEASES_REPO = "astrals2/Codit";
+/** Nome antigo da conta: manifestos já publicados ainda apontam para ele. */
+const FORMER_RELEASES_REPO = "siriuszzz17/Codit";
 
-export const GITHUB_LATEST_RELEASE_API_URL =
-  "https://api.github.com/repos/siriuszzz17/Codit/releases/latest";
+export const RELEASE_MANIFEST_URL = `https://github.com/${RELEASES_REPO}/releases/latest/download/latest.json`;
+
+export const GITHUB_LATEST_RELEASE_API_URL = `https://api.github.com/repos/${RELEASES_REPO}/releases/latest`;
 
 const SEMVER_PATTERN = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:[-+].+)?$/i;
 
@@ -164,7 +166,9 @@ export function isAllowedReleaseDownloadUrl(rawUrl: string): boolean {
     return (
       parsed.protocol === "https:" &&
       parsed.hostname === "github.com" &&
-      parsed.pathname.startsWith("/siriuszzz17/Codit/releases/")
+      [RELEASES_REPO, FORMER_RELEASES_REPO].some((repo) =>
+        parsed.pathname.startsWith(`/${repo}/releases/`),
+      )
     );
   } catch {
     return false;

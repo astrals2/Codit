@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { adoptNewerNativeSession } from "@/lib/codit-native-bridge";
 import { isNativeHandoffRoute } from "@/lib/native-oauth";
 import {
   getRuntimeSupabaseConfig,
@@ -8,6 +9,8 @@ import type { Database } from "@/lib/supabase/database.types";
 import { keepRealtimeAlive } from "@/lib/supabase/realtime-keepalive";
 
 export type CoditSupabaseClient = SupabaseClient<Database>;
+
+const AUTH_STORAGE_KEY = "codit-supabase-auth";
 
 let cachedClient: CoditSupabaseClient | null = null;
 let cachedConfigKey: string | null = null;
@@ -27,13 +30,14 @@ export function getSupabaseClient(): CoditSupabaseClient | null {
   const isBrowser = typeof window !== "undefined";
   const detectSession = isBrowser && !isNativeHandoffRoute();
 
+  adoptNewerNativeSession(AUTH_STORAGE_KEY);
   cachedClient = createClient<Database>(config.url, config.anonKey, {
     auth: {
       flowType: "pkce",
       persistSession: isBrowser,
       autoRefreshToken: isBrowser,
       detectSessionInUrl: detectSession,
-      storageKey: "codit-supabase-auth",
+      storageKey: AUTH_STORAGE_KEY,
     },
     // O relógio da página é estrangulado em segundo plano; no Worker o
     // heartbeat segue no ritmo e o servidor não derruba a conexão.

@@ -1,5 +1,6 @@
 "use client";
 
+import { BatterySettingsRow } from "@/components/native/battery-settings-row";
 import { DailyGoalPicker } from "@/components/today/daily-goal-picker";
 import { useEffect } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -253,6 +254,8 @@ export function NotificationPreferencesPanel({
               />
             )}
           </div>
+
+          <BatterySettingsRow />
 
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">

@@ -23,6 +23,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -279,6 +280,25 @@ public final class NativeSessionStore {
                 refreshToken != null ? refreshToken : "",
                 expiresAtSec
             );
+        }
+    }
+
+    /** Mesmo formato de `saveFromJson`, para a página adotar a sessão renovada aqui. */
+    @NonNull
+    public static String toJson(@NonNull Context context) {
+        SessionSnapshot session = read(context);
+        if (session == null || session.refreshToken.isEmpty()) {
+            return "";
+        }
+        try {
+            return new JSONObject()
+                .put("userId", session.userId)
+                .put("accessToken", session.accessToken)
+                .put("refreshToken", session.refreshToken)
+                .put("expiresAtSec", session.expiresAtSec)
+                .toString();
+        } catch (JSONException impossible) {
+            return "";
         }
     }
 

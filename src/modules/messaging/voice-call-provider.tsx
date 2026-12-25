@@ -35,6 +35,7 @@ import { watchRingingCall } from "@/modules/messaging/voice-call/ringing-watch";
 import { useCallContinuity } from "@/modules/messaging/voice-call/use-call-continuity";
 import { useCallInboxChannel } from "@/modules/messaging/voice-call/use-call-inbox-channel";
 import { useCallRinging } from "@/modules/messaging/voice-call/use-call-ringing";
+import { useNativeCallActions } from "@/modules/messaging/voice-call/use-native-call-actions";
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
 import {
   dispatchVoiceCallAnswer,
@@ -81,12 +82,14 @@ const VoiceCallContext = createContext<VoiceCallContextValue | null>(null);
 
 export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { user, profile, isConfigured } = useAuth();
+  const { user, profile, isConfigured, isLoading } = useAuth();
   const notifications = useNotificationsOptional();
   const userId = user?.id ?? null;
 
   const managerRef = useRef<VoiceCallSessionManager | null>(null);
   const activeCallRef = useRef<VoiceCallSnapshot | null>(null);
+  /** Conversa em que a pessoa está entrando ou já está em chamada. */
+  const engagedConversationRef = useRef<string | null>(null);
   /** Muda a cada entrada ou saída: invalida o que a entrada anterior esperava. */
   const joinAttemptRef = useRef(0);
   /** Toque que esta pessoa disparou e que ainda pode estar no ar. */
@@ -167,6 +170,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     const isAlone = (manager?.getSnapshot().participants.length ?? 1) <= 1;
     managerRef.current = null;
     outgoingRingRef.current = null;
+    engagedConversationRef.current = null;
     setActiveCall(null);
     setIsJoiningCall(false);
     stopNativeCallNotification();
@@ -196,11 +200,10 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   useCallInboxChannel({
     userId,
     isConfigured,
-    activeCall,
     activeCallRef,
+    engagedConversationRef,
     managerRef,
     notificationsRef,
-    routerRef,
     leaveVoiceCall,
     setCallError,
     startIncomingAlert,
@@ -292,6 +295,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           .participants.some((entry) => otherMemberIds.includes(entry.userId));
 
       void leaveVoiceCall();
+      engagedConversationRef.current = conversationId;
       const attempt = joinAttemptRef.current;
       const isCurrent = () => joinAttemptRef.current === attempt;
       setIsJoiningCall(true);
@@ -455,43 +459,52 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  const acceptIncomingCall = useCallback(
-    async (options?: { withVideo?: boolean }) => {
-      const notice = incomingCall;
-      if (!notice || !userId) {
-        return;
-      }
-
+  const answerCall = useCallback(
+    async (
+      conversationId: string,
+      options?: { callId?: string | null; withVideo?: boolean },
+    ) => {
       const client = getSupabaseClient();
-      if (!client) {
+      if (!userId || !client) {
+        return;
+      }
+      const href = `/mensagens?c=${encodeURIComponent(conversationId)}`;
+      if (activeCallRef.current?.conversationId === conversationId) {
+        router.push(href);
         return;
       }
 
-      takePendingRing(notice.conversationId);
-      clearIncomingForConversation(notice.conversationId);
-      void dispatchVoiceCallAnswer(notice.conversationId, notice.callId, client);
+      engagedConversationRef.current = conversationId;
+      const ring = takePendingRing(conversationId);
+      clearIncomingForConversation(conversationId);
+      void dispatchVoiceCallAnswer(
+        conversationId,
+        options?.callId ?? ring?.callId,
+        client,
+      );
       setIsJoiningCall(true);
+      const giveUp = (message: string) => {
+        engagedConversationRef.current = null;
+        setIsJoiningCall(false);
+        setCallError(message);
+      };
       try {
         const conversations = await listUserConversations(userId, client);
         const target = conversations.find(
-          (item) => item.conversation.id === notice.conversationId,
+          (item) => item.conversation.id === conversationId,
         );
         if (!target || !target.canSendMessages) {
-          setIsJoiningCall(false);
-          setCallError(
-            "Esta conversa não está mais disponível para chamadas.",
-          );
+          giveUp("Esta conversa não está mais disponível para chamadas.");
           return;
         }
 
-        router.push(`/mensagens?c=${encodeURIComponent(notice.conversationId)}`);
+        router.push(href);
         await joinVoiceCall(target, {
-          withVideo: options?.withVideo ?? Boolean(notice.hasVideo),
+          withVideo: Boolean(options?.withVideo),
           isAnswering: true,
         });
       } catch (error) {
-        setIsJoiningCall(false);
-        setCallError(
+        giveUp(
           error instanceof Error
             ? error.message
             : "Não foi possível atender a chamada.",
@@ -500,7 +513,6 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     },
     [
       clearIncomingForConversation,
-      incomingCall,
       joinVoiceCall,
       router,
       takePendingRing,
@@ -508,15 +520,45 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     ],
   );
 
+  const acceptIncomingCall = useCallback(
+    async (options?: { withVideo?: boolean }) => {
+      if (incomingCall) {
+        await answerCall(incomingCall.conversationId, {
+          callId: incomingCall.callId,
+          withVideo: options?.withVideo ?? incomingCall.hasVideo,
+        });
+      }
+    },
+    [answerCall, incomingCall],
+  );
+
+  const declineCall = useCallback(
+    (conversationId: string, callId: string | null = null) => {
+      void callRooms.decline(conversationId, callId);
+      clearIncomingForConversation(conversationId);
+      notificationsRef.current?.markCallSeen(conversationId);
+    },
+    [clearIncomingForConversation],
+  );
+
   const dismissIncomingCall = useCallback(() => {
-    if (!incomingCall) {
-      return;
+    if (incomingCall) {
+      declineCall(incomingCall.conversationId, incomingCall.callId);
     }
-    const { conversationId, callId } = incomingCall;
-    void callRooms.decline(conversationId, callId ?? null);
-    clearIncomingForConversation(conversationId);
-    notificationsRef.current?.markCallSeen(conversationId);
-  }, [clearIncomingForConversation, incomingCall]);
+  }, [declineCall, incomingCall]);
+
+  useNativeCallActions({
+    isReady: !isLoading,
+    userId,
+    activeCall,
+    activeCallRef,
+    engagedConversationRef,
+    managerRef,
+    routerRef,
+    leaveVoiceCall,
+    answerCall,
+    declineCall,
+  });
 
   const toggleMute = useCallback(() => {
     managerRef.current?.toggleMute();
