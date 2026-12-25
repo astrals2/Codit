@@ -5,7 +5,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   buildCsp,
-  resolveSandboxOriginForCsp,
+  resolveSandboxFrameSources,
+  SANDBOX_HOST_CSP,
+  SANDBOX_HOST_PATH,
   SERVICE_WORKER_CSP,
 } from "../csp.config.mjs";
 
@@ -17,13 +19,15 @@ export const CSP_FILES = {
 };
 
 export function expectedCsps(env = process.env) {
-  const sandboxOrigin = resolveSandboxOriginForCsp(env.NEXT_PUBLIC_SANDBOX_ORIGIN);
+  /** @param {import("../csp.config.mjs").CspTarget} target */
+  const frames = (target) => resolveSandboxFrameSources(target, env.NEXT_PUBLIC_SANDBOX_ORIGIN ?? "");
   return {
-    web: buildCsp({ target: "web", sandboxOrigin }),
-    tauri: buildCsp({ target: "tauri", sandboxOrigin }),
-    tauriDev: buildCsp({ target: "tauri", dev: true, sandboxOrigin }),
-    android: buildCsp({ target: "android", sandboxOrigin }),
+    web: buildCsp({ target: "web", frameSources: frames("web") }),
+    tauri: buildCsp({ target: "tauri", frameSources: frames("tauri") }),
+    tauriDev: buildCsp({ target: "tauri", dev: true, frameSources: frames("tauri") }),
+    android: buildCsp({ target: "android", frameSources: frames("android") }),
     serviceWorker: SERVICE_WORKER_CSP,
+    sandboxHost: SANDBOX_HOST_CSP,
   };
 }
 
@@ -38,6 +42,7 @@ export function renderVercel(raw, csps) {
   for (const rule of config.headers) {
     if (rule.source === "/(.*)") setHeader(rule, "Content-Security-Policy", csps.web);
     if (rule.source === "/sw.js") setHeader(rule, "Content-Security-Policy", csps.serviceWorker);
+    if (rule.source === SANDBOX_HOST_PATH) setHeader(rule, "Content-Security-Policy", csps.sandboxHost);
   }
   return `${JSON.stringify(config, null, 2)}\n`;
 }

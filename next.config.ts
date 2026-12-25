@@ -3,7 +3,8 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 import packageJson from "./package.json";
 import {
   buildCsp,
-  resolveSandboxOriginForCsp,
+  SANDBOX_HOST_CSP,
+  SANDBOX_HOST_PATH,
   SERVICE_WORKER_CSP,
 } from "./csp.config.mjs";
 
@@ -13,7 +14,6 @@ function buildGlobalCsp(isDev: boolean, selfHostPyodide: boolean): string {
     target: "web",
     dev: isDev,
     pyodideCdn: !selfHostPyodide,
-    sandboxOrigin: resolveSandboxOriginForCsp(),
   });
 }
 
@@ -79,6 +79,13 @@ function createSecurityHeaders(
       ],
     },
     {
+      source: SANDBOX_HOST_PATH,
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: SANDBOX_HOST_CSP },
+      ],
+    },
+    {
       source: "/manifest.webmanifest",
       headers: [
         {
@@ -114,6 +121,13 @@ export default function createNextConfig(phase: string): NextConfig {
       unoptimized: true,
     },
     ...(useStaticExport ? { output: "export" as const } : {}),
-    ...(useStaticExport ? {} : { headers: createSecurityHeaders(isDev, selfHostPyodide) }),
+    ...(useStaticExport
+      ? {}
+      : {
+          headers: createSecurityHeaders(isDev, selfHostPyodide),
+          rewrites: async () => [
+            { source: SANDBOX_HOST_PATH, destination: `${SANDBOX_HOST_PATH}.html` },
+          ],
+        }),
   };
 }

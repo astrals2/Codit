@@ -80,7 +80,7 @@ public class MainActivity extends BridgeActivity {
         "font-src 'self' data:; " +
         "media-src 'self' blob: https://yirtthdqdttxufoxvvml.supabase.co; " +
         "connect-src 'self' https://yirtthdqdttxufoxvvml.supabase.co wss://yirtthdqdttxufoxvvml.supabase.co https://cdn.jsdelivr.net/pyodide/v0.27.4/full/ https://api.github.com https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com; " +
-        "frame-src 'self' https://codit-sandbox.vercel.app; " +
+        "frame-src 'self' https://codit-omega.vercel.app; " +
         "object-src 'none'; " +
         "base-uri 'self'; " +
         "form-action 'self'";

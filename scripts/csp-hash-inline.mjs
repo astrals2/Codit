@@ -1,6 +1,6 @@
 // CSP estrita para o build web (SEC-02). Roda no `postbuild` só com
-// CODIT_STRICT_CSP=1 e NEXT_PUBLIC_SANDBOX_ORIGIN definido (o código dos alunos
-// precisa estar fora da origem do app, senão o `srcdoc` quebra).
+// CODIT_STRICT_CSP=1 e sem NEXT_PUBLIC_SANDBOX_ORIGIN=off (o código dos alunos
+// precisa rodar na página isolada, senão o `srcdoc` quebra).
 //
 // O export estático do Next tem scripts inline diferentes em cada página, então
 // não dá para listar hashes num cabeçalho único. Cada HTML recebe uma
@@ -11,13 +11,16 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolveSandboxOriginForCsp } from "../csp.config.mjs";
+import { resolveSandboxFrameSources, SANDBOX_HOST_PATH } from "../csp.config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 export function shouldApplyStrictCsp(env = process.env) {
-  return env.CODIT_STRICT_CSP === "1" && resolveSandboxOriginForCsp(env.NEXT_PUBLIC_SANDBOX_ORIGIN) !== null;
+  return (
+    env.CODIT_STRICT_CSP === "1" &&
+    resolveSandboxFrameSources("web", env.NEXT_PUBLIC_SANDBOX_ORIGIN ?? "").length > 0
+  );
 }
 
 export function inlineScriptHashes(html) {
@@ -46,13 +49,20 @@ function listHtmlFiles(dir) {
   });
 }
 
+/** @param {string} outDir */
+export function listStrictCspFiles(outDir) {
+  // A página isolada tem CSP própria (vercel.json) e roda o código do aluno.
+  const sandboxHost = join(outDir, `${SANDBOX_HOST_PATH}.html`);
+  return listHtmlFiles(outDir).filter((file) => file !== sandboxHost);
+}
+
 function main() {
   if (!shouldApplyStrictCsp()) {
-    console.log("[csp-hash-inline] CSP estrita desligada (CODIT_STRICT_CSP/NEXT_PUBLIC_SANDBOX_ORIGIN).");
+    console.log("[csp-hash-inline] CSP estrita desligada (CODIT_STRICT_CSP).");
     return;
   }
   const outDir = join(root, "out");
-  const files = listHtmlFiles(outDir);
+  const files = listStrictCspFiles(outDir);
   for (const file of files) {
     writeFileSync(file, injectStrictCspMeta(readFileSync(file, "utf8")));
   }

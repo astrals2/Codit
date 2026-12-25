@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
-const AXE_SOURCE_PATH = path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js");
+const AXE_SOURCE = readFileSync(
+  path.resolve(process.cwd(), "node_modules/axe-core/axe.min.js"),
+  "utf8",
+);
 
 interface AxeViolation {
   id: string;
@@ -19,7 +23,8 @@ export async function expectNoSeriousA11yViolations(
   page: Page,
   options: { exclude?: string[] } = {},
 ): Promise<void> {
-  await page.addScriptTag({ path: AXE_SOURCE_PATH });
+  // `addScriptTag` seria um script inline, que a CSP estrita de produção bloqueia.
+  await page.evaluate(AXE_SOURCE);
   const violations = await page.evaluate(async (exclude) => {
     const axe = (window as unknown as {
       axe: {

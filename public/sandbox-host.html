@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Codit Sandbox</title>
+  </head>
+  <body>
+    <script>
+      // Página isolada que roda o código dos alunos (SEC-02). O app a abre num
+      // iframe sandbox="allow-scripts" (origem opaca) e entrega um único
+      // documento por postMessage. Ela tem CSP própria (vercel.json), então o
+      // app pode usar CSP sem 'unsafe-inline'. Fora do iframe isolado não aceita
+      // nada: o código do aluno nunca roda na origem do app.
+      (function () {
+        if (window.parent === window || window.origin !== "null") return;
+        var received = false;
+        function onMessage(event) {
+          if (received || event.source !== window.parent) return;
+          var data = event.data;
+          if (!data || typeof data !== "object") return;
+          var html = data.__coditSandboxDocument;
+          if (typeof html !== "string") return;
+          received = true;
+          window.removeEventListener("message", onMessage);
+          document.open();
+          document.write(html);
+          document.close();
+        }
+        window.addEventListener("message", onMessage);
+        window.parent.postMessage({ __coditSandboxHost: "ready" }, "*");
+      })();
+    </script>
+  </body>
+</html>

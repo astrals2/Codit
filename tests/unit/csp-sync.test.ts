@@ -1,8 +1,15 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildCsp, DEFAULT_SANDBOX_ORIGIN, PYODIDE_CDN, resolveSandboxOriginForCsp } from "../../csp.config.mjs";
-import { resolveSandboxOrigin } from "@/modules/sandbox/sandbox-origin";
+import {
+  PUBLIC_WEB_ORIGIN,
+  PYODIDE_CDN,
+  resolveSandboxFrameSources,
+  SANDBOX_HOST_CSP,
+  SANDBOX_HOST_PATH,
+} from "../../csp.config.mjs";
+import { resolveSandboxHosts } from "@/modules/sandbox/sandbox-origin";
 import { CSP_FILES, expectedCsps, renderAndroid, renderTauri, renderVercel } from "../../scripts/sync-csp.mjs";
 
 const read = (file: string) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
@@ -23,21 +30,40 @@ describe("CSP fonte única (PLAT-01)", () => {
     expect(csps.android).toContain(PYODIDE_CDN);
   });
 
-  it("usa o host publicado do sandbox por padrão e libera só ele em frame-src", () => {
-    expect(DEFAULT_SANDBOX_ORIGIN).toBe("https://codit-sandbox.vercel.app");
-    expect(csps.web).toContain(`frame-src 'self' ${DEFAULT_SANDBOX_ORIGIN}`);
-    expect(csps.android).toContain(`frame-src 'self' ${DEFAULT_SANDBOX_ORIGIN}`);
-    const off = expectedCsps({ NEXT_PUBLIC_SANDBOX_ORIGIN: "off" } as unknown as NodeJS.ProcessEnv);
-    expect(off.web).not.toContain("frame-src");
-    const withSandbox = buildCsp({ target: "web", sandboxOrigin: "https://sandbox.codit.test" });
-    expect(withSandbox).toContain("frame-src 'self' https://sandbox.codit.test");
+  it("a web abre só a própria página isolada; os apps nativos também a do site", () => {
+    expect(csps.web).toContain("frame-src 'self';");
+    expect(csps.android).toContain(`frame-src 'self' ${PUBLIC_WEB_ORIGIN};`);
+    expect(csps.tauri).toContain(`frame-src 'self' ${PUBLIC_WEB_ORIGIN};`);
+    const env = (value: string) =>
+      expectedCsps({ NEXT_PUBLIC_SANDBOX_ORIGIN: value } as unknown as NodeJS.ProcessEnv);
+    expect(env("off").web).not.toContain("frame-src");
+    expect(env("https://sandbox.codit.test").web).toContain("frame-src 'self' https://sandbox.codit.test;");
   });
 
-  it("o cliente resolve a mesma origem que a CSP libera", () => {
-    expect(resolveSandboxOrigin(undefined)).toBe(resolveSandboxOriginForCsp());
-    for (const raw of ["off", "", "https://sandbox.codit.test/x", "http://evil.test"]) {
-      expect(resolveSandboxOrigin(raw)).toBe(resolveSandboxOriginForCsp(raw));
+  it("todo endereço que o cliente abre está liberado na CSP", () => {
+    for (const raw of ["", "off", "https://sandbox.codit.test/x", "http://127.0.0.1:4000", "http://evil.test"]) {
+      for (const target of ["web", "tauri", "android"] as const) {
+        const { urls } = resolveSandboxHosts(raw, target !== "web");
+        const sources = resolveSandboxFrameSources(target, raw);
+        const needed = urls.map((url) => (url.startsWith("/") ? "'self'" : new URL(url).origin));
+        expect(sources).toEqual(expect.arrayContaining(needed));
+        expect(sources).not.toContain("http://evil.test");
+      }
     }
+  });
+
+  it("a página isolada tem CSP própria: origem opaca e só o Codit pode abri-la", () => {
+    const vercel = JSON.parse(read((CSP_FILES as Record<"vercel" | "tauri" | "android", string>).vercel)) as {
+      headers: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const sources = vercel.headers.map((rule) => rule.source);
+    expect(sources.indexOf(SANDBOX_HOST_PATH)).toBeGreaterThan(sources.indexOf("/(.*)"));
+    const rule = vercel.headers.find((item) => item.source === SANDBOX_HOST_PATH);
+    const csp = rule?.headers.find((item) => item.key === "Content-Security-Policy")?.value;
+    expect(csp).toBe(SANDBOX_HOST_CSP);
+    expect(csp).toMatch(/^sandbox allow-scripts;/);
+    expect(csp).toContain("frame-ancestors 'self' tauri://localhost http://tauri.localhost");
+    expect(csp).not.toContain("allow-same-origin");
   });
 
   it("o Tauri mantém script-src sem hashes (desktop não testado no modo estrito)", () => {
@@ -52,7 +78,7 @@ describe("CSP fonte única (PLAT-01)", () => {
 });
 
 describe("CSP estrita com hashes (SEC-02)", () => {
-  it("só liga com CODIT_STRICT_CSP=1 e origem do sandbox", async () => {
+  it("só liga com CODIT_STRICT_CSP=1 e página isolada em uso", async () => {
     const { shouldApplyStrictCsp } = await import("../../scripts/csp-hash-inline.mjs");
     expect(shouldApplyStrictCsp({} as unknown as NodeJS.ProcessEnv)).toBe(false);
     expect(
@@ -75,5 +101,16 @@ describe("CSP estrita com hashes (SEC-02)", () => {
     expect(out).toMatch(/<head><meta http-equiv="Content-Security-Policy" data-codit-strict-csp content="script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-[^']+'">/);
     expect(out).not.toContain("unsafe-inline");
     expect(injectStrictCspMeta(out)).toBe(out);
+  });
+
+  it("não mexe na página isolada, senão o código do aluno pararia de rodar", async () => {
+    const { listStrictCspFiles } = await import("../../scripts/csp-hash-inline.mjs");
+    const dir = mkdtempSync(path.join(tmpdir(), "codit-csp-"));
+    try {
+      for (const name of ["index.html", "sandbox-host.html"]) writeFileSync(path.join(dir, name), "");
+      expect(listStrictCspFiles(dir)).toEqual([path.join(dir, "index.html")]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

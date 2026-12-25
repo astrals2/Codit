@@ -7,11 +7,13 @@
   </head>
   <body>
     <script>
-      // Host do sandbox do Codit (SEC-02). Roda em outro domínio, dentro de um
-      // iframe sandbox="allow-scripts" (origem opaca). Recebe do app um único
-      // documento HTML e o escreve aqui; o código do aluno nunca roda na
-      // origem do app, então o app pode usar CSP sem 'unsafe-inline'.
+      // Página isolada que roda o código dos alunos (SEC-02). O app a abre num
+      // iframe sandbox="allow-scripts" (origem opaca) e entrega um único
+      // documento por postMessage. Ela tem CSP própria (vercel.json), então o
+      // app pode usar CSP sem 'unsafe-inline'. Fora do iframe isolado não aceita
+      // nada: o código do aluno nunca roda na origem do app.
       (function () {
+        if (window.parent === window || window.origin !== "null") return;
         var received = false;
         function onMessage(event) {
           if (received || event.source !== window.parent) return;
@@ -26,6 +28,7 @@
           document.close();
         }
         window.addEventListener("message", onMessage);
+        window.parent.postMessage({ __coditSandboxHost: "ready" }, "*");
       })();
     </script>
   </body>
