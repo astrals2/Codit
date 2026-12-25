@@ -4,6 +4,7 @@ import {
   buildCallSessionSummaryPayload,
   buildFallbackPeerDiagnostics,
 } from "@/modules/messaging/voice-call/voice-call-diagnostics";
+import { settleBeforeRollback } from "@/modules/messaging/voice-call/voice-call-peer-mesh";
 import {
   createCallRealtimeChannel,
   parsePresenceEntries,
@@ -12,6 +13,7 @@ import {
 import {
   PENDING_SIGNAL_TTL_MS,
   type CallParticipantPresence,
+  type PeerConnectionEntry,
 } from "@/modules/messaging/voice-call/voice-call-types";
 
 const LOCAL_ID = "11111111-1111-4111-8111-111111111111";
@@ -162,5 +164,23 @@ describe("voice-call modular helpers", () => {
     expect(summary.avgConnectMs).toBe(420);
     expect(summary.maxRttMs).toBe(85);
     expect(summary.cameraUsed).toBe(true);
+  });
+
+  it("não espera para sempre pela oferta de uma conexão já fechada", async () => {
+    const pc = { signalingState: "stable" };
+    const entry = {
+      pc,
+      makingOffer: true,
+      offeredAt: 0,
+      routeFoundAt: 0,
+      isRollingBack: false,
+    } as unknown as PeerConnectionEntry;
+    const settled = settleBeforeRollback(entry);
+    expect(entry.isRollingBack).toBe(true);
+
+    // Fechada no meio, a oferta nunca responde e `makingOffer` não volta atrás.
+    pc.signalingState = "closed";
+    await settled;
+    expect(entry.isRollingBack).toBe(false);
   });
 });

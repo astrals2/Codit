@@ -48,6 +48,8 @@ import {
   executePeerNegotiationWatchdog,
   isFromNewConnection,
   renegotiatePeerConnection,
+  sendPendingOffer,
+  settleBeforeRollback,
   schedulePeerNegotiationWatchdog,
   teardownPeerEntry,
 } from "@/modules/messaging/voice-call/voice-call-peer-mesh";
@@ -820,6 +822,7 @@ export class VoiceCallSessionManager {
       if (!event.candidate || this.disposed) {
         return;
       }
+      entry.routeFoundAt = Date.now();
 
       const init = event.candidate.toJSON();
       void this.sendSignal({
@@ -1103,7 +1106,7 @@ export class VoiceCallSessionManager {
     const { pc } = entry;
 
     if (signal.kind === "ice-candidate") {
-      if (!pc.remoteDescription) {
+      if (!pc.remoteDescription || entry.isRollingBack) {
         entry.pendingCandidates.push(signal.candidate);
         return;
       }
@@ -1122,6 +1125,12 @@ export class VoiceCallSessionManager {
     entry.ignoreOffer = !entry.polite && offerCollision;
     if (entry.ignoreOffer) {
       return;
+    }
+    if (offerCollision) {
+      await settleBeforeRollback(entry);
+      if (this.disposed || this.peers.get(signal.fromUserId) !== entry) {
+        return;
+      }
     }
 
     if (signal.videoTrackMeta) {
@@ -1183,16 +1192,34 @@ export class VoiceCallSessionManager {
     }
   }
 
-  private async renegotiatePeer(entry: PeerConnectionEntry): Promise<void> {
-    await renegotiatePeerConnection({
+  private offerParams(entry: PeerConnectionEntry) {
+    return {
       entry,
       isDisposed: () => this.disposed,
       conversationId: this.conversationId,
       localUserId: this.localUser.userId,
       localSessionId: this.localSessionId,
       getVideoTrackMeta: () => this.getLocalVideoTrackMeta(),
-      sendSignal: (signal) => this.sendSignal(signal),
-    });
+      sendSignal: (signal: CallSignalEnvelope) => this.sendSignal(signal),
+    };
+  }
+
+  private async renegotiatePeer(entry: PeerConnectionEntry): Promise<void> {
+    await renegotiatePeerConnection(this.offerParams(entry));
+  }
+
+  private recreatePeer(stuck: PeerConnectionEntry): void {
+    this.teardownPeer(stuck.remoteUserId);
+    const next = this.ensurePeerConnection(
+      stuck.remoteUserId,
+      stuck.remoteSessionId,
+    );
+    if (next) {
+      next.negotiationAttempts = stuck.negotiationAttempts;
+      next.watchdogExhausted = stuck.watchdogExhausted;
+      next.expectedCameraStreamId = stuck.expectedCameraStreamId;
+      next.expectedScreenStreamId = stuck.expectedScreenStreamId;
+    }
   }
 
   private scheduleNegotiationWatchdog(entry: PeerConnectionEntry): void {
@@ -1217,6 +1244,7 @@ export class VoiceCallSessionManager {
         );
       },
       renegotiate: (peer) => this.renegotiatePeer(peer),
+      recreate: (peer) => this.recreatePeer(peer),
       reschedule: (peer) => this.scheduleNegotiationWatchdog(peer),
     });
   }
@@ -1246,7 +1274,14 @@ export class VoiceCallSessionManager {
     }
     this.microphone.check();
     for (const entry of Array.from(this.peers.values())) {
-      this.recoverPeer(entry);
+      if (
+        entry.pc.connectionState === "connected" &&
+        entry.pc.signalingState === "have-local-offer"
+      ) {
+        void sendPendingOffer(this.offerParams(entry));
+      } else {
+        this.recoverPeer(entry);
+      }
     }
   }
 

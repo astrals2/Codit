@@ -4,7 +4,11 @@ import {
   type VoiceCallSnapshot,
 } from "@/modules/messaging/voice-call-manager";
 import { createCallRealtimeChannel } from "@/modules/messaging/voice-call/voice-call-signaling";
-import { fakeAudioStream, FakeRtcNetwork } from "../helpers/fake-rtc";
+import {
+  fakeAudioStream,
+  fakeCameraStream,
+  FakeRtcNetwork,
+} from "../helpers/fake-rtc";
 import {
   createHubClient,
   flushRealtime,
@@ -139,7 +143,10 @@ describe("continuidade da chamada", () => {
     vi.stubGlobal("RTCPeerConnection", rtc.createConstructor());
     vi.stubGlobal("navigator", {
       onLine: true,
-      mediaDevices: { getUserMedia: async () => fakeAudioStream() },
+      mediaDevices: {
+        getUserMedia: async (constraints: MediaStreamConstraints) =>
+          constraints.video ? fakeCameraStream() : fakeAudioStream(),
+      },
     });
   });
 
@@ -210,6 +217,33 @@ describe("continuidade da chamada", () => {
       expect(rtc.hasMedia("ana", "bia")).toBe(true);
     },
   );
+
+  it("recria a conexão que travou antes de sair do zero", async () => {
+    await join("ana");
+    rtc.jamNextConnection("bia");
+    await join("bia");
+    await wait(5_000);
+    expect(rtc.hasMedia("ana", "bia")).toBe(false);
+    await wait(10_000);
+    expect(rtc.hasMedia("ana", "bia")).toBe(true);
+    expect(rtc.open("bia")).toHaveLength(1);
+  });
+
+  it("refaz a oferta que se perdeu com a sinalização fora do ar", async () => {
+    const ana = await join("ana");
+    const bia = await join("bia");
+    await wait(500);
+    hub.goOffline("ana");
+    void ana.manager.startCamera();
+    await wait(30_000);
+    expect(rtc.open("ana")[0]?.signalingState).toBe("have-local-offer");
+
+    hub.goOnline("ana");
+    await wait(20_000);
+    expect(rtc.open("ana")[0]?.signalingState).toBe("stable");
+    expect(rtc.hasMedia("ana", "bia")).toBe(true);
+    expect(bia.snapshot().participants).toHaveLength(2);
+  });
 
   it("refaz a conexão quando o outro lado criou uma nova", async () => {
     await join("ana");

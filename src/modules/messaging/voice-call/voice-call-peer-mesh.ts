@@ -5,6 +5,8 @@ import {
   NEGOTIATION_MAX_ATTEMPTS,
   NEGOTIATION_SLOW_RETRY_MS,
   NEGOTIATION_WATCHDOG_MS,
+  ROLLBACK_SETTLE_MAX_MS,
+  ROLLBACK_SETTLE_STEP_MS,
   type PeerConnectionEntry,
 } from "@/modules/messaging/voice-call/voice-call-types";
 
@@ -21,6 +23,9 @@ export function createPeerConnectionEntry(params: {
     remoteSessionId: params.remoteSessionId,
     pc,
     makingOffer: false,
+    offeredAt: 0,
+    routeFoundAt: 0,
+    isRollingBack: false,
     ignoreOffer: false,
     polite: isPolitePeer(
       `${params.localUserId}:${params.localSessionId}`,
@@ -65,7 +70,25 @@ export function isFromNewConnection(
   return known !== null && next !== null && known !== next;
 }
 
-export async function renegotiatePeerConnection(params: {
+/** Colisão de ofertas: espera a nossa assentar antes de o navegador desfazê-la. */
+export async function settleBeforeRollback(
+  entry: PeerConnectionEntry,
+): Promise<void> {
+  const isSettled = () =>
+    entry.pc.signalingState === "closed" ||
+    (!entry.makingOffer &&
+      (entry.routeFoundAt >= entry.offeredAt ||
+        Date.now() - entry.offeredAt >= ROLLBACK_SETTLE_MAX_MS));
+  entry.isRollingBack = true;
+  while (!isSettled()) {
+    await new Promise((resolve) =>
+      setTimeout(resolve, ROLLBACK_SETTLE_STEP_MS),
+    );
+  }
+  entry.isRollingBack = false;
+}
+
+interface OfferParams {
   entry: PeerConnectionEntry;
   isDisposed: () => boolean;
   conversationId: string;
@@ -76,9 +99,34 @@ export async function renegotiatePeerConnection(params: {
     screenStreamId: string | null;
   };
   sendSignal: (signal: CallSignalEnvelope) => Promise<void>;
-}): Promise<void> {
+}
+
+/** Envia (ou reenvia, se ela se perdeu) a oferta que espera resposta. */
+export async function sendPendingOffer(params: OfferParams): Promise<void> {
+  const { pc, remoteUserId, remoteSessionId } = params.entry;
+  if (params.isDisposed() || pc.localDescription?.type !== "offer") {
+    return;
+  }
+  await params.sendSignal({
+    conversationId: params.conversationId,
+    fromUserId: params.localUserId,
+    toUserId: remoteUserId,
+    fromSessionId: params.localSessionId,
+    toSessionId: remoteSessionId,
+    kind: "offer",
+    sdp: {
+      type: "offer",
+      sdp: pc.localDescription.sdp,
+    },
+    videoTrackMeta: params.getVideoTrackMeta(),
+  });
+}
+
+export async function renegotiatePeerConnection(
+  params: OfferParams,
+): Promise<void> {
   const { entry, isDisposed } = params;
-  const { pc, remoteUserId, remoteSessionId } = entry;
+  const { pc } = entry;
   if (
     isDisposed() ||
     pc.signalingState === "closed" ||
@@ -91,26 +139,13 @@ export async function renegotiatePeerConnection(params: {
   try {
     entry.makingOffer = true;
     await pc.setLocalDescription();
-    if (pc.localDescription && pc.localDescription.type === "offer") {
-      await params.sendSignal({
-        conversationId: params.conversationId,
-        fromUserId: params.localUserId,
-        toUserId: remoteUserId,
-        fromSessionId: params.localSessionId,
-        toSessionId: remoteSessionId,
-        kind: "offer",
-        sdp: {
-          type: "offer",
-          sdp: pc.localDescription.sdp,
-        },
-        videoTrackMeta: params.getVideoTrackMeta(),
-      });
-    }
+    entry.offeredAt = Date.now();
   } catch {
     // Erros transitórios de negociação são reavaliados no próximo ciclo.
   } finally {
     entry.makingOffer = false;
   }
+  await sendPendingOffer(params);
 }
 
 export function schedulePeerNegotiationWatchdog(
@@ -143,6 +178,7 @@ export async function executePeerNegotiationWatchdog(params: {
   onRestart: () => void;
   onExhausted: (entry: PeerConnectionEntry) => void;
   renegotiate: (entry: PeerConnectionEntry) => Promise<void>;
+  recreate: (entry: PeerConnectionEntry) => void;
   reschedule: (entry: PeerConnectionEntry) => void;
 }): Promise<void> {
   const { entry } = params;
@@ -164,6 +200,17 @@ export async function executePeerNegotiationWatchdog(params: {
   }
   entry.negotiationAttempts += 1;
   params.onRestart();
+
+  if (
+    pc.connectionState === "new" &&
+    pc.signalingState === "stable" &&
+    pc.remoteDescription
+  ) {
+    // Os dois lados se acertaram e nem assim ela começou a conectar: travou no
+    // navegador, e refazer a rota da mesma conexão não resolve.
+    params.recreate(entry);
+    return;
+  }
 
   try {
     if (pc.signalingState === "have-local-offer") {

@@ -89,6 +89,10 @@ export interface PeerConnectionEntry {
   remoteSessionId: string;
   pc: RTCPeerConnection;
   makingOffer: boolean;
+  offeredAt: number;
+  /** Última rota (candidato ICE) que o navegador encontrou para esta conexão. */
+  routeFoundAt: number;
+  isRollingBack: boolean;
   ignoreOffer: boolean;
   polite: boolean;
   pendingCandidates: RTCIceCandidateInit[];
@@ -134,6 +138,13 @@ export const NEGOTIATION_WATCHDOG_MS = 8_000;
 /** Queda recém-percebida costuma ser troca de rede: refaz a rota sem esperar o ciclo cheio. */
 export const DROPPED_ROUTE_RETRY_MS = 2_000;
 export const NEGOTIATION_MAX_ATTEMPTS = 4;
+/**
+ * No Chrome, desfazer uma oferta recém-criada trava a coleta de rotas da conexão
+ * para sempre (medido: 15 de 40 conectam sem esperar; todas, depois da primeira
+ * rota). O teto cobre a renegociação que não precisa coletar nada.
+ */
+export const ROLLBACK_SETTLE_MAX_MS = 300;
+export const ROLLBACK_SETTLE_STEP_MS = 10;
 /** Esgotadas as tentativas rápidas, insiste nesse ritmo enquanto a pessoa estiver na sala. */
 export const NEGOTIATION_SLOW_RETRY_MS = 30_000;
 /** Quanto esperar por quem sumiu da sala sem desligar (troca de rede, app suspenso). */

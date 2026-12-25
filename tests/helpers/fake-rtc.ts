@@ -6,6 +6,10 @@ type Description = { type: "offer" | "answer"; sdp: string };
 
 const ICE_DISCONNECT_MS = 5_000;
 const ICE_FAILED_MS = 15_000;
+/** Criar a oferta leva um instante, e a do outro lado pode chegar no meio. */
+const CREATE_OFFER_MS = 2;
+/** A primeira rota demora isso; no Chrome, desfazer a oferta antes trava a coleta. */
+const FIRST_ROUTE_MS = 20;
 
 let nextId = 0;
 
@@ -48,9 +52,29 @@ export function fakeAudioStream(track: FakeAudioTrack = fakeAudioTrack()) {
   } as unknown as MediaStream;
 }
 
+export function fakeCameraStream() {
+  nextId += 1;
+  const track = Object.assign(fakeAudioTrack("Câmera", "cam-1"), {
+    id: `camera-${nextId}`,
+    kind: "video" as const,
+  });
+  return {
+    id: `stream-${nextId}`,
+    getTracks: () => [track],
+    getAudioTracks: () => [],
+    getVideoTracks: () => [track],
+  } as unknown as MediaStream;
+}
+
 export class FakeRtcNetwork {
   readonly connections: FakePeerConnection[] = [];
   private readonly offline = new Set<string>();
+  private readonly jammed = new Set<string>();
+
+  /** A próxima conexão do dono nasce com a coleta de rotas travada. */
+  jamNextConnection(owner: string): void {
+    this.jammed.add(owner);
+  }
 
   /** Classe para `vi.stubGlobal("RTCPeerConnection", ...)`. */
   createConstructor() {
@@ -60,6 +84,7 @@ export class FakeRtcNetwork {
     return class extends FakePeerConnection {
       constructor(config: { iceServers: RTCIceServer[] }) {
         super(network, config);
+        this.stuck = network.jammed.delete(this.owner);
         connections.push(this);
       }
     };
@@ -136,6 +161,11 @@ export class FakePeerConnection {
   private currentRemote: Description | null = null;
   private failTimer: ReturnType<typeof setTimeout> | null = null;
   private announcedRemote = "";
+  private gathering: "idle" | "starting" | "running" = "idle";
+  private lastOperation: Promise<void> = Promise.resolve();
+  private pendingOperations = 0;
+  /** Coleta travada: a negociação termina, mas a conexão nunca sai de "new". */
+  stuck = false;
 
   constructor(
     private readonly network: FakeRtcNetwork,
@@ -172,7 +202,10 @@ export class FakePeerConnection {
     this.negotiationQueued = true;
     queueMicrotask(() => {
       this.negotiationQueued = false;
-      if (this.signalingState === "stable" && !this.dead) {
+      // O navegador também não pede negociação com uma descrição na fila.
+      const isIdle =
+        this.signalingState === "stable" && this.pendingOperations === 0;
+      if (isIdle && !this.dead) {
         this.onnegotiationneeded?.();
       }
     });
@@ -214,7 +247,32 @@ export class FakePeerConnection {
     this.requestNegotiation();
   }
 
-  async setLocalDescription(description?: { type: string }): Promise<void> {
+  /** Como no navegador, uma descrição só é aplicada depois da anterior. */
+  private async enqueue(operation: () => Promise<void>): Promise<void> {
+    const previous = this.lastOperation;
+    let release = () => {};
+    this.lastOperation = new Promise((resolve) => {
+      release = resolve;
+    });
+    this.pendingOperations += 1;
+    await previous;
+    try {
+      await operation();
+    } finally {
+      this.pendingOperations -= 1;
+      release();
+    }
+  }
+
+  setLocalDescription(description?: { type: string }): Promise<void> {
+    return this.enqueue(() => this.applyLocal(description));
+  }
+
+  setRemoteDescription(description: Description): Promise<void> {
+    return this.enqueue(() => this.applyRemote(description));
+  }
+
+  private async applyLocal(description?: { type: string }): Promise<void> {
     this.assertOpen();
     if (description?.type === "rollback") {
       this.pendingLocal = null;
@@ -233,11 +291,28 @@ export class FakePeerConnection {
       this.connect();
       return;
     }
+    await new Promise((resolve) => setTimeout(resolve, CREATE_OFFER_MS));
+    this.assertOpen();
     this.pendingLocal = this.describe("offer");
     this.signalingState = "have-local-offer";
+    this.gatherRoutes();
   }
 
-  async setRemoteDescription(description: Description): Promise<void> {
+  private gatherRoutes(): void {
+    if (this.gathering !== "idle") {
+      return;
+    }
+    this.gathering = "starting";
+    setTimeout(() => {
+      this.gathering = "running";
+      if (!this.dead && !this.stuck) {
+        const init = { candidate: `candidate:${this.fingerprint}` };
+        this.onicecandidate?.({ candidate: { toJSON: () => init } });
+      }
+    }, FIRST_ROUTE_MS);
+  }
+
+  private async applyRemote(description: Description): Promise<void> {
     this.assertOpen();
     const known = readSdpField(this.currentRemote, "fingerprint");
     if (known && known !== readSdpField(description, "fingerprint")) {
@@ -247,6 +322,7 @@ export class FakePeerConnection {
     if (description.type === "offer") {
       if (this.signalingState === "have-local-offer") {
         this.pendingLocal = null;
+        this.stuck ||= this.gathering === "starting";
       }
       const restarted =
         this.currentRemote &&
@@ -323,6 +399,8 @@ export class FakePeerConnection {
       peer.currentRemote?.sdp === this.currentLocal?.sdp;
     if (
       !agreed ||
+      this.stuck ||
+      peer.stuck ||
       this.network.isOffline(this.owner) ||
       this.network.isOffline(peer.owner)
     ) {
