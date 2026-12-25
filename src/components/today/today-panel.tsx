@@ -91,6 +91,10 @@ export function TodayPanel() {
     return null;
   }
 
+  // A sequência vira à meia-noite de Brasília: em outro fuso, mostra a hora local.
+  const streakClosing = snapshot
+    ? new Date(snapshot.streakClosesAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    : "";
   const state = !snapshot ? "loading" : snapshot.reached ? "reached" : snapshot.done > 0 ? "partial" : "empty";
   const headline =
     state === "reached"
@@ -114,7 +118,11 @@ export function TodayPanel() {
               </h2>
               <p className="text-sm text-[var(--text-secondary)]">{state === "loading" ? "" : headline}</p>
               {snapshot?.streakAtRisk ? (
-                <p className="text-sm font-medium text-[var(--accent-primary)]">{t("today.panel.streakCloses")}</p>
+                <p className="text-sm font-medium text-[var(--accent-primary)]">
+                  {streakClosing === "00:00"
+                    ? t("today.panel.streakCloses")
+                    : t("today.panel.streakClosesAt", { time: streakClosing })}
+                </p>
               ) : null}
             </div>
             {snapshot ? <WeekStrip week={snapshot.week} locale={locale} /> : null}

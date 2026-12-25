@@ -37,6 +37,7 @@ import { useAuth } from "@/modules/auth/auth-provider";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import { effectiveStreak } from "@/modules/learning/study-day";
 import { ErrorJournal, FlashReviewEntry } from "@/components/learning/practice-plus";
 import { pickStuckLessons } from "@/modules/roadmap/practice";
 import { getMyStreakFreezes } from "@/modules/roadmap/roadmap-service";
@@ -324,7 +325,7 @@ export function TracksOverview() {
 
   const stuckLessons = useMemo(() => pickStuckLessons(tracks, 3), [tracks]);
   const xpTotal = profile?.xp_total ?? 0;
-  const currentStreak = profile?.current_streak ?? 0;
+  const currentStreak = effectiveStreak(profile?.current_streak, profile?.last_activity_date);
   const badges = profile?.badges ?? [];
 
   const signInPrompt = (

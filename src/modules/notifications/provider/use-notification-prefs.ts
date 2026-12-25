@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { ProfileRow } from "@/lib/supabase/database.types";
+import { effectiveStreak, hasStudiedToday } from "@/modules/learning/study-day";
 import {
   createDefaultNotificationPreferences,
   isConversationMuted as checkConversationMuted,
@@ -13,7 +14,6 @@ import {
 } from "@/modules/notifications/notification-schemas";
 import {
   fetchUserNotificationPrefs,
-  hasStudiedToday,
   persistUserNotificationPrefs,
   readLocalNotificationPrefs,
   writeLocalNotificationPrefs,
@@ -442,7 +442,7 @@ export function useNotificationPrefs({
       time: prefs.dailyReminderTime,
       muteAll: prefs.muteAll,
       studiedToday,
-      currentStreak: profile?.current_streak ?? 0,
+      currentStreak: effectiveStreak(profile?.current_streak, profile?.last_activity_date),
     });
 
     return () => {

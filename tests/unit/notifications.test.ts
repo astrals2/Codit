@@ -22,7 +22,6 @@ import {
   clearReadNotifications,
   computeNextDailyReminderDate,
   fetchUserNotificationPrefs,
-  hasStudiedToday,
   listUserNotifications,
   markAllNotificationsRead,
   NotificationServiceError,
@@ -30,6 +29,7 @@ import {
   readLocalNotificationPrefs,
   writeLocalNotificationPrefs,
 } from "@/modules/notifications/notification-service";
+import { hasStudiedToday, studyDayKey } from "@/modules/learning/study-day";
 import {
   hasActiveAndroidPushRegistration,
   persistAndroidPushToken,
@@ -678,9 +678,8 @@ describe("notifications service & Supabase error diagnostics", () => {
 
   it("computes daily & streak reminder schedule and skips today when user already studied (C3)", () => {
     const now = new Date(2026, 11, 3, 14, 0, 0, 0);
-    const todayUtc = now.toISOString().slice(0, 10);
 
-    expect(hasStudiedToday(todayUtc, now)).toBe(true);
+    expect(hasStudiedToday(studyDayKey(now), now)).toBe(true);
     expect(hasStudiedToday("2026-12-01", now)).toBe(false);
     expect(hasStudiedToday(null, now)).toBe(false);
 

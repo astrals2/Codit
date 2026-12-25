@@ -3262,6 +3262,10 @@ export type Database = {
         };
         Returns: LessonReviewScheduleResult;
       };
+      study_day: {
+        Args: Record<string, never>;
+        Returns: string;
+      };
       get_daily_challenge: {
         Args: {
           p_date?: string;

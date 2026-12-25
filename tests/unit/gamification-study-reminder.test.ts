@@ -40,6 +40,13 @@ describe("isStudyReminderDue", () => {
     expect(isStudyReminderDue({ ...base, lastActivityDate: "2026-12-09" }, NOW)).toBe(false);
     expect(isStudyReminderDue({ ...base, lastActivityDate: null }, NOW)).toBe(false);
   });
+  it("late at night in Brasília it is still the same study day", () => {
+    // 22:10 de 11-12 em Brasília = 01:10 UTC de 12-12.
+    const night = Date.UTC(2026, 11, 12, 1, 10);
+    const reminder = { ...base, localTime: "22:00" };
+    expect(isStudyReminderDue({ ...reminder, lastActivityDate: "2026-12-11" }, night)).toBe(false);
+    expect(isStudyReminderDue({ ...reminder, lastActivityDate: "2026-12-10" }, night)).toBe(true);
+  });
   it("uses the local date for the once-a-day guard across timezones", () => {
     // 02:30 UTC de 12-12 ainda é 12-11 às 23:30 em UTC-3.
     const late = Date.UTC(2026, 11, 12, 2, 30);

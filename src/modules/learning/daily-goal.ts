@@ -1,12 +1,20 @@
 // Meta diária de lições: quantas lições distintas a pessoa quer aprovar por dia.
 // A meta fica neste aparelho, por conta (`codit:daily-goal:v1`). O dia é o do
-// fuso local; a sequência (`current_streak`) segue o dia UTC do servidor.
+// fuso local; a sequência (`current_streak`) segue o dia de estudo (`study-day.ts`).
 //
 // Contrato estável: `getDailyGoalSnapshot()` e `DailyGoalSnapshot` (versão 1)
 // também alimentam o widget Android. Mudanças incompatíveis exigem `version: 2`.
 
 import { getSupabaseClient, type CoditSupabaseClient } from "@/lib/supabase/client";
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
+import {
+  effectiveStreak,
+  hasStudiedToday,
+  localDayKey,
+  nextStreakCutoff,
+  parseDayKey,
+  shiftDayKey,
+} from "@/modules/learning/study-day";
 import { createDevicePrefsStore } from "@/modules/settings/device-prefs-store";
 
 export const DAILY_GOAL_OPTIONS = [1, 3, 5] as const;
@@ -114,67 +122,7 @@ export function useDailyGoalTarget(userId: string | null | undefined): DailyGoal
 }
 
 // ---------------------------------------------------------------------------
-// Datas (puras; `timeZone` omitido = fuso do aparelho)
-
-const dayFormatters = new Map<string, Intl.DateTimeFormat>();
-
-function dayFormatter(timeZone: string | undefined): Intl.DateTimeFormat {
-  const cacheKey = timeZone ?? "";
-  let formatter = dayFormatters.get(cacheKey);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    dayFormatters.set(cacheKey, formatter);
-  }
-  return formatter;
-}
-
-/** `YYYY-MM-DD` do instante no fuso dado; vazio para data inválida. */
-export function localDayKey(date: Date, timeZone?: string): string {
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  const parts = dayFormatter(timeZone).formatToParts(date);
-  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${read("year")}-${read("month")}-${read("day")}`;
-}
-
-function parseDayKey(key: string): Date {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1));
-}
-
-/** Soma dias de calendário a uma chave `YYYY-MM-DD` (sem efeito de horário de verão). */
-export function shiftDayKey(key: string, days: number): string {
-  const date = parseDayKey(key);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
-/** Próxima meia-noite UTC: quando o servidor vira o dia da sequência. */
-export function nextStreakCutoff(now: Date = new Date()): Date {
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
-  );
-}
-
-export function effectiveStreak(
-  streak: number | null | undefined,
-  lastActivityDate: string | null | undefined,
-  now: Date = new Date(),
-): number {
-  const value = typeof streak === "number" && Number.isFinite(streak) ? Math.max(0, Math.floor(streak)) : 0;
-  if (value === 0 || typeof lastActivityDate !== "string") {
-    return 0;
-  }
-  const last = lastActivityDate.trim().slice(0, 10);
-  const todayUtc = now.toISOString().slice(0, 10);
-  return last === todayUtc || last === shiftDayKey(todayUtc, -1) ? value : 0;
-}
+// Contas puras (`timeZone` omitido = fuso do aparelho)
 
 function studiedDayKeys(
   submissions: ReadonlyArray<PassedSubmission>,
@@ -237,9 +185,7 @@ export function computeDailyGoalSnapshot(input: {
   const goal = normalizeDailyGoal(input.goal);
   const done = countLessonsDoneOn(input.submissions, now, input.timeZone);
   const streak = effectiveStreak(input.streak, input.lastActivityDate, now);
-  const studiedToday =
-    typeof input.lastActivityDate === "string" &&
-    input.lastActivityDate.trim().slice(0, 10) === now.toISOString().slice(0, 10);
+  const studiedToday = hasStudiedToday(input.lastActivityDate, now);
   return {
     version: 1,
     goal,

@@ -16,6 +16,7 @@ import type {
   SandboxProjectRow,
 } from "@/lib/supabase/database.types";
 import { getBadgeMeta } from "@/modules/learning/learning-schemas";
+import { effectiveStreak } from "@/modules/learning/study-day";
 import {
   clampBackgroundOpacity,
   computeProfileContentScrimOpacity,
@@ -148,7 +149,7 @@ export function ProfileHeroCard({
     { label: "Títulos", value: titlesCount ?? "—" },
     { label: "Dias de membro", value: countMemberDays(profile.created_at, now) },
     { label: "XP total", value: profile.xp_total ?? 0 },
-    { label: "Dias seguidos", value: profile.current_streak ?? 0 },
+    { label: "Dias seguidos", value: effectiveStreak(profile.current_streak, profile.last_activity_date) },
   ];
 
   const cardStyle = {

@@ -7,6 +7,8 @@
  * Fora do Android (Web, PWA, Tauri) ou em APK antigo sem o método, nada acontece.
  */
 
+import { effectiveStreak, hasStudiedToday } from "@/modules/learning/study-day";
+
 export interface WidgetSnapshot {
   streak: number;
   goalDone: number;
@@ -104,15 +106,12 @@ export interface WidgetSnapshotInput {
 export function buildWidgetSnapshot(input: WidgetSnapshotInput): WidgetSnapshot {
   const now = input.now ?? new Date();
   const last = input.profile.last_activity_date;
-  // Mesma regra de `hasStudiedToday` (data UTC gravada pelo banco).
-  const studiedToday =
-    typeof last === "string" && last.trim().slice(0, 10) === now.toISOString().slice(0, 10);
   const next = input.nextLesson;
   return {
-    streak: input.profile.current_streak ?? 0,
+    streak: effectiveStreak(input.profile.current_streak, last, now),
     goalDone: input.dailyGoal?.done ?? 0,
     goalTarget: input.dailyGoal?.target ?? 0,
-    studiedToday,
+    studiedToday: hasStudiedToday(last, now),
     nextLessonTitle: next && !input.hideTitles ? next.title : null,
     nextLessonHref: next
       ? `/trilhas/licao?slug=${encodeURIComponent(next.slug)}`

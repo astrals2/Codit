@@ -655,6 +655,40 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(pushRes.data ?? []).toHaveLength(0);
   });
 
+  it("counts the study day in Brasília and returns the streak kept by a freeze", async () => {
+    const brasiliaDay = (offset: number) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+        new Date(Date.now() + offset * 86_400_000),
+      );
+    const { data: today } = await userA.client.rpc("study_day");
+    expect(today).toBe(brasiliaDay(0));
+
+    const learner = await createSignedInActor("streak");
+    const { error: seedErr } = await admin
+      .from("profiles")
+      .update({ current_streak: 5, last_activity_date: brasiliaDay(-2) })
+      .eq("id", learner.id);
+    expect(seedErr).toBeNull();
+    const { data: lesson } = await admin
+      .from("lessons")
+      .select("id, test_cases")
+      .eq("slug", "variaveis-e-saudacao")
+      .single();
+    const total = (lesson!.test_cases as unknown[]).length;
+    const { data, error } = await learner.client.rpc("record_lesson_attempt", {
+      p_lesson_id: lesson!.id,
+      p_code: "function saudar(nome) { return nome; }",
+      p_passed: true,
+      p_passed_cases: total,
+      p_total_cases: total,
+    });
+    expect(error).toBeNull();
+    expect(data).toMatchObject({ current_streak: 6 });
+
+    const { error: expireErr } = await learner.client.rpc("expire_broken_streaks");
+    expect(expireErr).not.toBeNull();
+  });
+
   it("deletes an account that has chats and keeps the group for whoever stays", async () => {
     const [gone, stays, other] = await Promise.all([
       createSignedInActor("leaver"),

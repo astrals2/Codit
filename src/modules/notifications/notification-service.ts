@@ -561,18 +561,6 @@ export function playNotificationChime(
   uiFeedback(kind, { noHaptic: true });
 }
 
-export function hasStudiedToday(
-  lastActivityDate: string | null | undefined,
-  now: Date = new Date(),
-): boolean {
-  if (!lastActivityDate || typeof lastActivityDate !== "string") {
-    return false;
-  }
-  const normalized = lastActivityDate.trim().slice(0, 10);
-  const todayUtc = now.toISOString().slice(0, 10);
-  return normalized === todayUtc;
-}
-
 export function computeNextDailyReminderDate(
   timeHHMM: string,
   studiedToday: boolean,

@@ -1,6 +1,6 @@
 /**
  * Regra da sequência em dupla, espelho puro de `public._advance_streak_pairs`
- * (migração `20261226000001`). Datas são dias UTC no formato `YYYY-MM-DD`,
+ * (migração `20261226000001`). Datas são dias de estudo no formato `YYYY-MM-DD`,
  * os mesmos de `profiles.last_activity_date`.
  */
 export interface PairStreakState {

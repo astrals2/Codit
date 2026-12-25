@@ -20,6 +20,7 @@ import {
   type CompleteDailyChallengeInput,
   type ScheduleLessonReviewInput,
 } from "@/modules/learning/learning-schemas";
+import { studyDayKey } from "@/modules/learning/study-day";
 import {
   LearningServiceError,
   normalizeLessonRow,
@@ -157,6 +158,7 @@ export async function scheduleLessonReview(
       mapSupabaseDatabaseError(error, {
         table: "lesson_reviews",
         operation: "learning.scheduleLessonReview",
+        silent: true,
       }),
       missing,
     );
@@ -262,6 +264,7 @@ export async function completeDailyChallenge(
       mapSupabaseDatabaseError(error, {
         table: "daily_challenge_completions",
         operation: "learning.completeDailyChallenge",
+        silent: true,
       }),
       missing,
     );
@@ -270,7 +273,7 @@ export async function completeDailyChallenge(
   const raw = (data ?? {}) as Partial<CompleteDailyChallengeRpcResult>;
   return {
     passed: Boolean(raw.passed),
-    challenge_date: raw.challenge_date ?? new Date().toISOString().slice(0, 10),
+    challenge_date: raw.challenge_date ?? studyDayKey(),
     already_claimed: Boolean(raw.already_claimed),
     xp_earned: typeof raw.xp_earned === "number" ? raw.xp_earned : 0,
     xp_total: typeof raw.xp_total === "number" ? raw.xp_total : 0,
