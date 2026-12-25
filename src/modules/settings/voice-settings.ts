@@ -113,6 +113,37 @@ function resolveAudioContextCtor(): AudioContextCtor | null {
   return globalWindow.AudioContext ?? globalWindow.webkitAudioContext ?? null;
 }
 
+interface MicrophonePipeline {
+  source: MediaStream;
+  setPercent: (percent: number) => void;
+}
+
+const microphonePipelines = new WeakMap<MediaStream, MicrophonePipeline>();
+
+/**
+ * Faixa do aparelho por trás do stream. O ganho cria uma faixa sintética que
+ * nunca avisa quando o microfone é desconectado.
+ */
+export function getMicrophoneSourceTrack(
+  stream: MediaStream | null,
+): MediaStreamTrack | undefined {
+  if (!stream) {
+    return undefined;
+  }
+  const source = microphonePipelines.get(stream)?.source ?? stream;
+  return source.getAudioTracks()[0];
+}
+
+/** Ajusta o ganho sem reabrir o microfone. `false` se o stream não tem ganho. */
+export function updateMicrophoneGain(
+  stream: MediaStream,
+  percent: number,
+): boolean {
+  const pipeline = microphonePipelines.get(stream);
+  pipeline?.setPercent(percent);
+  return pipeline !== undefined;
+}
+
 /**
  * Aplica o ganho do microfone (0-200%) via Web Audio. Retorna o stream original
  * quando o ganho é 100% ou quando Web Audio não está disponível. Ao parar a faixa
@@ -131,7 +162,10 @@ export function applyMicrophoneGain(
     const context = new Ctor();
     const input = context.createMediaStreamSource(source);
     const gain = context.createGain();
-    gain.gain.value = Math.max(0, percent) / 100;
+    const setPercent = (value: number) => {
+      gain.gain.value = Math.max(0, value) / 100;
+    };
+    setPercent(percent);
     const destination = context.createMediaStreamDestination();
     input.connect(gain);
     gain.connect(destination);
@@ -143,7 +177,16 @@ export function applyMicrophoneGain(
       return source;
     }
 
+    // Uma ligação telefônica ou a tela bloqueada pode suspender o contexto, e a
+    // voz sairia muda até entrar de novo na chamada.
+    const resume = () => {
+      if (context.state !== "running" && context.state !== "closed") {
+        void context.resume().catch(() => undefined);
+      }
+    };
     void context.resume().catch(() => undefined);
+    context.addEventListener("statechange", resume);
+    microphonePipelines.set(processed, { source, setPercent });
 
     const originalStop = processedTrack.stop.bind(processedTrack);
     processedTrack.stop = () => {

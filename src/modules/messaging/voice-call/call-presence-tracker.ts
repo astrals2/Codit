@@ -3,6 +3,7 @@
 // vezes derrubava a chamada. O presence fica limitado; o estado imediato vai por
 // broadcast.
 
+import { pickCurrentSession } from "@/modules/messaging/voice-call/voice-call-signaling";
 import type { CallParticipantPresence } from "@/modules/messaging/voice-call/voice-call-types";
 
 export const PRESENCE_WINDOW_MS = 30_000;
@@ -61,17 +62,20 @@ export function createCallPresenceTracker(
 export function applyCallStateOverrides(
   rawState: Record<string, CallParticipantPresence[]>,
   overrides: ReadonlyMap<string, CallParticipantPresence>,
+  endedSessionIds?: ReadonlySet<string>,
 ): Record<string, CallParticipantPresence[]> {
   return Object.fromEntries(
     Object.entries(rawState).map(([userId, entries]) => {
-      const latest = entries[entries.length - 1];
+      const latest = pickCurrentSession(entries, endedSessionIds);
+      if (!latest) {
+        return [userId, []];
+      }
       const override = overrides.get(userId);
       const isNewer =
-        latest &&
         override &&
         override.sessionId === latest.sessionId &&
         (override.stateSeq ?? 0) > (latest.stateSeq ?? 0);
-      return [userId, isNewer ? [override] : entries];
+      return [userId, [isNewer ? override : latest]];
     }),
   );
 }

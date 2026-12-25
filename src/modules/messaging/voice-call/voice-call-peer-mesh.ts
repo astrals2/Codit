@@ -2,6 +2,7 @@ import type { CallSignalEnvelope } from "@/modules/messaging/messaging-schemas";
 import {
   isPolitePeer,
   NEGOTIATION_MAX_ATTEMPTS,
+  NEGOTIATION_SLOW_RETRY_MS,
   NEGOTIATION_WATCHDOG_MS,
   type PeerConnectionEntry,
 } from "@/modules/messaging/voice-call/voice-call-types";
@@ -36,6 +37,7 @@ export function createPeerConnectionEntry(params: {
     expectedScreenStreamId: null,
     watchdogTimer: null,
     negotiationAttempts: 0,
+    lastRecoveryAt: 0,
     createdAt: Date.now(),
     connectedAt: null,
     everConnected: false,
@@ -43,6 +45,23 @@ export function createPeerConnectionEntry(params: {
     watchdogExhausted: false,
     lastDiagnostics: null,
   };
+}
+
+function readDtlsFingerprint(sdp: string | undefined): string | null {
+  return sdp?.match(/a=fingerprint:(\S+ \S+)/)?.[1] ?? null;
+}
+
+/**
+ * Cada RTCPeerConnection tem o próprio certificado DTLS. Se o que chegou não é o
+ * já conhecido, o outro lado recriou a conexão e a daqui não serve mais.
+ */
+export function isFromNewConnection(
+  pc: RTCPeerConnection,
+  incomingSdp: string,
+): boolean {
+  const known = readDtlsFingerprint(pc.remoteDescription?.sdp);
+  const next = readDtlsFingerprint(incomingSdp);
+  return known !== null && next !== null && known !== next;
 }
 
 export async function renegotiatePeerConnection(params: {
@@ -100,8 +119,12 @@ export function schedulePeerNegotiationWatchdog(
   if (entry.watchdogTimer !== null) {
     clearTimeout(entry.watchdogTimer);
   }
+  const baseDelay =
+    entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS
+      ? NEGOTIATION_SLOW_RETRY_MS
+      : NEGOTIATION_WATCHDOG_MS;
   // Jitter evita que os dois lados refaçam a offer no mesmo instante.
-  const delay = NEGOTIATION_WATCHDOG_MS + Math.floor(Math.random() * 2_000);
+  const delay = baseDelay + Math.floor(Math.random() * 2_000);
   entry.watchdogTimer = setTimeout(() => {
     entry.watchdogTimer = null;
     void onTick(entry);
@@ -127,12 +150,12 @@ export async function executePeerNegotiationWatchdog(params: {
   ) {
     return;
   }
-  if (entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS) {
-    if (!entry.watchdogExhausted) {
-      entry.watchdogExhausted = true;
-      params.onExhausted(entry);
-    }
-    return;
+  if (
+    entry.negotiationAttempts >= NEGOTIATION_MAX_ATTEMPTS &&
+    !entry.watchdogExhausted
+  ) {
+    entry.watchdogExhausted = true;
+    params.onExhausted(entry);
   }
   entry.negotiationAttempts += 1;
   params.onRestart();

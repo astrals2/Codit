@@ -99,7 +99,14 @@ class MockRealtimeChannel {
     return this;
   }
 
+  /** Queda de rede: o realtime-js reentra sozinho no mesmo canal. */
   simulateDisconnect(): void {
+    this.connected = false;
+    this.subscribeCallback?.("CHANNEL_ERROR");
+  }
+
+  /** Encerrado pelo servidor: este canal não volta mais. */
+  simulateServerClose(): void {
     this.connected = false;
     this.subscribeCallback?.("CLOSED");
   }
@@ -334,6 +341,78 @@ describe("SupabaseYjsProvider", () => {
 
     // Peer B reconecta
     channelsB[0]!.simulateReconnect();
+    vi.advanceTimersByTime(OUTBOUND_UPDATE_COALESCE_MS + 50);
+
+    expect(docA.getText("file:main").toString()).toBe(
+      docB.getText("file:main").toString(),
+    );
+    expect(docA.getText("file:main").toString()).toContain("print('oi')");
+    expect(docA.getText("file:main").toString()).toContain("a = 1");
+    expect(docA.getText("file:main").toString()).toContain("b = 2");
+
+    providerA.destroy();
+    providerB.destroy();
+  });
+
+  it("reabre o canal encerrado pelo servidor e reconcilia as edições", () => {
+    const bus = new MockRealtimeBus();
+    const channelsA: MockRealtimeChannel[] = [];
+    const channelsB: MockRealtimeChannel[] = [];
+    const projectId = "22222222-2222-4222-8222-222222222222";
+
+    const docA = new Y.Doc();
+    const docB = new Y.Doc();
+    const providerA = new SupabaseYjsProvider({
+      client: makeMockClient(bus, channelsA),
+      projectId,
+      doc: docA,
+      awareness: new Awareness(docA),
+      fileKeys: ["file:main"],
+      localPeer: {
+        userId: "user-a",
+        username: "alice",
+        displayName: "Alice",
+        color: "#F59E0B",
+        activeTab: "main.py",
+        isOwner: true,
+      },
+      initialSeedValues: { "file:main": "print('oi')\n" },
+    });
+
+    providerA.connect();
+    vi.advanceTimersByTime(INITIAL_SYNC_WAIT_MS + 10);
+
+    const statusesB: string[] = [];
+    const providerB = new SupabaseYjsProvider({
+      client: makeMockClient(bus, channelsB),
+      projectId,
+      doc: docB,
+      awareness: new Awareness(docB),
+      fileKeys: ["file:main"],
+      localPeer: {
+        userId: "user-b",
+        username: "bruno",
+        displayName: "Bruno",
+        color: "#10B981",
+        activeTab: "main.py",
+        isOwner: false,
+      },
+      onStatusChange: (status) => statusesB.push(status),
+    });
+
+    providerB.connect();
+    vi.advanceTimersByTime(INITIAL_SYNC_WAIT_MS + 10);
+
+    channelsB[0]!.simulateServerClose();
+    expect(statusesB).toContain("reconnecting");
+
+    // Ambos editam enquanto B está desconectado
+    docA.getText("file:main").insert(docA.getText("file:main").length, "a = 1\n");
+    docB.getText("file:main").insert(docB.getText("file:main").length, "b = 2\n");
+    vi.advanceTimersByTime(OUTBOUND_UPDATE_COALESCE_MS + 20);
+
+    vi.advanceTimersByTime(1_000);
+    expect(channelsB).toHaveLength(2);
     vi.advanceTimersByTime(OUTBOUND_UPDATE_COALESCE_MS + 50);
 
     expect(docA.getText("file:main").toString()).toBe(

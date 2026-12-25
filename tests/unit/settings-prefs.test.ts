@@ -61,6 +61,19 @@ describe("voice prefs", () => {
     expect(prefs.inputDeviceId).toBe("");
   });
 
+  it("keeps the new choice in memory when the storage is full", () => {
+    const data = stubBrowserStorage({
+      [voicePrefsStore.key]: JSON.stringify({ inputDeviceId: "mic-1" }),
+    });
+    expect(voicePrefsStore.read().inputDeviceId).toBe("mic-1");
+    window.localStorage.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    voicePrefsStore.update({ inputDeviceId: "mic-2" });
+    expect(voicePrefsStore.read().inputDeviceId).toBe("mic-2");
+    expect(data.get(voicePrefsStore.key)).toContain("mic-1");
+  });
+
   it("builds constraints with an ideal device only when one is chosen", () => {
     expect(buildMicrophoneConstraints(DEFAULT_VOICE_PREFS)).toEqual({
       echoCancellation: true,

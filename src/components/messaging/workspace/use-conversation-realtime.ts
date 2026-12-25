@@ -8,6 +8,7 @@ import {
   type MutableRefObject,
 } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import {
   touchUserLastSeen,
   type ConversationSummary,
@@ -81,76 +82,68 @@ export function useConversationRealtime({
       }, REALTIME_SYNC_DEBOUNCE_MS);
     };
 
-    let hasSubscribedOnce = false;
-
-    const channel = client
-      .channel(`codit:conv:${selectedId}`, {
-        config: { private: true, broadcast: { self: false, ack: false } },
-      })
-      .on("broadcast", { event: "chat:message" }, scheduleSync)
-      .on("broadcast", { event: "chat:typing" }, (event) => {
-        const raw =
-          event && typeof event === "object" && "payload" in event
-            ? (event.payload as { userId?: string; username?: string } | null)
-            : null;
-        if (!raw || typeof raw.userId !== "string" || raw.userId === userId) {
-          return;
-        }
-        const activeConv = conversationsRef.current.find(
-          (item) => item.conversation.id === selectedId,
-        );
-        const matchedMember = activeConv?.members.find(
-          (entry) => entry.member.user_id === raw.userId,
-        );
-        if (!matchedMember) {
-          return;
-        }
-        const verifiedUsername = matchedMember.profile?.username?.trim();
-        if (!verifiedUsername) {
-          return;
-        }
-        setTypingLabel(`@${verifiedUsername} está digitando...`);
-        if (typingTimeoutRef.current !== null) {
-          clearTimeout(typingTimeoutRef.current);
-        }
-        typingTimeoutRef.current = setTimeout(() => {
-          setTypingLabel(null);
-        }, 2500);
-      })
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "chat_messages",
-          filter: `conversation_id=eq.${selectedId}`,
-        },
-        scheduleSync,
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "chat_conversation_members",
-          filter: `conversation_id=eq.${selectedId}`,
-        },
-        () => {
-          void refreshWorkspace();
-        },
-      )
-      .subscribe((status) => {
-        // O realtime-js reentra sozinho no canal após queda; eventos perdidos
-        // nesse intervalo só voltam com uma ressincronização explícita.
-        if (status === "SUBSCRIBED") {
-          if (hasSubscribedOnce) {
-            scheduleSync();
+    const buildChannel = () =>
+      client
+        .channel(`codit:conv:${selectedId}`, {
+          config: { private: true, broadcast: { self: false, ack: false } },
+        })
+        .on("broadcast", { event: "chat:message" }, scheduleSync)
+        .on("broadcast", { event: "chat:typing" }, (event) => {
+          const raw =
+            event && typeof event === "object" && "payload" in event
+              ? (event.payload as { userId?: string; username?: string } | null)
+              : null;
+          if (!raw || typeof raw.userId !== "string" || raw.userId === userId) {
+            return;
           }
-          hasSubscribedOnce = true;
-        }
-      });
-
-    convChannelRef.current = channel;
+          const activeConv = conversationsRef.current.find(
+            (item) => item.conversation.id === selectedId,
+          );
+          const matchedMember = activeConv?.members.find(
+            (entry) => entry.member.user_id === raw.userId,
+          );
+          if (!matchedMember) {
+            return;
+          }
+          const verifiedUsername = matchedMember.profile?.username?.trim();
+          if (!verifiedUsername) {
+            return;
+          }
+          setTypingLabel(`@${verifiedUsername} está digitando...`);
+          if (typingTimeoutRef.current !== null) {
+            clearTimeout(typingTimeoutRef.current);
+          }
+          typingTimeoutRef.current = setTimeout(() => {
+            setTypingLabel(null);
+          }, 2500);
+        })
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "chat_messages",
+            filter: `conversation_id=eq.${selectedId}`,
+          },
+          scheduleSync,
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "chat_conversation_members",
+            filter: `conversation_id=eq.${selectedId}`,
+          },
+          () => {
+            void refreshWorkspace();
+          },
+        );
+    const closeChannel = openResilientChannel(
+      client,
+      () => (convChannelRef.current = buildChannel()),
+      { onResume: scheduleSync },
+    );
 
     const onNativeReplySync = (event: Event) => {
       const detail = (event as CustomEvent<{ conversationId?: string }>).detail;
@@ -179,7 +172,7 @@ export function useConversationRealtime({
       if (typingTimeoutRef.current !== null) {
         clearTimeout(typingTimeoutRef.current);
       }
-      void client.removeChannel(channel);
+      closeChannel();
     };
   }, [
     conversationsRef,

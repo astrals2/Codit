@@ -16,6 +16,13 @@ export function useCallRinging() {
   const stopRingtoneRef = useRef<(() => void) | null>(null);
   const outgoingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopOutgoingRingtoneRef = useRef<(() => void) | null>(null);
+  const ringingConversationRef = useRef<string | null>(null);
+  /** Último toque recebido: entrar na chamada por outro caminho também atende. */
+  const lastRingRef = useRef<{
+    conversationId: string;
+    callId: string | null;
+    expiresAt: number;
+  } | null>(null);
 
   const [incomingCall, setIncomingCall] = useState<IncomingCallNotice | null>(
     null,
@@ -50,43 +57,57 @@ export function useCallRinging() {
 
   const clearIncomingForConversation = useCallback(
     (conversationId: string) => {
+      dismissNativeNotificationTag(`call:${conversationId}`);
+      // O aviso pode ser de outra conversa: a que está tocando continua.
+      if (ringingConversationRef.current !== conversationId) {
+        return;
+      }
+      ringingConversationRef.current = null;
       stopIncomingRingtone();
       clearIncomingTimer();
-      dismissNativeNotificationTag(`call:${conversationId}`);
-      setIncomingCall((current) =>
-        current?.conversationId === conversationId ? null : current,
-      );
+      setIncomingCall(null);
     },
     [clearIncomingTimer, stopIncomingRingtone],
   );
 
   const startIncomingAlert = useCallback(
     (notice: IncomingCallNotice, options: { allowToast: boolean; allowSound: boolean }) => {
-      if (options.allowToast) {
-        setIncomingCall(notice);
-        clearIncomingTimer();
-        const timeoutMs = notice.timeoutSeconds
-          ? notice.timeoutSeconds * 1000
-          : CALL_RINGING_TIMEOUT_MS;
-        incomingTimerRef.current = setTimeout(() => {
-          stopIncomingRingtone();
-          dismissNativeNotificationTag(`call:${notice.conversationId}`);
-          setIncomingCall((current) =>
-            current?.conversationId === notice.conversationId ? null : current,
-          );
-        }, timeoutMs);
-      }
-
+      const timeoutMs = notice.timeoutSeconds
+        ? notice.timeoutSeconds * 1000
+        : CALL_RINGING_TIMEOUT_MS;
+      stopIncomingRingtone();
+      clearIncomingTimer();
+      ringingConversationRef.current = notice.conversationId;
+      lastRingRef.current = {
+        conversationId: notice.conversationId,
+        callId: notice.callId ?? null,
+        expiresAt: Date.now() + timeoutMs,
+      };
+      setIncomingCall(options.allowToast ? notice : null);
       if (options.allowSound) {
-        stopIncomingRingtone();
         stopRingtoneRef.current = startIncomingCallRingtone();
       }
+      incomingTimerRef.current = setTimeout(
+        () => clearIncomingForConversation(notice.conversationId),
+        timeoutMs,
+      );
     },
-    [clearIncomingTimer, stopIncomingRingtone],
+    [clearIncomingForConversation, clearIncomingTimer, stopIncomingRingtone],
   );
+
+  /** Toque desta conversa ainda no ar, mesmo que o aviso já tenha sido fechado. */
+  const takePendingRing = useCallback((conversationId: string) => {
+    const ring = lastRingRef.current;
+    if (ring?.conversationId !== conversationId) {
+      return null;
+    }
+    lastRingRef.current = null;
+    return Date.now() < ring.expiresAt ? ring : null;
+  }, []);
 
   const startOutgoingAlert = useCallback(
     (options: { allowSound: boolean; onTimeout: () => void }) => {
+      stopOutgoingRinging();
       setIsOutgoingRinging(true);
       setRingingDeadlineMs(Date.now() + CALL_RINGING_TIMEOUT_MS);
 
@@ -98,10 +119,12 @@ export function useCallRinging() {
         options.onTimeout();
       }, CALL_RINGING_TIMEOUT_MS);
     },
-    [],
+    [stopOutgoingRinging],
   );
 
   const resetAllRinging = useCallback(() => {
+    ringingConversationRef.current = null;
+    lastRingRef.current = null;
     clearIncomingTimer();
     stopIncomingRingtone();
     stopOutgoingRingtoneRef.current?.();
@@ -119,11 +142,10 @@ export function useCallRinging() {
     setIsOutgoingRinging,
     ringingDeadlineMs,
     setRingingDeadlineMs,
-    stopIncomingRingtone,
-    clearIncomingTimer,
     stopOutgoingRinging,
     clearIncomingForConversation,
     startIncomingAlert,
+    takePendingRing,
     startOutgoingAlert,
     resetAllRinging,
   };

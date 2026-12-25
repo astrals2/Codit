@@ -8,6 +8,10 @@ import {
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
+  openResilientChannel,
+  type ChannelStatus,
+} from "@/lib/supabase/resilient-channel";
+import {
   buildCollabChannelTopic,
   INITIAL_SYNC_WAIT_MS,
   MAX_COLLAB_DOC_LENGTH,
@@ -109,6 +113,7 @@ export class SupabaseYjsProvider {
   private readonly onLimitWarning?: (message: string) => void;
 
   private channel: RealtimeChannel | null = null;
+  private closeChannel: () => void = () => {};
   private status: CollabConnectionStatus = "idle";
   private destroyed = false;
   private hasSubscribedOnce = false;
@@ -175,6 +180,14 @@ export class SupabaseYjsProvider {
     this.doc.on("update", this.handleDocUpdate);
     this.awareness.on("update", this.handleAwarenessUpdate);
 
+    this.closeChannel = openResilientChannel(
+      this.client,
+      () => (this.channel = this.createChannel()),
+      { onStatus: (status) => this.handleChannelStatus(status) },
+    );
+  }
+
+  private createChannel(): RealtimeChannel {
     const topic = buildCollabChannelTopic(this.projectId);
     const channel = this.client.channel(topic, {
       config: {
@@ -184,7 +197,7 @@ export class SupabaseYjsProvider {
       },
     });
 
-    channel
+    return channel
       .on("broadcast", { event: "yjs:sync-step1" }, ({ payload }) => {
         this.handleInboundSyncStep1(payload);
       })
@@ -212,34 +225,27 @@ export class SupabaseYjsProvider {
       .on("presence", { event: "leave" }, () => {
         this.emitPresencePeers();
       });
+  }
 
-    this.channel = channel;
+  private handleChannelStatus(status: ChannelStatus): void {
+    if (this.destroyed) {
+      return;
+    }
 
-    channel.subscribe((subscribeStatus) => {
-      if (this.destroyed) {
-        return;
-      }
+    if (status === "SUBSCRIBED") {
+      this.hasSubscribedOnce = true;
+      this.setStatus("connected");
+      void this.channel?.track(this.localPeer);
+      this.sendSyncStep1();
+      this.broadcastLocalAwarenessNow();
+      this.scheduleInitialSeedIfNeeded();
+      this.flushPendingUpdates();
+      return;
+    }
 
-      if (subscribeStatus === "SUBSCRIBED") {
-        this.hasSubscribedOnce = true;
-        this.setStatus("connected");
-        void channel.track(this.localPeer);
-        this.sendSyncStep1();
-        this.broadcastLocalAwarenessNow();
-        this.scheduleInitialSeedIfNeeded();
-        this.flushPendingUpdates();
-        return;
-      }
-
-      if (subscribeStatus === "CHANNEL_ERROR" || subscribeStatus === "TIMED_OUT") {
-        this.setStatus(this.hasSubscribedOnce ? "reconnecting" : "error");
-        return;
-      }
-
-      if (subscribeStatus === "CLOSED" && !this.destroyed) {
-        this.setStatus("reconnecting");
-      }
-    });
+    this.setStatus(
+      this.hasSubscribedOnce || status === "CLOSED" ? "reconnecting" : "error",
+    );
   }
 
   setActiveTab(activeTab: string): void {
@@ -319,16 +325,8 @@ export class SupabaseYjsProvider {
       // Ignora estado já limpo
     }
 
-    const activeChannel = this.channel;
     this.channel = null;
-    if (activeChannel) {
-      void activeChannel.unsubscribe();
-      try {
-        void this.client.removeChannel(activeChannel);
-      } catch {
-        // Ignora erro ao remover canal em mocks ou shutdown
-      }
-    }
+    this.closeChannel();
   }
 
   private scheduleInitialSeedIfNeeded(): void {

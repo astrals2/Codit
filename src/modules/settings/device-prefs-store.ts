@@ -67,8 +67,13 @@ export function createDevicePrefsStore<T extends object>(config: {
       try {
         window.localStorage.setItem(key, JSON.stringify(normalized));
       } catch {
-        // Armazenamento indisponível: mantém apenas em memória nesta sessão.
-        cachedRaw = null;
+        // Armazenamento indisponível ou cheio: vale em memória nesta sessão. O
+        // valor antigo ainda gravado não pode vencer o novo na próxima leitura.
+        try {
+          cachedRaw = window.localStorage.getItem(key);
+        } catch {
+          cachedRaw = null;
+        }
         cachedValue = normalized;
       }
     }

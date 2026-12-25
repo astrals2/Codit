@@ -3,6 +3,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import type { LiveQuizStatus } from "@/lib/supabase/database.types";
 import {
   LIVE_QUIZ_STATE_EVENT,
@@ -51,18 +52,22 @@ export function useLiveQuiz(quizId: string | null, userId: string | null) {
     if (!quizId || !userId) return;
     const client = getSupabaseClient();
     if (!client) return;
-    const channel = client
-      .channel(liveQuizTopic(quizId), { config: { private: true } })
-      .on("broadcast", { event: LIVE_QUIZ_STATE_EVENT }, (message) => {
-        if (liveQuizChannelEventSchema.safeParse(message.payload).success) {
-          void refresh();
-        }
-      })
-      .subscribe();
-    channelRef.current = channel;
+    const buildChannel = () =>
+      client
+        .channel(liveQuizTopic(quizId), { config: { private: true } })
+        .on("broadcast", { event: LIVE_QUIZ_STATE_EVENT }, (message) => {
+          if (liveQuizChannelEventSchema.safeParse(message.payload).success) {
+            void refresh();
+          }
+        });
+    const closeChannel = openResilientChannel(
+      client,
+      () => (channelRef.current = buildChannel()),
+      { onResume: () => void refresh() },
+    );
     return () => {
       channelRef.current = null;
-      void client.removeChannel(channel);
+      closeChannel();
     };
   }, [quizId, userId, refresh]);
 

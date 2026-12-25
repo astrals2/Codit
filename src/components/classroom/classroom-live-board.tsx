@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import type { ClassroomLiveStatusRow } from "@/lib/supabase/database.types";
 import {
   classroomLiveTopic,
@@ -113,13 +114,16 @@ export function ClassroomLiveBoard({
     const client = getSupabaseClient();
     if (!client) return;
     let cancelled = false;
-    listLiveStatuses(session.session_id, client)
-      .then((rows) => {
-        if (!cancelled) setStatuses(rows);
-      })
-      .catch(() => undefined);
+    const loadStatuses = () => {
+      listLiveStatuses(session.session_id, client)
+        .then((rows) => {
+          if (!cancelled) setStatuses(rows);
+        })
+        .catch(() => undefined);
+    };
+    loadStatuses();
 
-    const channel = client
+    const buildChannel = () => client
       .channel(classroomLiveTopic(classroomId), { config: { private: true } })
       .on(
         "postgres_changes",
@@ -133,14 +137,16 @@ export function ClassroomLiveBoard({
           const row = payload.new as ClassroomLiveStatusRow | null;
           if (row && row.user_id) upsertStatus(row);
         },
-      )
-      .subscribe();
+      );
+    const closeChannel = openResilientChannel(client, buildChannel, {
+      onResume: loadStatuses,
+    });
 
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      void client.removeChannel(channel);
+      closeChannel();
     };
   }, [session, classroomId, upsertStatus]);
 

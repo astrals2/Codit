@@ -12,13 +12,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  dismissNativeNotificationTag,
-  stopNativeCallNotification,
-} from "@/lib/codit-native-bridge";
+import { stopNativeCallNotification } from "@/lib/codit-native-bridge";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
-import type { IncomingCallNotice } from "@/modules/messaging/messaging-schemas";
+import {
+  CALL_RINGING_TIMEOUT_MS,
+  type IncomingCallNotice,
+} from "@/modules/messaging/messaging-schemas";
 import {
   listUserConversations,
   notifyIncomingCall,
@@ -30,6 +30,9 @@ import type {
 } from "@/modules/messaging/voice-call-manager";
 import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import { diffCallFeedback } from "@/modules/messaging/voice-call/call-feedback";
+import { callRooms } from "@/modules/messaging/voice-call/call-room-observer";
+import { watchRingingCall } from "@/modules/messaging/voice-call/ringing-watch";
+import { useCallContinuity } from "@/modules/messaging/voice-call/use-call-continuity";
 import { useCallInboxChannel } from "@/modules/messaging/voice-call/use-call-inbox-channel";
 import { useCallRinging } from "@/modules/messaging/voice-call/use-call-ringing";
 import { useNotificationsOptional } from "@/modules/notifications/notifications-provider";
@@ -38,6 +41,13 @@ import {
   dispatchVoiceCallCancel,
   dispatchVoiceCallPush,
 } from "@/modules/notifications/push-notification-service";
+
+/** Tempo para o servidor dizer quem já está na sala antes de tocar para todos. */
+const ROSTER_TIMEOUT_MS = 5_000;
+/** Quem entrou numa chamada em andamento e não achou ninguém sai sozinho. */
+const EMPTY_ROOM_TIMEOUT_MS = 15_000;
+/** O servidor ainda lista quem acabou de sair por um instante. */
+const ROOM_RESUME_DELAY_MS = 1_500;
 
 export interface JoinCallOptions {
   withVideo?: boolean;
@@ -77,6 +87,15 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
 
   const managerRef = useRef<VoiceCallSessionManager | null>(null);
   const activeCallRef = useRef<VoiceCallSnapshot | null>(null);
+  /** Muda a cada entrada ou saída: invalida o que a entrada anterior esperava. */
+  const joinAttemptRef = useRef(0);
+  /** Toque que esta pessoa disparou e que ainda pode estar no ar. */
+  const outgoingRingRef = useRef<{
+    conversationId: string;
+    callId: string;
+    expiresAt: number;
+  } | null>(null);
+  const resumeRoomRef = useRef<(() => void) | null>(null);
   const notificationsRef = useRef(notifications);
   const routerRef = useRef(router);
 
@@ -120,11 +139,10 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     setIsOutgoingRinging,
     ringingDeadlineMs,
     setRingingDeadlineMs,
-    stopIncomingRingtone,
-    clearIncomingTimer,
     stopOutgoingRinging,
     clearIncomingForConversation,
     startIncomingAlert,
+    takePendingRing,
     startOutgoingAlert,
     resetAllRinging,
   } = useCallRinging();
@@ -142,31 +160,33 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const leaveVoiceCall = useCallback(async () => {
+    joinAttemptRef.current += 1;
     stopOutgoingRinging();
     const manager = managerRef.current;
-    const currentSnapshot = activeCallRef.current;
+    const ring = outgoingRingRef.current;
+    const isAlone = (manager?.getSnapshot().participants.length ?? 1) <= 1;
     managerRef.current = null;
+    outgoingRingRef.current = null;
     setActiveCall(null);
     setIsJoiningCall(false);
     stopNativeCallNotification();
-    if (currentSnapshot && currentSnapshot.participants.length <= 1) {
-      const client = getSupabaseClient();
-      if (client) {
-        void dispatchVoiceCallCancel(
-          currentSnapshot.conversationId,
-          currentSnapshot.callId,
-          client,
-        );
-      }
+    const client = getSupabaseClient();
+    if (client && ring && isAlone && Date.now() < ring.expiresAt) {
+      void dispatchVoiceCallCancel(ring.conversationId, ring.callId, client);
     }
-    if (manager) {
-      await manager.leaveCall();
+    if (resumeRoomRef.current) {
+      setTimeout(resumeRoomRef.current, ROOM_RESUME_DELAY_MS);
+      resumeRoomRef.current = null;
     }
+    await manager?.leaveCall();
   }, [stopOutgoingRinging]);
 
   // Para toque e timeout de chamada efetuada assim que outro participante entrar.
   useEffect(() => {
     if (isOutgoingRinging && activeCall && activeCall.participants.length > 1) {
+      if (!activeCall.isGroup) {
+        outgoingRingRef.current = null;
+      }
       void Promise.resolve().then(() => {
         stopOutgoingRinging();
       });
@@ -187,26 +207,39 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     clearIncomingForConversation,
   });
 
+  useCallContinuity({ managerRef, leaveVoiceCall });
+
+  useEffect(() => {
+    callRooms.setViewer(isConfigured ? userId : null);
+  }, [isConfigured, userId]);
+
+  useEffect(() => {
+    if (!incomingCall || !userId) {
+      return;
+    }
+    const { conversationId } = incomingCall;
+    return watchRingingCall({
+      rooms: callRooms,
+      conversationId,
+      userId,
+      onEnded: () => clearIncomingForConversation(conversationId),
+    });
+  }, [clearIncomingForConversation, incomingCall, userId]);
+
   // Encerrar chamada ao sair da conta.
   useEffect(() => {
     if (!userId) {
-      const manager = managerRef.current;
-      managerRef.current = null;
       resetAllRinging();
-      stopNativeCallNotification();
-      if (manager) {
-        void manager.leaveCall();
-      }
       void Promise.resolve().then(() => {
+        void leaveVoiceCall();
         setIsOutgoingRinging(false);
         setRingingDeadlineMs(null);
-        setActiveCall(null);
         setIncomingCall(null);
         setCallError(null);
-        setIsJoiningCall(false);
       });
     }
   }, [
+    leaveVoiceCall,
     resetAllRinging,
     setIncomingCall,
     setIsOutgoingRinging,
@@ -247,20 +280,26 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      const conversationId = summary.conversation.id;
+      const otherMemberIds = summary.members
+        .map((item) => item.member.user_id)
+        .filter((id) => id !== userId);
+      // Quem já está em chamada não precisa ser chamado de novo.
+      const isJoiningOthers =
+        Boolean(options?.isAnswering) ||
+        callRooms
+          .getRoom(conversationId)
+          .participants.some((entry) => otherMemberIds.includes(entry.userId));
+
+      void leaveVoiceCall();
+      const attempt = joinAttemptRef.current;
+      const isCurrent = () => joinAttemptRef.current === attempt;
       setIsJoiningCall(true);
       setCallError(null);
-      stopIncomingRingtone();
-      stopOutgoingRinging();
-      clearIncomingTimer();
-      dismissNativeNotificationTag(`call:${summary.conversation.id}`);
-      setIncomingCall((current) =>
-        current?.conversationId === summary.conversation.id ? null : current,
-      );
-
-      if (managerRef.current) {
-        await managerRef.current.leaveCall();
-        managerRef.current = null;
-        setActiveCall(null);
+      clearIncomingForConversation(conversationId);
+      const pendingRing = takePendingRing(conversationId);
+      if (pendingRing) {
+        void dispatchVoiceCallAnswer(conversationId, pendingRing.callId, client);
       }
 
       const localName =
@@ -269,98 +308,133 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           ? user.user_metadata.full_name
           : "") ||
         "Estudante Codit";
-      const localUsername = profile?.username ?? "codit";
 
-      // Carregado sob demanda: o gerenciador WebRTC (~1.5k linhas) fica fora
-      // do bundle do layout raiz, que toda rota baixa.
-      const { VoiceCallSessionManager: SessionManager } = await import(
-        "@/modules/messaging/voice-call-manager"
-      );
-      const manager: VoiceCallSessionManager = new SessionManager({
-        client,
-        conversationId: summary.conversation.id,
-        conversationTitle: summary.displayTitle,
-        isGroup: summary.conversation.kind === "group",
-        localUser: {
+      const ringOthers = (manager: VoiceCallSessionManager) => {
+        const { callId } = manager;
+        const hasVideo = Boolean(options?.withVideo);
+        outgoingRingRef.current = {
+          conversationId,
+          callId,
+          expiresAt: Date.now() + CALL_RINGING_TIMEOUT_MS,
+        };
+        void notifyIncomingCall(
           userId,
-          username: localUsername,
-          fullName: localName,
-          avatarUrl: resolveAvatarSrc(profile),
-        },
-        allowedMemberIds: summary.members.map((item) => item.member.user_id),
-        onStateChange: (snapshot) => {
-          setActiveCall(snapshot);
-          if (snapshot.error) {
-            setCallError(snapshot.error);
+          conversationId,
+          { callId, hasVideo },
+          client,
+        ).catch((error: unknown) => {
+          if (isCurrent() && error instanceof Error) {
+            setCallError(error.message);
           }
-        },
-        onCallTimeout: () => {
-          setCallError("Chamada não atendida (tempo esgotado).");
-          void leaveVoiceCall();
-        },
-      });
+        });
+        void dispatchVoiceCallPush(conversationId, client, { callId, hasVideo });
 
-      managerRef.current = manager;
+        const notifPrefs = notificationsRef.current?.prefs;
+        startOutgoingAlert({
+          allowSound:
+            !notifPrefs || (!notifPrefs.muteAll && notifPrefs.soundEnabled),
+          onTimeout: () => {
+            if (
+              isCurrent() &&
+              !manager.hasEverConnected() &&
+              manager.getSnapshot().participants.length <= 1
+            ) {
+              setCallError("Chamada não atendida (tempo esgotado).");
+              void leaveVoiceCall();
+            } else {
+              stopOutgoingRinging();
+            }
+          },
+        });
+      };
 
+      const leaveIfEmpty = (manager: VoiceCallSessionManager) => {
+        setTimeout(() => {
+          if (
+            isCurrent() &&
+            !manager.hasEverConnected() &&
+            manager.getSnapshot().participants.length <= 1
+          ) {
+            setCallError("A chamada já tinha terminado.");
+            void leaveVoiceCall();
+          }
+        }, EMPTY_ROOM_TIMEOUT_MS);
+      };
+
+      let reportedError: string | null = null;
       try {
+        // Carregado sob demanda: o gerenciador WebRTC (~1.5k linhas) fica fora
+        // do bundle do layout raiz, que toda rota baixa.
+        const { VoiceCallSessionManager: SessionManager } = await import(
+          "@/modules/messaging/voice-call-manager"
+        );
+        if (!isCurrent()) {
+          return;
+        }
+        resumeRoomRef.current = callRooms.suspend(conversationId);
+        const manager: VoiceCallSessionManager = new SessionManager({
+          client,
+          conversationId,
+          conversationTitle: summary.displayTitle,
+          isGroup: summary.conversation.kind === "group",
+          localUser: {
+            userId,
+            username: profile?.username ?? "codit",
+            fullName: localName,
+            avatarUrl: resolveAvatarSrc(profile),
+          },
+          allowedMemberIds: [userId, ...otherMemberIds],
+          onStateChange: (snapshot) => {
+            if (!isCurrent()) {
+              return;
+            }
+            setActiveCall(snapshot);
+            // O aviso de instabilidade some quando a sinalização volta.
+            const previousError = reportedError;
+            if (snapshot.error !== previousError) {
+              reportedError = snapshot.error;
+              setCallError((current) =>
+                current === previousError || snapshot.error
+                  ? snapshot.error
+                  : current,
+              );
+            }
+          },
+          onSuperseded: () => {
+            setCallError("Você entrou nesta chamada em outro aparelho.");
+            void leaveVoiceCall();
+          },
+          onDeclined: () => {
+            setCallError("Chamada recusada.");
+            void leaveVoiceCall();
+          },
+        });
+        managerRef.current = manager;
+
         await manager.start();
-        if (options?.withVideo) {
-          await manager.startCamera().catch(() => undefined);
+        if (options?.withVideo && isCurrent()) {
+          await manager.startCamera().catch((error: unknown) => {
+            if (isCurrent() && error instanceof Error) {
+              setCallError(error.message);
+            }
+          });
+        }
+        const hasCompany =
+          isJoiningOthers || (await manager.whenRosterKnown(ROSTER_TIMEOUT_MS));
+        if (!isCurrent()) {
+          return;
         }
         setIsJoiningCall(false);
-
-        if (!options?.isAnswering) {
-          const recipientIds = summary.members
-            .map((item) => item.member.user_id)
-            .filter((id) => id !== userId);
-
-          if (recipientIds.length > 0) {
-            void notifyIncomingCall(
-              userId,
-              summary.conversation.id,
-              {
-                callId: manager.callId,
-                hasVideo: Boolean(options?.withVideo),
-              },
-              client,
-            ).catch(() => undefined);
-            void dispatchVoiceCallPush(summary.conversation.id, client, {
-              callId: manager.callId,
-              hasVideo: Boolean(options?.withVideo),
-            });
-          }
-
-          if (manager.getSnapshot().participants.length <= 1) {
-            const notifPrefs = notificationsRef.current?.prefs;
-            const allowSound =
-              !notifPrefs ||
-              (!notifPrefs.muteAll && notifPrefs.soundEnabled);
-            const startedCallId = manager.callId;
-            startOutgoingAlert({
-              allowSound,
-              onTimeout: () => {
-                const current = activeCallRef.current;
-                if (
-                  current &&
-                  current.callId === startedCallId &&
-                  !managerRef.current?.hasEverConnected() &&
-                  current.participants.length <= 1
-                ) {
-                  setCallError("Chamada não atendida (tempo esgotado).");
-                  void leaveVoiceCall();
-                } else {
-                  stopOutgoingRinging();
-                }
-              },
-            });
-          }
+        if (!hasCompany && otherMemberIds.length > 0) {
+          ringOthers(manager);
+        } else if (isJoiningOthers) {
+          leaveIfEmpty(manager);
         }
       } catch (error) {
-        stopOutgoingRinging();
-        managerRef.current = null;
-        await manager.leaveCall();
-        setActiveCall(null);
-        setIsJoiningCall(false);
+        if (!isCurrent()) {
+          return;
+        }
+        void leaveVoiceCall();
         setCallError(
           error instanceof Error
             ? error.message
@@ -369,13 +443,12 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       }
     },
     [
-      clearIncomingTimer,
+      clearIncomingForConversation,
       leaveVoiceCall,
       profile,
-      setIncomingCall,
       startOutgoingAlert,
-      stopIncomingRingtone,
       stopOutgoingRinging,
+      takePendingRing,
       user,
       userId,
     ],
@@ -393,16 +466,17 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      stopIncomingRingtone();
-      clearIncomingTimer();
-      setIncomingCall(null);
+      takePendingRing(notice.conversationId);
+      clearIncomingForConversation(notice.conversationId);
       void dispatchVoiceCallAnswer(notice.conversationId, notice.callId, client);
+      setIsJoiningCall(true);
       try {
         const conversations = await listUserConversations(userId, client);
         const target = conversations.find(
           (item) => item.conversation.id === notice.conversationId,
         );
         if (!target || !target.canSendMessages) {
+          setIsJoiningCall(false);
           setCallError(
             "Esta conversa não está mais disponível para chamadas.",
           );
@@ -415,6 +489,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           isAnswering: true,
         });
       } catch (error) {
+        setIsJoiningCall(false);
         setCallError(
           error instanceof Error
             ? error.message
@@ -423,26 +498,23 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       }
     },
     [
-      clearIncomingTimer,
+      clearIncomingForConversation,
       incomingCall,
       joinVoiceCall,
       router,
-      setIncomingCall,
-      stopIncomingRingtone,
+      takePendingRing,
       userId,
     ],
   );
 
   const dismissIncomingCall = useCallback(() => {
-    stopIncomingRingtone();
-    clearIncomingTimer();
-    setIncomingCall((current) => {
-      if (current?.conversationId) {
-        dismissNativeNotificationTag(`call:${current.conversationId}`);
-      }
-      return null;
-    });
-  }, [clearIncomingTimer, setIncomingCall, stopIncomingRingtone]);
+    if (!incomingCall) {
+      return;
+    }
+    const { conversationId, callId } = incomingCall;
+    void callRooms.decline(conversationId, callId ?? null);
+    clearIncomingForConversation(conversationId);
+  }, [clearIncomingForConversation, incomingCall]);
 
   const toggleMute = useCallback(() => {
     managerRef.current?.toggleMute();

@@ -166,6 +166,7 @@ export async function acquireVoiceMicrophoneStream(
       ) {
         throw new Error(
           "Seu microfone está ocupado por outro aplicativo no momento.",
+          { cause: error },
         );
       }
     }

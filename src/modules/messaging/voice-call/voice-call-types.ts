@@ -71,6 +71,8 @@ export interface VoiceCallSnapshot {
   localCameraStream: MediaStream | null;
   localScreenStream: MediaStream | null;
   hasMicrophone: boolean;
+  /** Nome do microfone em uso, como o sistema o apresenta. */
+  microphoneLabel: string | null;
   micWarning: string | null;
   isMuted: boolean;
   isDeafened: boolean;
@@ -101,6 +103,7 @@ export interface PeerConnectionEntry {
   expectedScreenStreamId: string | null;
   watchdogTimer: ReturnType<typeof setTimeout> | null;
   negotiationAttempts: number;
+  lastRecoveryAt: number;
   createdAt: number;
   connectedAt: number | null;
   everConnected: boolean;
@@ -119,12 +122,22 @@ export interface VoiceCallManagerOptions {
   allowedMemberIds: ReadonlyArray<string>;
   onStateChange: (snapshot: VoiceCallSnapshot) => void;
   onCallTimeout?: (reason: "missed" | "timeout") => void;
+  /** A mesma conta entrou nesta chamada por outro aparelho. */
+  onSuperseded?: () => void;
+  /** Todos os outros membros recusaram antes de alguém atender. */
+  onDeclined?: () => void;
 }
 
 export const PENDING_SIGNAL_TTL_MS = 30_000;
 export const PENDING_SIGNAL_MAX_PER_SESSION = 64;
 export const NEGOTIATION_WATCHDOG_MS = 8_000;
 export const NEGOTIATION_MAX_ATTEMPTS = 4;
+/** Esgotadas as tentativas rápidas, insiste nesse ritmo enquanto a pessoa estiver na sala. */
+export const NEGOTIATION_SLOW_RETRY_MS = 30_000;
+/** Quanto esperar por quem sumiu da sala sem desligar (troca de rede, app suspenso). */
+export const PEER_ABSENCE_GRACE_MS = 25_000;
+/** Intervalo mínimo entre retomadas forçadas da mesma conexão. */
+export const PEER_RECOVERY_MIN_INTERVAL_MS = 3_000;
 export const SIGNAL_SEND_MAX_ATTEMPTS = 3;
 export const DIAGNOSTICS_POLL_INTERVAL_MS = 2_500;
 

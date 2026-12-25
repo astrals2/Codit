@@ -5,6 +5,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import {
   PRESENCE_HEARTBEAT_MS,
@@ -27,8 +28,7 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let channelTimer: ReturnType<typeof setTimeout> | null = null;
 let revalidateTimer: ReturnType<typeof setInterval> | null = null;
 let channelKey = "";
-let removeChannel: (() => Promise<unknown>) | null = null;
-let channelQueue: Promise<unknown> = Promise.resolve();
+let removeChannel: (() => void) | null = null;
 
 function publish(userId: string) {
   const record = records.get(userId);
@@ -82,23 +82,15 @@ function scheduleFetch(userId: string) {
   }, 40);
 }
 
-// channel() reaproveita o canal do mesmo tópico até a remoção terminar,
-// por isso as trocas são serializadas e aguardam o removeChannel.
 function syncChannel() {
   channelTimer = null;
-  channelQueue = channelQueue.then(applyChannel).catch(() => {
-    channelKey = "";
-  });
-}
-
-async function applyChannel() {
   const ids = [...listeners.keys()].sort().slice(0, REALTIME_FILTER_LIMIT);
   const key = viewerId && ids.length > 0 ? `${viewerId}|${ids.join(",")}` : "";
   if (key === channelKey) {
     return;
   }
   channelKey = key;
-  await removeChannel?.();
+  removeChannel?.();
   removeChannel = null;
 
   const client = getSupabaseClient();
@@ -106,8 +98,9 @@ async function applyChannel() {
     return;
   }
 
-  const channel = client
-    .channel(`codit:presence:${viewerId}`, { config: { private: true } })
+  const topic = `codit:presence:${viewerId}`;
+  const buildChannel = () => client
+    .channel(topic, { config: { private: true } })
     .on(
       "postgres_changes",
       {
@@ -123,9 +116,10 @@ async function applyChannel() {
           publish(row.user_id);
         }
       },
-    )
-    .subscribe();
-  removeChannel = () => client.removeChannel(channel);
+    );
+  removeChannel = openResilientChannel(client, buildChannel, {
+    onResume: () => void fetchPresence([...listeners.keys()]),
+  });
 }
 
 function scheduleChannelSync() {

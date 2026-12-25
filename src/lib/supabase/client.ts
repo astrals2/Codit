@@ -5,11 +5,13 @@ import {
   SupabaseConfigError,
 } from "@/lib/supabase/config";
 import type { Database } from "@/lib/supabase/database.types";
+import { keepRealtimeAlive } from "@/lib/supabase/realtime-keepalive";
 
 export type CoditSupabaseClient = SupabaseClient<Database>;
 
 let cachedClient: CoditSupabaseClient | null = null;
 let cachedConfigKey: string | null = null;
+let stopKeepAlive: (() => void) | null = null;
 
 export function getSupabaseClient(): CoditSupabaseClient | null {
   const config = getRuntimeSupabaseConfig();
@@ -33,8 +35,16 @@ export function getSupabaseClient(): CoditSupabaseClient | null {
       detectSessionInUrl: detectSession,
       storageKey: "codit-supabase-auth",
     },
+    // O relógio da página é estrangulado em segundo plano; no Worker o
+    // heartbeat segue no ritmo e o servidor não derruba a conexão.
+    realtime: { worker: isBrowser && typeof Worker !== "undefined" },
   });
   cachedConfigKey = configKey;
+  stopKeepAlive?.();
+  stopKeepAlive =
+    isBrowser && typeof document !== "undefined"
+      ? keepRealtimeAlive(cachedClient)
+      : null;
 
   return cachedClient;
 }
@@ -48,6 +58,8 @@ export function requireSupabaseClient(): CoditSupabaseClient {
 }
 
 export function resetSupabaseClientForTests(): void {
+  stopKeepAlive?.();
+  stopKeepAlive = null;
   cachedClient = null;
   cachedConfigKey = null;
 }

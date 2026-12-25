@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import type { CodeDuelRow } from "@/lib/supabase/database.types";
 import {
   listMyCodeDuels,
@@ -21,7 +22,8 @@ export function useCodeDuel(duelId: string | null, userId: string | null) {
       const rows = await listMyCodeDuels(client);
       setDuel(rows.find((row) => row.id === duelId) ?? null);
     } catch {
-      setDuel(null);
+      // Uma falha de rede não pode sumir com o duelo em andamento.
+      setDuel((current) => (current?.id === duelId ? current : null));
     }
   }, [duelId, userId]);
 
@@ -34,7 +36,7 @@ export function useCodeDuel(duelId: string | null, userId: string | null) {
     if (!duelId || !userId) return;
     const client = getSupabaseClient();
     if (!client) return;
-    const channel = client
+    const buildChannel = () => client
       .channel(`codit:duel:${duelId}`, { config: { private: true } })
       .on(
         "postgres_changes",
@@ -58,12 +60,11 @@ export function useCodeDuel(duelId: string | null, userId: string | null) {
             };
           });
         },
-      )
-      .subscribe();
-    return () => {
-      void client.removeChannel(channel);
-    };
-  }, [duelId, userId]);
+      );
+    return openResilientChannel(client, buildChannel, {
+      onResume: () => void refresh(),
+    });
+  }, [duelId, refresh, userId]);
 
   /** Chamar depois de `record_lesson_attempt`: a vitória exige submissão aprovada no banco. */
   const report = useCallback(

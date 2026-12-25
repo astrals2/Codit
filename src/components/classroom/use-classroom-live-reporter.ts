@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import type {
   ClassroomLiveActivity,
   ClassroomLiveStatusRow,
@@ -9,6 +10,7 @@ import type {
 import {
   classroomLiveTopic,
   getMyActiveLiveSessions,
+  listLiveStatuses,
   LIVE_STATUS_DEBOUNCE_MS,
   reportClassroomLiveStatus,
   type ActiveLiveSession,
@@ -70,7 +72,15 @@ export function useClassroomLiveReporter(input: ReporterInput): ClassroomLiveRep
     if (!session) return;
     const client = getSupabaseClient();
     if (!client) return;
-    const channel = client
+    const applyStatus = (row: Partial<ClassroomLiveStatusRow> | null) => {
+      if (!row || !row.teacher_note || !row.teacher_note_at) return;
+      if (row.teacher_note_at === dismissedAtRef.current) return;
+      setTeacherNote({ text: row.teacher_note, at: row.teacher_note_at });
+      if (row.help_requested === false) {
+        setHelp((current) => (current.on ? { on: false, message: "" } : current));
+      }
+    };
+    const buildChannel = () => client
       .channel(`${classroomLiveTopic(session.classroom_id)}`, {
         config: { private: true },
       })
@@ -82,15 +92,7 @@ export function useClassroomLiveReporter(input: ReporterInput): ClassroomLiveRep
           table: "classroom_live_status",
           filter: `session_id=eq.${session.session_id}`,
         },
-        (payload) => {
-          const row = payload.new as Partial<ClassroomLiveStatusRow> | null;
-          if (!row || !row.teacher_note || !row.teacher_note_at) return;
-          if (row.teacher_note_at === dismissedAtRef.current) return;
-          setTeacherNote({ text: row.teacher_note, at: row.teacher_note_at });
-          if (row.help_requested === false) {
-            setHelp((current) => (current.on ? { on: false, message: "" } : current));
-          }
-        },
+        (payload) => applyStatus(payload.new as Partial<ClassroomLiveStatusRow> | null),
       )
       .on(
         "postgres_changes",
@@ -104,11 +106,22 @@ export function useClassroomLiveReporter(input: ReporterInput): ClassroomLiveRep
           const row = payload.new as { ended_at?: string | null } | null;
           if (row?.ended_at) setSession(null);
         },
-      )
-      .subscribe();
-    return () => {
-      void client.removeChannel(channel);
-    };
+      );
+    return openResilientChannel(client, buildChannel, {
+      // Orientação ou fim da aula podem ter chegado enquanto a rede estava fora.
+      onResume: () => {
+        void getMyActiveLiveSessions(client)
+          .then((sessions) => {
+            if (!sessions.some((item) => item.session_id === session.session_id)) {
+              setSession((current) => (current === session ? null : current));
+            }
+          })
+          .catch(() => undefined);
+        void listLiveStatuses(session.session_id, client)
+          .then((rows) => rows.forEach(applyStatus))
+          .catch(() => undefined);
+      },
+    });
   }, [session]);
 
   const latestRef = useRef({ code, activity, passedCases, totalCases });

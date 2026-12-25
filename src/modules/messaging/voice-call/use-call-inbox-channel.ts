@@ -7,12 +7,14 @@ import {
   startOrUpdateNativeCallNotification,
   stopNativeCallNotification,
   type NativeCallActionDetail,
+  type NativeOngoingCallPayload,
 } from "@/lib/codit-native-bridge";
 import {
   emitMessagesChanged,
   subscribeFriendshipsChanged,
 } from "@/lib/social-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import {
   callTimeoutNoticeSchema,
   incomingCallNoticeSchema,
@@ -59,29 +61,35 @@ export function useCallInboxChannel({
   startIncomingAlert,
   clearIncomingForConversation,
 }: UseCallInboxChannelParams): void {
+  const remotePeer =
+    activeCall && !activeCall.isGroup
+      ? activeCall.participants.find((item) => item.userId !== userId)
+      : undefined;
+  // O snapshot muda a cada fala; a notificação só precisa saber do que mostra.
+  const nativeCallKey = activeCall
+    ? JSON.stringify({
+        conversationId: activeCall.conversationId,
+        conversationTitle: activeCall.conversationTitle,
+        isGroup: activeCall.isGroup,
+        isMuted: activeCall.isMuted,
+        cameraEnabled: activeCall.isCameraEnabled,
+        participantCount: Math.max(1, activeCall.participants.length),
+        startedAtMs: activeCall.startedAt,
+        avatarUrl: remotePeer?.avatarUrl ?? null,
+        username: remotePeer?.username ?? null,
+      } satisfies NativeOngoingCallPayload)
+    : null;
+
   // Sincroniza a notificação persistente (`Ongoing`) da chamada ativa no Android.
   useEffect(() => {
-    if (!activeCall) {
+    if (nativeCallKey === null) {
       stopNativeCallNotification();
       return;
     }
-
-    const remotePeer = !activeCall.isGroup
-      ? activeCall.participants.find((item) => item.userId !== userId)
-      : undefined;
-
-    startOrUpdateNativeCallNotification({
-      conversationId: activeCall.conversationId,
-      conversationTitle: activeCall.conversationTitle,
-      isGroup: activeCall.isGroup,
-      isMuted: activeCall.isMuted,
-      cameraEnabled: activeCall.isCameraEnabled,
-      participantCount: Math.max(1, activeCall.participants.length),
-      startedAtMs: activeCall.startedAt,
-      avatarUrl: remotePeer?.avatarUrl ?? null,
-      username: remotePeer?.username ?? null,
-    });
-  }, [activeCall, userId]);
+    startOrUpdateNativeCallNotification(
+      JSON.parse(nativeCallKey) as NativeOngoingCallPayload,
+    );
+  }, [nativeCallKey]);
 
   // Recebe ações dos botões da notificação persistente Android (Mutar/Desmutar, Encerrar, Voltar).
   useEffect(() => {
@@ -137,7 +145,54 @@ export function useCallInboxChannel({
       return;
     }
 
-    const inboxChannel = client
+    let disposed = false;
+    let lastCallId: string | null = null;
+
+    const ring = (notice: IncomingCallNotice) => {
+      if (
+        notice.callerId === userId ||
+        activeCallRef.current?.conversationId === notice.conversationId ||
+        // A mesma chamada chega pelo canal e pelo banco; recusada, não volta.
+        (notice.callId && notice.callId === lastCallId)
+      ) {
+        return;
+      }
+
+      const notif = notificationsRef.current;
+      const delivery = notif
+        ? shouldDeliverNotification(notif.prefs, "voice_call", {
+            conversationId: notice.conversationId,
+          })
+        : { allowFeed: true, allowToast: true, allowSound: true };
+      if (!delivery.allowFeed) {
+        return;
+      }
+
+      lastCallId = notice.callId ?? null;
+      notif?.recordIncomingVoiceCall(notice);
+      startIncomingAlert(notice, {
+        allowToast: delivery.allowToast,
+        allowSound: delivery.allowSound,
+      });
+    };
+
+    // Chamada que começou antes de o app abrir, ou enquanto o canal esteve fora.
+    const recoverRinging = () => {
+      void fetchRingingCall(userId, client)
+        .then((notice) => {
+          if (!disposed && notice) {
+            ring(notice);
+          }
+        })
+        .catch(() => undefined);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        recoverRinging();
+      }
+    };
+
+    const buildInboxChannel = () => client
       .channel(`codit:user-inbox:${userId}`, {
         config: { private: true },
       })
@@ -147,39 +202,9 @@ export function useCallInboxChannel({
             ? event.payload
             : event;
         const parsed = incomingCallNoticeSchema.safeParse(rawPayload);
-        if (!parsed.success) {
-          return;
+        if (parsed.success) {
+          ring(parsed.data);
         }
-        const notice = parsed.data;
-        if (notice.callerId === userId) {
-          return;
-        }
-        if (activeCallRef.current?.conversationId === notice.conversationId) {
-          return;
-        }
-
-        const notif = notificationsRef.current;
-        const delivery = notif
-          ? shouldDeliverNotification(notif.prefs, "voice_call", {
-              conversationId: notice.conversationId,
-            })
-          : {
-              allowFeed: true,
-              allowBadge: true,
-              allowToast: true,
-              allowSound: true,
-              allowBrowserPush: false,
-            };
-
-        if (!delivery.allowFeed) {
-          return;
-        }
-
-        notif?.recordIncomingVoiceCall(notice);
-        startIncomingAlert(notice, {
-          allowToast: delivery.allowToast,
-          allowSound: delivery.allowSound,
-        });
       })
       .on("broadcast", { event: "call:timeout" }, (event) => {
         const rawPayload =
@@ -250,11 +275,21 @@ export function useCallInboxChannel({
             notificationsRef.current?.notifyIncomingMessageFromRow(newRow);
           }
         },
-      )
-      .subscribe();
+      );
+
+    recoverRinging();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    const closeInbox = openResilientChannel(client, buildInboxChannel, {
+      onResume: () => {
+        recoverRinging();
+        emitMessagesChanged();
+      },
+    });
 
     return () => {
-      void client.removeChannel(inboxChannel);
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      closeInbox();
     };
   }, [
     activeCallRef,
@@ -267,52 +302,6 @@ export function useCallInboxChannel({
     startIncomingAlert,
     userId,
   ]);
-
-  // Chamada que começou antes de o app abrir (ou voltar ao primeiro plano).
-  useEffect(() => {
-    if (!userId || !isConfigured) {
-      return;
-    }
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-    let cancelled = false;
-    let lastCallId: string | null = null;
-
-    const recover = () => {
-      if (document.visibilityState !== "visible") {
-        return;
-      }
-      void fetchRingingCall(userId, client)
-        .then((notice) => {
-          if (cancelled || !notice || notice.callId === lastCallId) {
-            return;
-          }
-          if (activeCallRef.current?.conversationId === notice.conversationId) {
-            return;
-          }
-          const delivery = notificationsRef.current
-            ? shouldDeliverNotification(notificationsRef.current.prefs, "voice_call", {
-                conversationId: notice.conversationId,
-              })
-            : { allowToast: true, allowSound: true };
-          lastCallId = notice.callId ?? null;
-          startIncomingAlert(notice, {
-            allowToast: delivery.allowToast,
-            allowSound: delivery.allowSound,
-          });
-        })
-        .catch(() => undefined);
-    };
-
-    recover();
-    document.addEventListener("visibilitychange", recover);
-    return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", recover);
-    };
-  }, [activeCallRef, isConfigured, notificationsRef, startIncomingAlert, userId]);
 
   // Se uma amizade for desfeita durante chamada DM, encerrar chamada na hora (RN-501).
   useEffect(() => {

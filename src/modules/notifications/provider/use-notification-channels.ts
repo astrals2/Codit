@@ -12,6 +12,7 @@ import {
   emitMessagesChanged,
 } from "@/lib/social-events";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import type { NotificationRow } from "@/lib/supabase/database.types";
 import {
   markConversationRead,
@@ -221,8 +222,7 @@ export function useNotificationChannels({
       return;
     }
 
-    let hasSubscribedOnce = false;
-    const channel = client
+    const buildChannel = () => client
       .channel(`codit:notifications:${userId}`, {
         config: { private: true },
       })
@@ -310,17 +310,10 @@ export function useNotificationChannels({
             );
           }
         },
-      )
-      .subscribe((status) => {
-        // Após queda de rede/segundo plano o canal reentra sozinho, mas os
-        // eventos do intervalo se perdem: recarrega a lista ao reconectar.
-        if (status === "SUBSCRIBED") {
-          if (hasSubscribedOnce) {
-            void refreshNotifications();
-          }
-          hasSubscribedOnce = true;
-        }
-      });
+      );
+    const closeChannel = openResilientChannel(client, buildChannel, {
+      onResume: () => void refreshNotifications(),
+    });
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") {
@@ -336,7 +329,7 @@ export function useNotificationChannels({
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("online", onOnline);
-      void client.removeChannel(channel);
+      closeChannel();
     };
   }, [
     isConfigured,

@@ -3,6 +3,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { openResilientChannel } from "@/lib/supabase/resilient-channel";
 import type { AssertRunSummary } from "@/modules/learning/assert-runner";
 import {
   buildStudyChannelTopic,
@@ -147,16 +148,16 @@ export function useStudyBuddy({
     const client = getSupabaseClient();
     if (!client) return;
 
-    const channel = client.channel(buildStudyChannelTopic(liveSessionId), {
-      config: {
-        private: true,
-        broadcast: { self: false },
-        presence: { key: userId },
-      },
-    });
-    channelRef.current = channel;
-
-    channel
+    const buildChannel = () => {
+      const channel = client.channel(buildStudyChannelTopic(liveSessionId), {
+        config: {
+          private: true,
+          broadcast: { self: false },
+          presence: { key: userId },
+        },
+      });
+      channelRef.current = channel;
+      return channel
       .on("broadcast", { event: STUDY_STATE_EVENT }, (event) => {
         dispatch({
           type: "remote_state",
@@ -175,14 +176,17 @@ export function useStudyBuddy({
         dispatch(online ? { type: "presence", online: true, at: Date.now() } : { type: "partner_left" });
         // Quem chega depois recebe o estado atual sem esperar a próxima edição.
         if (online) scheduleSend();
-      })
-      .subscribe((status) => {
+      });
+    };
+    const closeChannel = openResilientChannel(client, buildChannel, {
+      onStatus: (status) => {
+        subscribedRef.current = status === "SUBSCRIBED";
         if (status === "SUBSCRIBED") {
-          subscribedRef.current = true;
-          void channel.track({ userId, at: Date.now() }).catch(() => undefined);
+          void channelRef.current?.track({ userId, at: Date.now() }).catch(() => undefined);
           sendNow();
         }
-      });
+      },
+    });
 
     return () => {
       subscribedRef.current = false;
@@ -192,7 +196,7 @@ export function useStudyBuddy({
         pendingTimerRef.current = null;
       }
       dispatch({ type: "reset" });
-      void client.removeChannel(channel);
+      closeChannel();
     };
   }, [liveSessionId, partnerId, userId, scheduleSend, sendNow]);
 

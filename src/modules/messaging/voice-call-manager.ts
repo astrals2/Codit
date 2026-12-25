@@ -1,6 +1,10 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
+  openResilientChannel,
+  type ChannelStatus,
+} from "@/lib/supabase/resilient-channel";
+import {
   type CallFailureCategory,
   type TurnFetchStatus,
 } from "@/modules/messaging/call-telemetry";
@@ -13,7 +17,6 @@ import {
 import {
   acquireCameraVideoStream,
   acquireScreenShareStream,
-  acquireVoiceMicrophoneStream,
   createVoiceActivityMonitor,
   isAuthorizedCameraTrack,
   isAuthorizedScreenShareTrack,
@@ -39,15 +42,19 @@ import {
   registerPomodoroSender,
 } from "@/modules/messaging/voice-call/pomodoro-bridge";
 import { POMODORO_EVENT } from "@/modules/messaging/voice-call/shared-pomodoro";
+import { MicrophoneSession } from "@/modules/messaging/voice-call/microphone-session";
 import {
   createPeerConnectionEntry,
   executePeerNegotiationWatchdog,
+  isFromNewConnection,
   renegotiatePeerConnection,
   schedulePeerNegotiationWatchdog,
   teardownPeerEntry,
 } from "@/modules/messaging/voice-call/voice-call-peer-mesh";
 import {
+  CALL_DECLINED_EVENT,
   createCallRealtimeChannel,
+  parseCallDecline,
   parsePresenceEntries,
   PendingSignalBuffer,
   sendCallSignalWithRetry,
@@ -62,6 +69,8 @@ import {
 import {
   createSessionId,
   isPolitePeer,
+  PEER_ABSENCE_GRACE_MS,
+  PEER_RECOVERY_MIN_INTERVAL_MS,
   type CallCandidateType,
   type CallDiagnosticsSummary,
   type CallParticipantPresence,
@@ -97,20 +106,22 @@ export class VoiceCallSessionManager {
   private readonly localSessionId: string;
   private readonly onStateChange: (snapshot: VoiceCallSnapshot) => void;
   private readonly onCallTimeout?: (reason: "missed" | "timeout") => void;
+  private readonly onSuperseded?: () => void;
+  private readonly onDeclined?: () => void;
   private iceServers: RTCIceServer[];
 
   private allowedMemberIds: Set<string>;
   private channel: RealtimeChannel | null = null;
+  private closeChannel: () => void = () => {};
   private unregisterPomodoro: () => void = () => {};
-  private localAudioStream: MediaStream | null = null;
   private localCameraStream: MediaStream | null = null;
   private localScreenStream: MediaStream | null = null;
-  private stopVoiceMonitor: () => void = () => {};
   private status: "connecting" | "connected" = "connecting";
-  private hasMicrophone = false;
   private micWarning: string | null = null;
   private isMuted = false;
   private isDeafened = false;
+  /** O fone foi silenciado com o microfone aberto: reativá-lo devolve a voz. */
+  private unmuteWithSound = false;
   private isCameraEnabled = false;
   private cameraFacingMode: "user" | "environment" = "user";
   private isScreenSharing = false;
@@ -147,8 +158,34 @@ export class VoiceCallSessionManager {
   
   
   
+  private readonly microphone = new MicrophoneSession({
+    onReady: (stream) => this.publishMicrophone(stream),
+    onLost: (message) => {
+      this.micWarning = message;
+      this.speakingUserIds.delete(this.localUser.userId);
+      void this.publishPresence();
+      this.emit();
+    },
+    onSpeaking: (speaking) => {
+      if (speaking) {
+        this.speakingUserIds.add(this.localUser.userId);
+      } else {
+        this.speakingUserIds.delete(this.localUser.userId);
+      }
+      this.emit();
+    },
+  });
+  /** Sessões que avisaram que desligaram: a presença delas pode demorar a sair. */
+  private readonly endedSessions = new Set<string>();
+  /** Desde quando cada amigo sumiu da sala sem desligar. */
+  private readonly absentSince = new Map<string, number>();
+  private absenceTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly ownOlderSessions = new Set<string>();
+  private superseded = false;
+  private rosterKnown = false;
+  private readonly rosterWaiters = new Set<() => void>();
+  private readonly declinedBy = new Set<string>();
   private readonly everConnectedPeers = new Set<string>();
-  private micRecoveryTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly everFailedPeers = new Set<string>();
   private turnFetchStatus: TurnFetchStatus = "pending";
   private turnServerCount = 0;
@@ -171,6 +208,8 @@ export class VoiceCallSessionManager {
     this.allowedMemberIds = new Set(options.allowedMemberIds);
     this.onStateChange = options.onStateChange;
     this.onCallTimeout = options.onCallTimeout;
+    this.onSuperseded = options.onSuperseded;
+    this.onDeclined = options.onDeclined;
     this.localSessionId = createSessionId();
     this.iceServers = resolveWebRtcIceServers();
     this.turnServerCount = countTurnIceServers(this.iceServers);
@@ -179,11 +218,15 @@ export class VoiceCallSessionManager {
     this.participants.set(this.localUser.userId, this.buildLocalPresence());
   }
 
+  private get hasMicrophone(): boolean {
+    return this.microphone.stream !== null;
+  }
+
   private buildLocalPresence(): CallParticipantPresence {
     return {
       ...this.localUser,
       sessionId: this.localSessionId,
-      muted: this.isMuted,
+      muted: this.isMuted || !this.hasMicrophone,
       deafened: this.isDeafened,
       cameraEnabled: this.isCameraEnabled,
       screenSharing: this.isScreenSharing,
@@ -268,6 +311,7 @@ export class VoiceCallSessionManager {
       localCameraStream: this.localCameraStream,
       localScreenStream: this.localScreenStream,
       hasMicrophone: this.hasMicrophone,
+      microphoneLabel: this.microphone.label,
       micWarning: this.micWarning,
       isMuted: this.isMuted,
       isDeafened: this.isDeafened,
@@ -328,47 +372,21 @@ export class VoiceCallSessionManager {
     this.emit();
     const turnReady = this.loadTurnIceServers();
 
+    const { joinMuted, joinDeafened } = voicePrefsStore.read();
+    this.isDeafened = joinDeafened;
+    this.unmuteWithSound = joinDeafened && !joinMuted;
+    this.setMuted(joinMuted || joinDeafened);
     try {
-      const micStream = await acquireVoiceMicrophoneStream();
-      if (this.disposed) {
-        stopMediaStream(micStream);
-        return;
-      }
-
-      this.localAudioStream = micStream;
-      this.hasMicrophone = true;
-      this.micWarning = null;
-      const joinPrefs = voicePrefsStore.read();
-      this.isDeafened = joinPrefs.joinDeafened;
-      this.isMuted = joinPrefs.joinMuted || joinPrefs.joinDeafened;
-      if (this.isMuted) {
-        for (const track of micStream.getAudioTracks()) {
-          track.enabled = false;
-        }
-      }
-      this.stopVoiceMonitor = createVoiceActivityMonitor(
-        micStream,
-        (speaking) => {
-          if (speaking && !this.isMuted) {
-            this.speakingUserIds.add(this.localUser.userId);
-          } else {
-            this.speakingUserIds.delete(this.localUser.userId);
-          }
-          this.emit();
-        },
-      );
-      this.watchMicrophone(micStream);
+      await this.microphone.start();
     } catch (micErr) {
-      if (this.disposed) {
-        return;
-      }
-      this.localAudioStream = null;
-      this.hasMicrophone = false;
-      this.isMuted = true;
+      this.setMuted(true);
       this.micWarning =
         micErr instanceof Error
           ? micErr.message
           : "Microfone indisponível. Você entrou em modo escuta.";
+    }
+    if (this.disposed) {
+      return;
     }
 
     this.emit();
@@ -380,12 +398,6 @@ export class VoiceCallSessionManager {
     this.telemetry.refreshTurnStatus();
     this.telemetry.startPolling();
 
-    const channel = createCallRealtimeChannel(
-      this.client,
-      this.conversationId,
-      this.localUser.userId,
-    );
-    this.channel = channel;
     this.unregisterPomodoro = registerPomodoroSender(this.conversationId, async (payload) => {
       if (!this.channel || this.disposed) return false;
       const result = await this.channel.send({
@@ -395,13 +407,27 @@ export class VoiceCallSessionManager {
       });
       return result === "ok";
     });
+    this.closeChannel = openResilientChannel(
+      this.client,
+      () => (this.channel = this.createChannel()),
+      { onStatus: (status) => this.handleChannelStatus(status) },
+    );
+  }
 
-    channel
+  private createChannel(): RealtimeChannel {
+    return createCallRealtimeChannel(
+      this.client,
+      this.conversationId,
+      this.localUser.userId,
+    )
       .on("presence", { event: "sync" }, () => {
-        this.handlePresenceSync();
+        this.handleRosterSync();
       })
       .on("broadcast", { event: "call:state" }, (event) => {
         this.handleRemoteState(event?.payload);
+      })
+      .on("broadcast", { event: CALL_DECLINED_EVENT }, (event) => {
+        this.handleDecline(event?.payload);
       })
       .on("broadcast", { event: POMODORO_EVENT }, (event) => {
         emitPomodoroMessage(this.conversationId, event?.payload);
@@ -412,26 +438,31 @@ export class VoiceCallSessionManager {
             ? event.payload
             : event;
         void this.handleIncomingSignalPayload(rawPayload);
-      })
-      .subscribe((status) => {
-        if (this.disposed) {
-          return;
-        }
-        if (status === "SUBSCRIBED") {
-          this.status = "connected";
-          this.error = null;
-          this.presenceTracker.reset();
-          void this.publishPresence();
-          this.handlePresenceSync();
-          this.emit();
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          this.signalingErrors += 1;
-          this.reportSessionLevelFailure("signaling_channel_error");
-          this.error =
-            "Conexão de sinalização instável. Tentando restabelecer a chamada...";
-          this.emit();
-        }
       });
+  }
+
+  private handleChannelStatus(status: ChannelStatus): void {
+    if (this.disposed) {
+      return;
+    }
+    if (status === "SUBSCRIBED") {
+      const isBack = this.status === "connected";
+      this.status = "connected";
+      this.error = null;
+      this.presenceTracker.reset();
+      void this.publishPresence();
+      this.handlePresenceSync();
+      if (isBack) {
+        this.recoverConnections();
+      }
+      this.emit();
+      return;
+    }
+    this.signalingErrors += 1;
+    this.reportSessionLevelFailure("signaling_channel_error");
+    this.error =
+      "Conexão de sinalização instável. Tentando restabelecer a chamada...";
+    this.emit();
   }
 
   private async loadTurnIceServers(): Promise<void> {
@@ -447,95 +478,45 @@ export class VoiceCallSessionManager {
     }
   }
 
-  /**
-   * Trocar ou desligar o fone encerra a trilha do microfone ("ended"). Reabre o
-   * microfone padrão sem derrubar a chamada e sem desfazer o mudo do usuário.
-   */
-  private watchMicrophone(stream: MediaStream): void {
-    for (const track of stream.getAudioTracks()) {
-      if (typeof track.addEventListener !== "function") {
-        continue;
-      }
-      track.addEventListener("ended", () => {
-        if (
-          this.disposed ||
-          this.localAudioStream !== stream ||
-          this.micRecoveryTimer !== null
-        ) {
-          return;
-        }
-        const keepMuted = this.isMuted;
-        this.micRecoveryTimer = setTimeout(() => {
-          this.micRecoveryTimer = null;
-          if (this.disposed || this.localAudioStream !== stream) {
-            return;
-          }
-          void this.retryMicrophone({ keepMuted });
-        }, 500);
-      });
+  /** Leva a faixa nova (ou trocada) a quem já está na chamada, sem renegociar. */
+  private publishMicrophone(stream: MediaStream): void {
+    this.micWarning = null;
+    const track = stream.getAudioTracks()[0];
+    if (track) {
+      void attachAudioTrackToPeers(
+        this.peers.values(),
+        track,
+        stream,
+        (entry) => this.renegotiatePeer(entry),
+      );
+    }
+    void this.publishPresence();
+    this.emit();
+  }
+
+  private setMuted(muted: boolean): void {
+    this.isMuted = muted;
+    this.microphone.setMuted(muted);
+    if (muted) {
+      this.speakingUserIds.delete(this.localUser.userId);
     }
   }
 
-  async retryMicrophone(
-    options: { keepMuted?: boolean } = {},
-  ): Promise<boolean> {
+  /** Tenta o microfone agora e, se conseguir, já entra falando. */
+  async retryMicrophone(): Promise<boolean> {
     if (this.disposed) {
       return false;
     }
-
-    try {
-      const micStream = await acquireVoiceMicrophoneStream();
-      if (this.disposed) {
-        stopMediaStream(micStream);
-        return false;
-      }
-
-      this.stopVoiceMonitor();
-      stopMediaStream(this.localAudioStream);
-
-      this.localAudioStream = micStream;
-      this.hasMicrophone = true;
-      this.micWarning = null;
-      this.isMuted = options.keepMuted === true;
-      if (this.isMuted) {
-        for (const track of micStream.getAudioTracks()) {
-          track.enabled = false;
-        }
-      }
-      this.watchMicrophone(micStream);
-      this.stopVoiceMonitor = createVoiceActivityMonitor(
-        micStream,
-        (speaking) => {
-          if (speaking && !this.isMuted) {
-            this.speakingUserIds.add(this.localUser.userId);
-          } else {
-            this.speakingUserIds.delete(this.localUser.userId);
-          }
-          this.emit();
-        },
-      );
-
-      const audioTrack = micStream.getAudioTracks()[0];
-      if (audioTrack) {
-        await attachAudioTrackToPeers(
-          this.peers.values(),
-          audioTrack,
-          micStream,
-          (entry) => this.renegotiatePeer(entry),
-        );
-      }
-
-      await this.publishPresence();
-      this.emit();
-      return true;
-    } catch (err) {
-      this.micWarning =
-        err instanceof Error
-          ? err.message
-          : "Não foi possível ativar o microfone.";
-      this.emit();
+    const ready = await this.microphone.retry();
+    if (this.disposed) {
       return false;
     }
+    if (ready) {
+      this.setMuted(false);
+      void this.publishPresence();
+    }
+    this.emit();
+    return ready;
   }
 
   private async publishPresence(): Promise<void> {
@@ -583,6 +564,28 @@ export class VoiceCallSessionManager {
     this.handlePresenceSync();
   }
 
+  /** Com todos os outros membros recusando, não há por que seguir chamando. */
+  private handleDecline(payload: unknown): void {
+    const decline = parseCallDecline(payload);
+    if (
+      this.disposed ||
+      !decline ||
+      (decline.callId !== null && decline.callId !== this.callId) ||
+      this.participants.size > 1 ||
+      this.hasEverConnected()
+    ) {
+      return;
+    }
+    this.declinedBy.add(decline.userId);
+    const isEveryoneOut = Array.from(this.allowedMemberIds).every(
+      (memberId) =>
+        memberId === this.localUser.userId || this.declinedBy.has(memberId),
+    );
+    if (isEveryoneOut) {
+      this.onDeclined?.();
+    }
+  }
+
   updateAllowedMembers(memberIds: ReadonlyArray<string>): void {
     this.allowedMemberIds = new Set(memberIds);
 
@@ -601,6 +604,81 @@ export class VoiceCallSessionManager {
     this.emit();
   }
 
+  /** Lista da sala vinda do servidor (o `presenceState` local começa vazio). */
+  private handleRosterSync(): void {
+    if (!this.channel || this.disposed) {
+      return;
+    }
+    const ownSessions =
+      this.channel.presenceState<CallParticipantPresence>()[
+        this.localUser.userId
+      ] ?? [];
+    for (const { sessionId } of ownSessions) {
+      if (
+        sessionId === this.localSessionId ||
+        this.ownOlderSessions.has(sessionId)
+      ) {
+        continue;
+      }
+      if (!this.rosterKnown) {
+        this.ownOlderSessions.add(sessionId);
+      } else if (!this.superseded) {
+        // Dois aparelhos da mesma conta fariam os amigos alternar entre eles.
+        this.superseded = true;
+        this.onSuperseded?.();
+      }
+    }
+    this.rosterKnown = true;
+    this.handlePresenceSync();
+    this.rosterWaiters.forEach((resolve) => resolve());
+  }
+
+  /** Espera a lista da sala chegar. `true` se já há mais alguém na chamada. */
+  async whenRosterKnown(timeoutMs: number): Promise<boolean> {
+    if (!this.rosterKnown && !this.disposed) {
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          clearTimeout(timer);
+          this.rosterWaiters.delete(finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        this.rosterWaiters.add(finish);
+      });
+    }
+    return this.participants.size > 1;
+  }
+
+  /**
+   * Sumir da sala não é desligar: a sinalização de um amigo pode cair com o áudio
+   * direto ainda vivo. Só sai quem também ficou sem áudio, passada a tolerância.
+   */
+  private shouldKeepAbsentPeer(remoteUserId: string): boolean {
+    const entry = this.peers.get(remoteUserId);
+    if (
+      !entry ||
+      !this.allowedMemberIds.has(remoteUserId) ||
+      this.endedSessions.has(entry.remoteSessionId)
+    ) {
+      return false;
+    }
+    if (entry.pc.connectionState === "connected") {
+      this.absentSince.delete(remoteUserId);
+      return true;
+    }
+    const since = this.absentSince.get(remoteUserId) ?? Date.now();
+    this.absentSince.set(remoteUserId, since);
+    const remaining = since + PEER_ABSENCE_GRACE_MS - Date.now();
+    if (remaining <= 0) {
+      return false;
+    }
+    this.absenceTimer ??= setTimeout(() => {
+      this.absenceTimer = null;
+      this.handlePresenceSync();
+    }, remaining);
+    return true;
+  }
+
   private handlePresenceSync(): void {
     if (!this.channel || this.disposed) {
       return;
@@ -609,6 +687,7 @@ export class VoiceCallSessionManager {
     const rawState = applyCallStateOverrides(
       this.channel.presenceState<CallParticipantPresence>(),
       this.remoteStates,
+      this.endedSessions,
     );
     const { nextParticipants, activeRemoteIds } = parsePresenceEntries(
       rawState,
@@ -653,8 +732,17 @@ export class VoiceCallSessionManager {
       }
     }
 
-    for (const remoteUserId of Array.from(this.peers.keys())) {
-      if (!activeRemoteIds.has(remoteUserId)) {
+    for (const [remoteUserId, entry] of Array.from(this.peers)) {
+      if (activeRemoteIds.has(remoteUserId)) {
+        if (this.absentSince.delete(remoteUserId)) {
+          this.recoverPeer(entry);
+        }
+        continue;
+      }
+      const lastKnown = this.participants.get(remoteUserId);
+      if (lastKnown && this.shouldKeepAbsentPeer(remoteUserId)) {
+        nextParticipants.set(remoteUserId, lastKnown);
+      } else {
         this.teardownPeer(remoteUserId);
       }
     }
@@ -719,7 +807,7 @@ export class VoiceCallSessionManager {
     }
 
     attachLocalTracksToPeer(entry, {
-      audioStream: this.localAudioStream,
+      audioStream: this.microphone.stream,
       cameraStream: this.localCameraStream,
       screenStream: this.localScreenStream,
     });
@@ -766,6 +854,7 @@ export class VoiceCallSessionManager {
         return;
       }
       if (pc.connectionState === "connected") {
+        this.absentSince.delete(remoteUserId);
         entry.negotiationAttempts = 0;
         if (entry.connectedAt === null) {
           entry.connectedAt = Date.now();
@@ -785,8 +874,10 @@ export class VoiceCallSessionManager {
           // noop
         }
         this.scheduleNegotiationWatchdog(entry);
+        this.handlePresenceSync();
       } else if (pc.connectionState === "disconnected") {
         this.scheduleNegotiationWatchdog(entry);
+        this.handlePresenceSync();
         void this.collectDiagnostics().then(() => this.emit());
       }
       this.emit();
@@ -906,6 +997,7 @@ export class VoiceCallSessionManager {
     }
 
     if (signal.kind === "hangup") {
+      this.endedSessions.add(signal.fromSessionId);
       this.teardownPeer(signal.fromUserId);
       this.participants.delete(signal.fromUserId);
       this.emit();
@@ -988,6 +1080,18 @@ export class VoiceCallSessionManager {
       return;
     }
 
+    if (
+      (signal.kind === "offer" || signal.kind === "answer") &&
+      existingPeer &&
+      isFromNewConnection(existingPeer.pc, signal.sdp.sdp)
+    ) {
+      this.teardownPeer(signal.fromUserId);
+      if (signal.kind === "answer") {
+        // A conexão nova já nasce pedindo negociação: a oferta sai sozinha.
+        this.ensurePeerConnection(signal.fromUserId, signal.fromSessionId);
+        return;
+      }
+    }
     const entry = this.ensurePeerConnection(
       signal.fromUserId,
       signal.fromSessionId,
@@ -1093,24 +1197,57 @@ export class VoiceCallSessionManager {
 
   private scheduleNegotiationWatchdog(entry: PeerConnectionEntry): void {
     schedulePeerNegotiationWatchdog(entry, (target) =>
-      executePeerNegotiationWatchdog({
-        entry: target,
-        isDisposed: () => this.disposed,
-        isCurrentEntry: () => this.peers.get(target.remoteUserId) === target,
-        onRestart: () => {
-          this.watchdogRestarts += 1;
-        },
-        onExhausted: (exhaustedEntry) => {
-          this.watchdogExhaustedCount += 1;
-          void this.reportCallFailureTelemetry(
-            exhaustedEntry,
-            "watchdog_exhausted",
-          );
-        },
-        renegotiate: (peer) => this.renegotiatePeer(peer),
-        reschedule: (peer) => this.scheduleNegotiationWatchdog(peer),
-      }),
+      this.runNegotiationWatchdog(target),
     );
+  }
+
+  private runNegotiationWatchdog(entry: PeerConnectionEntry): Promise<void> {
+    return executePeerNegotiationWatchdog({
+      entry,
+      isDisposed: () => this.disposed,
+      isCurrentEntry: () => this.peers.get(entry.remoteUserId) === entry,
+      onRestart: () => {
+        this.watchdogRestarts += 1;
+      },
+      onExhausted: (exhaustedEntry) => {
+        this.watchdogExhaustedCount += 1;
+        void this.reportCallFailureTelemetry(
+          exhaustedEntry,
+          "watchdog_exhausted",
+        );
+      },
+      renegotiate: (peer) => this.renegotiatePeer(peer),
+      reschedule: (peer) => this.scheduleNegotiationWatchdog(peer),
+    });
+  }
+
+  private recoverPeer(entry: PeerConnectionEntry): void {
+    const isFirstTry = !entry.everConnected && entry.negotiationAttempts === 0;
+    if (
+      isFirstTry ||
+      entry.pc.connectionState === "connected" ||
+      Date.now() - entry.lastRecoveryAt < PEER_RECOVERY_MIN_INTERVAL_MS
+    ) {
+      return;
+    }
+    entry.lastRecoveryAt = Date.now();
+    entry.negotiationAttempts = 0;
+    entry.watchdogExhausted = false;
+    void this.runNegotiationWatchdog(entry);
+  }
+
+  /**
+   * A rede, a sinalização ou a janela voltaram: refaz agora o que não está
+   * conectado e confere o microfone, sem esperar o relógio.
+   */
+  recoverConnections(): void {
+    if (this.disposed) {
+      return;
+    }
+    this.microphone.check();
+    for (const entry of Array.from(this.peers.values())) {
+      this.recoverPeer(entry);
+    }
   }
 
   private async sendSignal(signal: CallSignalEnvelope): Promise<void> {
@@ -1132,20 +1269,12 @@ export class VoiceCallSessionManager {
 
   toggleMute(): boolean {
     if (!this.hasMicrophone) {
-      this.isMuted = true;
       void this.retryMicrophone();
       return true;
     }
 
-    this.isMuted = !this.isMuted;
-    if (this.localAudioStream) {
-      for (const track of this.localAudioStream.getAudioTracks()) {
-        track.enabled = !this.isMuted;
-      }
-    }
-    if (this.isMuted) {
-      this.speakingUserIds.delete(this.localUser.userId);
-    }
+    this.unmuteWithSound = false;
+    this.setMuted(!this.isMuted);
     void this.publishPresence();
     this.emit();
     return this.isMuted;
@@ -1153,14 +1282,12 @@ export class VoiceCallSessionManager {
 
   toggleDeafen(): boolean {
     this.isDeafened = !this.isDeafened;
-    if (this.isDeafened && !this.isMuted) {
-      this.isMuted = true;
-      if (this.localAudioStream) {
-        for (const track of this.localAudioStream.getAudioTracks()) {
-          track.enabled = false;
-        }
-      }
-      this.speakingUserIds.delete(this.localUser.userId);
+    if (this.isDeafened) {
+      this.unmuteWithSound = !this.isMuted;
+      this.setMuted(true);
+    } else if (this.unmuteWithSound) {
+      this.unmuteWithSound = false;
+      this.setMuted(false);
     }
     void this.publishPresence();
     this.emit();
@@ -1413,21 +1540,14 @@ export class VoiceCallSessionManager {
     if (this.disposed) {
       return;
     }
-    if (this.peers.size > 0) {
-      try {
-        await this.collectDiagnostics();
-      } catch {
-        // noop
-      }
-    }
-    this.emitCallSessionSummary();
     this.disposed = true;
-    if (this.micRecoveryTimer !== null) {
-      clearTimeout(this.micRecoveryTimer);
-      this.micRecoveryTimer = null;
+    if (this.absenceTimer !== null) {
+      clearTimeout(this.absenceTimer);
+      this.absenceTimer = null;
     }
     this.telemetry.stopPolling();
     this.presenceTracker.reset();
+    this.rosterWaiters.forEach((resolve) => resolve());
 
     for (const entry of this.peers.values()) {
       void this.sendSignal({
@@ -1440,33 +1560,25 @@ export class VoiceCallSessionManager {
       });
     }
 
-    for (const remoteUserId of Array.from(this.peers.keys())) {
-      this.teardownPeer(remoteUserId);
-    }
-    this.pendingSignalBuffer.clear();
-
-    this.stopVoiceMonitor();
-    stopMediaStream(this.localAudioStream);
+    this.microphone.close();
     stopMediaStream(this.localCameraStream);
     stopMediaStream(this.localScreenStream);
-    this.localAudioStream = null;
     this.localCameraStream = null;
     this.localScreenStream = null;
 
+    // Sair do canal já retira a presença. Sem esperar nada antes, o tópico fica
+    // livre para quem desliga e entra de novo em seguida.
     this.unregisterPomodoro();
-    if (this.channel) {
-      const ch = this.channel;
-      this.channel = null;
-      try {
-        await ch.untrack();
-      } catch {
-        // noop
-      }
-      try {
-        await this.client.removeChannel(ch);
-      } catch {
-        // noop
-      }
+    this.closeChannel();
+    this.channel = null;
+    this.pendingSignalBuffer.clear();
+
+    if (this.peers.size > 0) {
+      await this.collectDiagnostics().catch(() => undefined);
+    }
+    this.emitCallSessionSummary();
+    for (const remoteUserId of Array.from(this.peers.keys())) {
+      this.teardownPeer(remoteUserId);
     }
   }
 }

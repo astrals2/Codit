@@ -59,6 +59,23 @@ export function createCallRealtimeChannel(
   });
 }
 
+export const CALL_DECLINED_EVENT = "call:declined";
+
+export interface CallDecline {
+  userId: string;
+  callId: string | null;
+}
+
+export function parseCallDecline(payload: unknown): CallDecline | null {
+  const raw = payload as Partial<CallDecline> | null;
+  return typeof raw?.userId === "string"
+    ? {
+        userId: raw.userId,
+        callId: typeof raw.callId === "string" ? raw.callId : null,
+      }
+    : null;
+}
+
 export async function sendCallSignalWithRetry(
   getChannel: () => RealtimeChannel | null,
   isDisposed: () => boolean,
@@ -87,6 +104,26 @@ export async function sendCallSignalWithRetry(
   return false;
 }
 
+/**
+ * A mesma conta pode aparecer com duas sessões (outro aparelho, app que caiu e
+ * voltou). Vale a que entrou por último; quem desligou não conta mais.
+ */
+export function pickCurrentSession(
+  entries: ReadonlyArray<CallParticipantPresence>,
+  endedSessionIds?: ReadonlySet<string>,
+): CallParticipantPresence | undefined {
+  let current: CallParticipantPresence | undefined;
+  for (const entry of entries) {
+    if (endedSessionIds?.has(entry.sessionId)) {
+      continue;
+    }
+    if (!current || (entry.joinedAt ?? "") >= (current.joinedAt ?? "")) {
+      current = entry;
+    }
+  }
+  return current;
+}
+
 export function parsePresenceEntries(
   rawState: Record<string, CallParticipantPresence[]>,
   localEntry: CallParticipantPresence,
@@ -100,7 +137,7 @@ export function parsePresenceEntries(
   const activeRemoteIds = new Set<string>();
 
   for (const [key, presences] of Object.entries(rawState)) {
-    const latest = presences[presences.length - 1];
+    const latest = pickCurrentSession(presences);
     if (!latest) {
       continue;
     }

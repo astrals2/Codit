@@ -1,42 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  createHubClient,
+  flushRealtime,
+  RealtimeHub,
+} from "../helpers/realtime-hub";
 
-// Cliente falso com a mesma regra do realtime-js: channel() devolve o canal
-// existente do tópico, e .on() depois de subscribe() lança erro.
-const fake = vi.hoisted(() => {
-  const open = new Map<string, FakeChannel>();
-  const filters: string[] = [];
-  class FakeChannel {
-    subscribed = false;
-    constructor(readonly topic: string) {}
-    on(_type: string, config: { filter: string }) {
-      if (this.subscribed) {
-        throw new Error("cannot add callbacks after subscribe()");
-      }
-      filters.push(config.filter);
-      return this;
-    }
-    subscribe() {
-      this.subscribed = true;
-      return this;
-    }
-  }
-  const client = {
-    channel(topic: string) {
-      const channel = open.get(topic) ?? new FakeChannel(topic);
-      open.set(topic, channel);
-      return channel;
-    },
-    async removeChannel(channel: FakeChannel) {
-      await Promise.resolve();
-      open.delete(channel.topic);
-      return "ok";
-    },
-    from: () => ({
-      select: () => ({ in: async () => ({ data: [], error: null }) }),
-    }),
-  };
-  return { client, filters };
-});
+const fake = vi.hoisted(() => ({ client: null as unknown }));
 
 vi.mock("@/lib/supabase/client", () => ({
   getSupabaseClient: () => fake.client,
@@ -54,20 +23,73 @@ import {
   usePresence,
 } from "@/modules/profiles/presence-store";
 
+const TOPIC = "codit:presence:viewer";
+
+async function wait(ms: number) {
+  await vi.advanceTimersByTimeAsync(ms);
+  await flushRealtime();
+}
+
 describe("presence-store", () => {
-  afterEach(() => vi.useRealTimers());
+  let hub: RealtimeHub;
+  const fetched = vi.fn();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fetched.mockReset();
+    hub = new RealtimeHub();
+    fake.client = createHubClient(hub, "viewer", {
+      from: () => ({
+        select: () => ({
+          in: async (_column: string, ids: string[]) => {
+            fetched(ids);
+            return { data: [], error: null };
+          },
+        }),
+      }),
+    });
+  });
+
+  afterEach(async () => {
+    setPresenceViewer(null);
+    await wait(1_000);
+    vi.useRealTimers();
+  });
 
   it("recria o canal privado quando a lista de usuários observados cresce", async () => {
-    vi.useFakeTimers();
     setPresenceViewer("viewer");
     usePresence("alice");
-    await vi.advanceTimersByTimeAsync(600);
+    await wait(600);
     usePresence("bruno");
-    await vi.advanceTimersByTimeAsync(600);
+    await wait(600);
 
-    expect(fake.filters).toEqual([
-      "user_id=in.(alice)",
-      "user_id=in.(alice,bruno)",
+    expect(hub.joins).toEqual([
+      {
+        clientId: "viewer",
+        topic: TOPIC,
+        private: true,
+        filters: ["user_id=in.(alice)"],
+      },
+      {
+        clientId: "viewer",
+        topic: TOPIC,
+        private: true,
+        filters: ["user_id=in.(alice,bruno)"],
+      },
     ]);
+    expect(hub.members(TOPIC)).toEqual(["viewer"]);
+  });
+
+  it("busca de novo o que perdeu quando a conexão volta", async () => {
+    setPresenceViewer("viewer");
+    usePresence("alice");
+    await wait(600);
+    fetched.mockReset();
+    hub.goOffline("viewer");
+    await wait(3_000);
+    hub.goOnline("viewer");
+    await wait(15_000);
+    expect(hub.members(TOPIC)).toEqual(["viewer"]);
+    expect(fetched).toHaveBeenCalledWith(expect.arrayContaining(["alice"]));
   });
 });
