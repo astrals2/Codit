@@ -1,7 +1,7 @@
 /**
  * Supabase Edge Function: storage-cleanup
- * Apaga do bucket `profile-media` os arquivos sem dono (sem referência em
- * `profiles`, com mais de 24 h). Chamada só pelo pg_cron
+ * Apaga os arquivos sem dono com mais de 24 h: mídia de perfil sem referência em
+ * `profiles` e anexos de conversa sem mensagem. Chamada só pelo pg_cron
  * (`public.invoke_profile_media_cleanup()`, migração `20261212000003`).
  *
  * Publicar com `--no-verify-jwt`: a autenticação é o cabeçalho
@@ -12,7 +12,10 @@
  *   - SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY (automáticos no Supabase)
  */
 
-const BUCKET = "profile-media";
+const TARGETS = [
+  { bucket: "profile-media", listRpc: "list_orphan_profile_media" },
+  { bucket: "chat-attachments", listRpc: "list_orphan_chat_attachments" },
+];
 const BATCH_SIZE = 100;
 const MAX_ROUNDS = 10;
 
@@ -65,31 +68,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let removed = 0;
   let freedBytes = 0;
-  for (let round = 0; round < MAX_ROUNDS; round += 1) {
-    const listResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/list_orphan_profile_media`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ p_min_age_hours: 24, p_limit: BATCH_SIZE }),
-    });
-    if (!listResponse.ok) {
-      return json(502, { error: "Falha ao listar arquivos.", status: listResponse.status, removed });
-    }
-    const rows = (await listResponse.json()) as OrphanRow[];
-    if (!Array.isArray(rows) || rows.length === 0) break;
+  const failures: { bucket: string; step: "list" | "delete"; status: number }[] = [];
+  for (const { bucket, listRpc } of TARGETS) {
+    let bucketRemoved = 0;
+    for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      const listResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/${listRpc}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_min_age_hours: 24, p_limit: BATCH_SIZE }),
+      });
+      if (!listResponse.ok) {
+        failures.push({ bucket, step: "list", status: listResponse.status });
+        break;
+      }
+      const rows = (await listResponse.json()) as OrphanRow[];
+      if (!Array.isArray(rows) || rows.length === 0) break;
 
-    const deleteResponse = await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}`, {
-      method: "DELETE",
-      headers,
-      body: JSON.stringify({ prefixes: rows.map((row) => row.name) }),
-    });
-    if (!deleteResponse.ok) {
-      return json(502, { error: "Falha ao apagar arquivos.", status: deleteResponse.status, removed });
+      const deleteResponse = await fetch(`${supabaseUrl}/storage/v1/object/${bucket}`, {
+        method: "DELETE",
+        headers,
+        body: JSON.stringify({ prefixes: rows.map((row) => row.name) }),
+      });
+      if (!deleteResponse.ok) {
+        failures.push({ bucket, step: "delete", status: deleteResponse.status });
+        break;
+      }
+      bucketRemoved += rows.length;
+      freedBytes += rows.reduce((total, row) => total + (Number(row.size_bytes) || 0), 0);
+      if (rows.length < BATCH_SIZE) break;
     }
-    removed += rows.length;
-    freedBytes += rows.reduce((total, row) => total + (Number(row.size_bytes) || 0), 0);
-    if (rows.length < BATCH_SIZE) break;
+    removed += bucketRemoved;
+    console.log(JSON.stringify({ event: "storage_cleanup", bucket, removed: bucketRemoved }));
   }
 
-  console.log(JSON.stringify({ event: "storage_cleanup", bucket: BUCKET, removed, freedBytes }));
+  if (failures.length > 0) {
+    return json(502, { error: "Limpeza incompleta.", failures, removed, freedBytes });
+  }
   return json(200, { removed, freedBytes });
 });

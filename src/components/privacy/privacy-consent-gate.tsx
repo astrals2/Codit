@@ -15,7 +15,7 @@ import { useAuth } from "@/modules/auth/auth-provider";
 import { CURRENT_PRIVACY_VERSION } from "@/modules/auth/auth-schemas";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { recordErrorTelemetryDecision } from "@/modules/settings/privacy-settings";
-import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
+import { deleteOwnAccount } from "@/modules/privacy/delete-account";
 import {
   isPrivacyPolicyUpdate,
   needsPrivacyConsent,
@@ -144,7 +144,7 @@ export function PrivacyConsentGate() {
       return;
     }
     const client = getSupabaseClient();
-    if (!client) {
+    if (!client || !user) {
       setError(t("privacyConsent.deleteError"));
       return;
     }
@@ -152,13 +152,7 @@ export function PrivacyConsentGate() {
     setDeleting(true);
     setError(null);
     try {
-      await unregisterCurrentWebPushDevice(client).catch(() => undefined);
-      const { error: rpcError } = await client.rpc("delete_my_account", {
-        p_confirm_username: confirmUsername.trim(),
-      });
-      if (rpcError) {
-        throw new Error(rpcError.message);
-      }
+      await deleteOwnAccount(user.id, confirmUsername, client);
       await signOut().catch(() => undefined);
       router.push("/");
     } catch (err) {

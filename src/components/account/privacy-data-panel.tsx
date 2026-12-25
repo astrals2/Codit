@@ -7,7 +7,6 @@ import { SharingPrivacySettings } from "@/components/account/sharing-privacy-set
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { saveFile } from "@/modules/downloads/download-manager";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { unregisterCurrentWebPushDevice } from "@/modules/notifications/web-push-service";
 import type {
   PrivacyConsentChannel,
   PrivacyConsentDocumentType,
@@ -16,6 +15,7 @@ import type {
 } from "@/lib/supabase/database.types";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { updateSendReadReceiptsPreference } from "@/modules/messaging/messaging-service";
+import { deleteOwnAccount } from "@/modules/privacy/delete-account";
 import { listMyPrivacyConsents } from "@/modules/privacy/privacy-consent-service";
 import {
   listBlockedUsers,
@@ -253,30 +253,7 @@ export function PrivacyDataPanel({
     setDeletingAccount(true);
     setError(null);
     try {
-      await unregisterCurrentWebPushDevice(client).catch(() => undefined);
-      const { data: profileMedia, error: listMediaError } = await client.storage
-        .from("profile-media")
-        .list(userId, { limit: 1000 });
-      if (listMediaError) {
-        throw new Error(listMediaError.message);
-      }
-      const mediaPaths = (profileMedia ?? [])
-        .filter((file) => file.name && !file.name.startsWith("."))
-        .map((file) => `${userId}/${file.name}`);
-      if (mediaPaths.length > 0) {
-        const { error: removeMediaError } = await client.storage
-          .from("profile-media")
-          .remove(mediaPaths);
-        if (removeMediaError) {
-          throw new Error(removeMediaError.message);
-        }
-      }
-      const { error: rpcError } = await client.rpc("delete_my_account", {
-        p_confirm_username: confirmUsername.trim(),
-      });
-      if (rpcError) {
-        throw new Error(rpcError.message);
-      }
+      await deleteOwnAccount(userId, confirmUsername, client);
       await onSignOut().catch(() => undefined);
       router.push("/");
     } catch (err) {

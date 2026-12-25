@@ -139,9 +139,12 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
   });
 
   afterAll(async () => {
+    const failures: string[] = [];
     for (const userId of createdUserIds) {
-      await admin.auth.admin.deleteUser(userId);
+      const { error } = await admin.auth.admin.deleteUser(userId);
+      if (error && error.status !== 404) failures.push(`${userId}: ${error.message}`);
     }
+    expect(failures).toEqual([]);
   });
 
   it("enforces strict user_id isolation on profiles and private sandbox_projects", async () => {
@@ -650,6 +653,116 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(pubRes.data ?? []).toHaveLength(0);
     expect(projRes.data ?? []).toHaveLength(0);
     expect(pushRes.data ?? []).toHaveLength(0);
+  });
+
+  it("deletes an account that has chats and keeps the group for whoever stays", async () => {
+    const [gone, stays, other] = await Promise.all([
+      createSignedInActor("leaver"),
+      createSignedInActor("stays"),
+      createSignedInActor("other"),
+    ]);
+    const must = <T,>(result: { data: T; error: { message: string } | null }): NonNullable<T> => {
+      if (result.error) throw new Error(result.error.message);
+      return result.data as NonNullable<T>;
+    };
+    must(
+      await admin
+        .from("friendships")
+        .insert(
+          [
+            [gone, stays],
+            [other, gone],
+            [stays, other],
+          ].map(([a, b]) => ({ requester_id: a!.id, addressee_id: b!.id, status: "accepted" })),
+        )
+        .select("id"),
+    );
+
+    const openedByLeaver = must(
+      await gone.client.rpc("get_or_create_direct_conversation", { p_friend_id: stays.id }),
+    ) as string;
+    const openedByOther = must(
+      await other.client.rpc("get_or_create_direct_conversation", { p_friend_id: gone.id }),
+    ) as string;
+    const group = must(
+      await gone.client.rpc("create_group_conversation", {
+        p_title: "Grupo que continua",
+        p_member_ids: [stays.id, other.id],
+      }),
+    ) as string;
+    const send = async (actor: TestActor, content: string, replyTo?: string) =>
+      must(
+        await actor.client
+          .from("chat_messages")
+          .insert({
+            conversation_id: group,
+            sender_id: actor.id,
+            content,
+            ...(replyTo ? { reply_to_message_id: replyTo } : {}),
+          })
+          .select("id")
+          .single(),
+      ).id as string;
+    const quoted = await send(gone, "segredo de quem saiu");
+    const reply = await send(stays, "resposta que fica", quoted);
+    must(await stays.client.rpc("set_chat_pinned_message", { p_conversation_id: group, p_message_id: quoted }));
+    await send(gone, "outro segredo");
+    must(
+      await admin
+        .from("notifications")
+        .insert({ recipient_id: stays.id, actor_id: gone.id, category: "message", title: "Mensagem de quem saiu" })
+        .select("id"),
+    );
+
+    const { username } = must(
+      await gone.client.from("profiles").select("username").eq("id", gone.id).single(),
+    ) as { username: string };
+    const deletion = await gone.client.rpc("delete_my_account", { p_confirm_username: username });
+    expect(deletion.error).toBeNull();
+    expect(deletion.data).toBe(true);
+
+    const conversation = must(
+      await stays.client.from("chat_conversations").select("*").eq("id", group).single(),
+    );
+    expect(conversation.last_message_preview).toBe("resposta que fica");
+    expect(conversation.pinned_message_id).toBeNull();
+    expect(conversation.pinned_preview).toBeNull();
+
+    const members = must(
+      await admin
+        .from("chat_conversation_members")
+        .select("user_id, role, added_by")
+        .eq("conversation_id", group),
+    ) as { user_id: string; role: string; added_by: string | null }[];
+    expect(members.map((member) => member.user_id).sort()).toEqual([stays.id, other.id].sort());
+    const owners = members.filter((member) => member.role === "owner");
+    expect(owners).toHaveLength(1);
+    expect(conversation.created_by).toBe(owners[0]!.user_id);
+
+    const messages = must(
+      await admin
+        .from("chat_messages")
+        .select("id, content, reply_to_message_id")
+        .eq("conversation_id", group)
+        .eq("message_type", "text"),
+    ) as { id: string; content: string; reply_to_message_id: string | null }[];
+    expect(messages).toEqual([
+      { id: reply, content: "resposta que fica", reply_to_message_id: null },
+    ]);
+    await send(other, "o grupo segue funcionando");
+
+    const direct = must(
+      await admin.from("chat_conversations").select("id").in("id", [openedByLeaver, openedByOther]),
+    );
+    expect(direct).toHaveLength(0);
+    const notices = must(
+      await admin.from("notifications").select("id").eq("recipient_id", stays.id).eq("title", "Mensagem de quem saiu"),
+    );
+    expect(notices).toHaveLength(0);
+
+    const orphanList = await stays.client.rpc("list_orphan_chat_attachments", {});
+    expect(orphanList.error).not.toBeNull();
+    must(await admin.rpc("list_orphan_chat_attachments", {}));
   });
 
   it("enforces B1 same-conversation reply_to_message_id and B2 edit_chat_message window/author/block rules", async () => {
