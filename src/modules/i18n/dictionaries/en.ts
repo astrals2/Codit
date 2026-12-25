@@ -420,6 +420,12 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "classroom.noAssignments": "No tracks assigned.",
   "classroom.dueOn": "due {{date}}",
   "classroom.dueOverdue": "Overdue",
+  "notifications.invite.title": "Get calls in the background",
+  "notifications.invite.body":
+    "Turn on alerts and Codit reaches you even behind another tab or app.",
+  "notifications.invite.enable": "Turn on alerts",
+  "notifications.invite.dismiss": "Not now",
+  "notifications.title.calling": "{{name}} is calling",
   "chat.outbox.sending": "Sending...",
   "chat.outbox.queued": "Queued: sends when you are back online",
   "chat.outbox.cancel": "Cancel",

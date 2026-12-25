@@ -5,6 +5,7 @@ import {
   buildIncomingVoiceCallItem,
   buildVisibleNotificationItems,
   extractConversationIdFromLink,
+  markCallAlertsSeen,
 } from "@/modules/notifications/provider/notifications-feed-helpers";
 import type { ConversationSummary } from "@/modules/messaging/messaging-service";
 import type { EnrichedNotificationItem } from "@/modules/notifications/notification-service";
@@ -47,6 +48,25 @@ describe("notifications provider feed helpers", () => {
       sentAt: "2026-12-03T12:00:00.000Z",
     });
     expect(groupItem.title).toContain("Estudos JS");
+  });
+
+  it("marca como vista só a chamada da conversa em que a pessoa atendeu", () => {
+    const alert = (conversationId: string) =>
+      buildIncomingVoiceCallItem({
+        conversationId,
+        conversationTitle: "Maria",
+        isGroup: false,
+        callerId: "u-1",
+        callerName: "Maria",
+        callerUsername: "maria",
+        callerAvatarUrl: null,
+        sentAt: "2026-12-03T12:00:00.000Z",
+      });
+    const alerts = [alert("conv-1"), alert("conv-2")];
+    const seen = markCallAlertsSeen(alerts, "conv-1");
+    expect(seen.map((item) => item.isUnread)).toEqual([false, true]);
+    // Nada mudou: a mesma lista evita gravar e desenhar de novo.
+    expect(markCallAlertsSeen(seen, "conv-1")).toBe(seen);
   });
 
   it("merges and sorts db, unread conversation, and live call items respecting mute prefs", () => {

@@ -62,6 +62,20 @@ export function buildIncomingVoiceCallItem(
   };
 }
 
+/** Quem atendeu ou recusou já viu a chamada: ela deixa de contar como não lida. */
+export function markCallAlertsSeen(
+  alerts: TransientNotificationItem[],
+  conversationId: string,
+): TransientNotificationItem[] {
+  const isPending = (item: TransientNotificationItem) =>
+    item.isUnread && item.conversationId === conversationId;
+  return alerts.some(isPending)
+    ? alerts.map((item) =>
+        isPending(item) ? { ...item, isUnread: false } : item,
+      )
+    : alerts;
+}
+
 export function buildVisibleNotificationItems(params: {
   prefs: NotificationPreferences;
   dbNotifications: ReadonlyArray<EnrichedNotificationItem>;

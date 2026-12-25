@@ -64,6 +64,8 @@ export interface ChatMessageRowNotificationInput {
 
 export interface NotificationsContextValue {
   prefs: NotificationPreferences;
+  /** `prefs` já são as salvas pela pessoa, não as padrão de antes de carregar. */
+  prefsHydrated: boolean;
   isLoading: boolean;
   isSyncingPrefs: boolean;
   migrationMissing: boolean;
@@ -98,6 +100,7 @@ export interface NotificationsContextValue {
   dismissToast: (toastId: string) => void;
   setActiveViewedConversationId: (conversationId: string | null) => void;
   recordIncomingVoiceCall: (notice: IncomingCallNotice) => void;
+  markCallSeen: (conversationId: string) => void;
   notifyIncomingMessage: (payload: unknown) => void;
   notifyIncomingMessageFromRow: (row: ChatMessageRowNotificationInput) => void;
 }

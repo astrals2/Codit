@@ -2,6 +2,7 @@
 
 import { PresenceDot } from "@/components/profile/presence-indicators";
 import { ConversationListItem } from "@/components/messaging/workspace/conversation-list-item";
+import { BackgroundAlertsInvite } from "@/components/notifications/background-alerts-invite";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
@@ -309,6 +310,7 @@ export function ConversationListSidebar({
 
       {/* Lista de conversas */}
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+        <BackgroundAlertsInvite />
         {filteredConversations.length === 0 ? (
           <div className="m-2">
             <EmptyStateCard

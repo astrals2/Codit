@@ -422,6 +422,12 @@ export const PT_BR_DICTIONARY = {
   "classroom.noAssignments": "Nenhuma trilha atribuída.",
   "classroom.dueOn": "até {{date}}",
   "classroom.dueOverdue": "Atrasada",
+  "notifications.invite.title": "Receba ligações em segundo plano",
+  "notifications.invite.body":
+    "Ligue os avisos e o Codit chama você mesmo com outra aba ou programa na frente.",
+  "notifications.invite.enable": "Ligar avisos",
+  "notifications.invite.dismiss": "Agora não",
+  "notifications.title.calling": "{{name}} está ligando",
   "chat.outbox.sending": "Enviando...",
   "chat.outbox.queued": "Na fila: sai quando a conexão voltar",
   "chat.outbox.cancel": "Cancelar",

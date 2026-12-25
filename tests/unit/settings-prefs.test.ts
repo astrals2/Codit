@@ -74,7 +74,7 @@ describe("voice prefs", () => {
     expect(data.get(voicePrefsStore.key)).toContain("mic-1");
   });
 
-  it("builds constraints with an ideal device only when one is chosen", () => {
+  it("asks for exactly the chosen device (Chrome ignores `ideal`)", () => {
     expect(buildMicrophoneConstraints(DEFAULT_VOICE_PREFS)).toEqual({
       echoCancellation: true,
       noiseSuppression: true,
@@ -90,7 +90,7 @@ describe("voice prefs", () => {
       echoCancellation: true,
       noiseSuppression: false,
       autoGainControl: true,
-      deviceId: { ideal: "mic-2" },
+      deviceId: { exact: "mic-2" },
     });
   });
 

@@ -11,9 +11,9 @@ import {
 } from "@/components/settings/settings-controls";
 import {
   applyMicrophoneGain,
-  buildMicrophoneConstraints,
   isDefaultVoicePrefs,
   listAudioDevices,
+  openMicrophone,
   supportsOutputDeviceSelection,
   VOICE_VOLUME_MAX,
   VOICE_VOLUME_MIN,
@@ -77,14 +77,9 @@ export function VoiceVideoSettingsPanel() {
 
     setTestState("starting");
     try {
-      const raw = await navigator.mediaDevices.getUserMedia({
-        audio: buildMicrophoneConstraints(voicePrefsStore.read()),
-        video: false,
-      });
-      const stream = applyMicrophoneGain(
-        raw,
-        voicePrefsStore.read().inputVolume,
-      );
+      const prefs = voicePrefsStore.read();
+      const raw = await openMicrophone(navigator.mediaDevices, prefs);
+      const stream = applyMicrophoneGain(raw, prefs.inputVolume);
       const context = new AudioContext();
       const analyser = context.createAnalyser();
       analyser.fftSize = 512;

@@ -6,8 +6,9 @@
 import "@/lib/codit-native-bridge";
 import {
   applyMicrophoneGain,
-  buildMicrophoneConstraints,
+  openMicrophone,
   voicePrefsStore,
+  type VoicePrefs,
 } from "@/modules/settings/voice-settings";
 
 const authorizedScreenShareTracks = new WeakSet<MediaStreamTrack>();
@@ -87,31 +88,10 @@ export function stopMediaStream(
   }
 }
 
-async function requestMicrophoneStreamWithFallback(
-  mediaDevices: Pick<MediaDevices, "getUserMedia">,
-): Promise<MediaStream> {
-  try {
-    return await mediaDevices.getUserMedia({
-      audio: buildMicrophoneConstraints(voicePrefsStore.read()),
-      video: false,
-    });
-  } catch (error) {
-    if (
-      error instanceof DOMException &&
-      (error.name === "OverconstrainedError" || error.name === "TypeError")
-    ) {
-      return await mediaDevices.getUserMedia({
-        audio: true,
-        video: false,
-      });
-    }
-    throw error;
-  }
-}
-
 export async function acquireVoiceMicrophoneStream(
   mediaDevices: Pick<MediaDevices, "getUserMedia"> | undefined =
     typeof navigator !== "undefined" ? navigator.mediaDevices : undefined,
+  prefs: VoicePrefs = voicePrefsStore.read(),
 ): Promise<MediaStream> {
   if (!mediaDevices || typeof mediaDevices.getUserMedia !== "function") {
     throw new Error(
@@ -120,7 +100,7 @@ export async function acquireVoiceMicrophoneStream(
   }
 
   try {
-    const stream = await requestMicrophoneStreamWithFallback(mediaDevices);
+    const stream = await openMicrophone(mediaDevices, prefs);
 
     // Defesa em profundidade (RN-504): nenhuma faixa de vídeo de câmera é permitida.
     for (const videoTrack of stream.getVideoTracks()) {
@@ -141,7 +121,7 @@ export async function acquireVoiceMicrophoneStream(
       );
     }
 
-    return applyMicrophoneGain(stream, voicePrefsStore.read().inputVolume);
+    return applyMicrophoneGain(stream, prefs.inputVolume);
   } catch (error) {
     if (error instanceof DOMException) {
       if (

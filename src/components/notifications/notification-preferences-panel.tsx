@@ -10,6 +10,7 @@ import {
   isDefaultNotificationPreferences,
   NOTIFICATION_CATEGORY_CATALOG,
 } from "@/modules/notifications/notification-schemas";
+import { backgroundAlertsInviteStore } from "@/modules/notifications/background-alerts";
 import { useNotifications } from "@/modules/notifications/notifications-provider";
 
 function ToggleSwitch({
@@ -84,15 +85,14 @@ export function NotificationPreferencesPanel({
   }, [serverReminderOn, prefs.dailyReminderTime]);
 
   function handleBrowserToggle() {
+    if (browserPermission === "default") {
+      void requestBrowserPermission();
+      return;
+    }
     if (prefs.browserPushEnabled) {
-      updatePrefs({ browserPushEnabled: false });
-      return;
+      backgroundAlertsInviteStore.update({ answered: true });
     }
-    if (browserPermission === "granted") {
-      updatePrefs({ browserPushEnabled: true });
-      return;
-    }
-    void requestBrowserPermission();
+    updatePrefs({ browserPushEnabled: !prefs.browserPushEnabled });
   }
 
   function handleDailyReminderToggle() {

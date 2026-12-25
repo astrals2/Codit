@@ -297,6 +297,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       setIsJoiningCall(true);
       setCallError(null);
       clearIncomingForConversation(conversationId);
+      notificationsRef.current?.markCallSeen(conversationId);
       const pendingRing = takePendingRing(conversationId);
       if (pendingRing) {
         void dispatchVoiceCallAnswer(conversationId, pendingRing.callId, client);
@@ -514,6 +515,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     const { conversationId, callId } = incomingCall;
     void callRooms.decline(conversationId, callId ?? null);
     clearIncomingForConversation(conversationId);
+    notificationsRef.current?.markCallSeen(conversationId);
   }, [clearIncomingForConversation, incomingCall]);
 
   const toggleMute = useCallback(() => {

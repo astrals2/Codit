@@ -13,6 +13,8 @@ export class FakeMediaDevices extends EventTarget {
   /** Aparelhos que só deixam um microfone aberto por vez (Android, Firefox). */
   exclusive = false;
   deniedIds = new Set<string>();
+  /** Presos em outro aplicativo. */
+  busyIds = new Set<string>();
   opened: string[] = [];
   /** Segura as próximas aberturas até `release()`. */
   private gate: Promise<void> | null = null;
@@ -85,17 +87,20 @@ export class FakeMediaDevices extends EventTarget {
 
   getUserMedia = vi.fn(async (constraints: MediaStreamConstraints) => {
     const audio = constraints.audio as MediaTrackConstraints;
-    const wanted = (audio?.deviceId as { ideal?: string } | undefined)?.ideal;
+    // Como o Chrome: `ideal` é ignorado, só `exact` escolhe o aparelho.
+    const wanted = (audio?.deviceId as { exact?: string } | undefined)?.exact;
     await this.gate;
-    const id =
-      wanted && this.microphones.includes(wanted) ? wanted : this.systemDefault;
+    if (wanted && !this.microphones.includes(wanted)) {
+      throw new DOMException("missing", "OverconstrainedError");
+    }
+    const id = wanted ?? this.systemDefault;
     if (!id) {
       throw new DOMException("none", "NotFoundError");
     }
     if (this.deniedIds.has(id)) {
       throw new DOMException("denied", "NotAllowedError");
     }
-    if (this.exclusive && this.live().length > 0) {
+    if (this.busyIds.has(id) || (this.exclusive && this.live().length > 0)) {
       throw new DOMException("busy", "NotReadableError");
     }
     const track = fakeAudioTrack(id, wanted === id ? id : "default");

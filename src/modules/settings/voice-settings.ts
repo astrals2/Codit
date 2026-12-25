@@ -95,10 +95,35 @@ export function buildMicrophoneConstraints(
     echoCancellation: prefs.echoCancellation,
     noiseSuppression: prefs.noiseSuppression,
     autoGainControl: prefs.autoGainControl,
+    // Só `exact` vale: com `ideal` o Chrome ignora a escolha e abre o padrão.
     ...(prefs.inputDeviceId
-      ? { deviceId: { ideal: prefs.inputDeviceId } }
+      ? { deviceId: { exact: prefs.inputDeviceId } }
       : {}),
   };
+}
+
+/** Abre o microfone escolhido ou, se ele não está mais lá, o padrão do sistema. */
+export async function openMicrophone(
+  mediaDevices: Pick<MediaDevices, "getUserMedia">,
+  prefs: VoicePrefs,
+): Promise<MediaStream> {
+  try {
+    return await mediaDevices.getUserMedia({
+      audio: buildMicrophoneConstraints(prefs),
+      video: false,
+    });
+  } catch (error) {
+    // Em versões antigas esse erro não é um DOMException: vale o nome.
+    const name = (error as Error | null)?.name;
+    const isUnmet = name === "OverconstrainedError" || name === "TypeError";
+    if (prefs.inputDeviceId && (isUnmet || name === "NotFoundError")) {
+      return openMicrophone(mediaDevices, { ...prefs, inputDeviceId: "" });
+    }
+    if (isUnmet) {
+      return mediaDevices.getUserMedia({ audio: true, video: false });
+    }
+    throw error;
+  }
 }
 
 type AudioContextCtor = typeof AudioContext;

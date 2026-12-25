@@ -5,6 +5,7 @@ import {
 } from "@/lib/problem-details";
 import {
   getSessionTelemetryCount,
+  installGlobalErrorHandlers,
   MAX_TELEMETRY_REPORTS_PER_SESSION,
   reportClientError,
   reportProblemDetails,
@@ -26,6 +27,40 @@ vi.mock("@/modules/settings/privacy-settings", async (importOriginal) => ({
 afterEach(() => {
   setProblemDetailsObserver(null);
   resetErrorReporterStateForTests();
+});
+
+describe("erros globais do navegador", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("não gasta a cota com a animação de tela cancelada na aba oculta", async () => {
+    const page = Object.assign(new EventTarget(), {
+      location: { pathname: "/trilhas" },
+    });
+    vi.stubGlobal("window", page);
+    const sent: SanitizedErrorPayload[] = [];
+    setErrorReporterTransportForTests((payload) => {
+      sent.push(payload);
+    });
+    const uninstall = installGlobalErrorHandlers();
+    const report = (type: string, detail: object) =>
+      page.dispatchEvent(Object.assign(new Event(type), detail));
+
+    const skipped = new DOMException(
+      "Transition was aborted because of invalid state. Document hidden",
+      "InvalidStateError",
+    );
+    report("error", { error: skipped });
+    report("unhandledrejection", { reason: skipped });
+    await Promise.resolve();
+    expect(sent).toHaveLength(0);
+
+    report("error", {
+      error: new DOMException("Conexão fechada", "InvalidStateError"),
+    });
+    await Promise.resolve();
+    expect(sent.map((payload) => payload.message)).toEqual(["Conexão fechada"]);
+    uninstall();
+  });
 });
 
 describe("error-reporter (sanitized telemetry + throttle 5/session)", () => {

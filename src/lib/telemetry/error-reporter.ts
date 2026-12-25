@@ -253,12 +253,22 @@ export async function reportProblemDetails(
   return dispatchSanitizedPayload(payload);
 }
 
+/** Com a aba oculta o navegador cancela a animação entre telas; a troca acontece. */
+function isSkippedViewTransition(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === "InvalidStateError" &&
+    /transition/i.test(error.message)
+  );
+}
+
 export function installGlobalErrorHandlers(): () => void {
   if (typeof window === "undefined") {
     return () => {};
   }
 
   const handleWindowError = (event: ErrorEvent) => {
+    if (isSkippedViewTransition(event.error)) return;
     void reportClientError(event.error ?? event.message, {
       source: "window_error",
       metadata: {
@@ -269,6 +279,7 @@ export function installGlobalErrorHandlers(): () => void {
   };
 
   const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+    if (isSkippedViewTransition(event.reason)) return;
     void reportClientError(event.reason, {
       source: "unhandled_rejection",
     });

@@ -189,14 +189,7 @@ export class MicrophoneSession {
 
     let next: MediaStream;
     try {
-      next = await acquireVoiceMicrophoneStream().catch((error: unknown) => {
-        if (!isCurrent() || !this.activeStream || !isBusyError(error)) {
-          throw error;
-        }
-        // Android e Firefox não abrem dois microfones: solta o atual e tenta de novo.
-        this.release();
-        return acquireVoiceMicrophoneStream();
-      });
+      next = await this.acquire(prefs, isCurrent);
     } catch (error) {
       if (!isCurrent()) {
         return;
@@ -223,6 +216,32 @@ export class MicrophoneSession {
     // O anterior só para depois de o novo assumir: a voz não falha na troca.
     stopMediaStream(previous);
     void this.refreshDevices(generation);
+  }
+
+  private async acquire(
+    prefs: VoicePrefs,
+    isCurrent: () => boolean,
+  ): Promise<MediaStream> {
+    const attempts = [
+      prefs,
+      // Android e Firefox não abrem dois microfones: solta o atual e tenta de novo.
+      ...(this.activeStream ? [prefs] : []),
+      // Preso em outro aplicativo: antes falar pelo padrão do que ficar mudo.
+      ...(prefs.inputDeviceId ? [{ ...prefs, inputDeviceId: "" }] : []),
+    ];
+    let failure: unknown;
+    for (const attempt of attempts) {
+      try {
+        return await acquireVoiceMicrophoneStream(undefined, attempt);
+      } catch (error) {
+        failure = error;
+        if (!isCurrent() || !isBusyError(error)) {
+          break;
+        }
+        this.release();
+      }
+    }
+    throw failure;
   }
 
   private async refreshDevices(generation: number): Promise<void> {

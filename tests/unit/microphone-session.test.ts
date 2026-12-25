@@ -157,6 +157,31 @@ describe("microfone durante a chamada", () => {
     expect(devices.live()).toEqual(["Mesa USB"]);
   });
 
+  it("fala pelo padrão quando o escolhido está preso em outro aplicativo", async () => {
+    voicePrefsStore.update({ inputDeviceId: "Mesa USB" });
+    devices.busyIds.add("Mesa USB");
+    await session.start();
+    expect(current()).toBe("Notebook");
+    expect(lost).toEqual([]);
+  });
+
+  it("mantém os ajustes de áudio quando o escolhido não existe mais", async () => {
+    voicePrefsStore.update({
+      inputDeviceId: "Fone antigo",
+      noiseSuppression: false,
+    });
+    await session.start();
+    expect(current()).toBe("Notebook");
+    expect(devices.getUserMedia).toHaveBeenLastCalledWith({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: false,
+        autoGainControl: true,
+      },
+      video: false,
+    });
+  });
+
   it("mantém o microfone atual quando o novo é negado", async () => {
     await session.start();
     devices.deniedIds.add("Mesa USB");

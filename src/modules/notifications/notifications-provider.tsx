@@ -49,6 +49,7 @@ import {
   buildConversationTitlesMap,
   buildIncomingVoiceCallItem,
   buildVisibleNotificationItems,
+  markCallAlertsSeen,
 } from "@/modules/notifications/provider/notifications-feed-helpers";
 import type {
   ActiveNotificationToast,
@@ -139,6 +140,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const {
     prefs,
     prefsRef,
+    prefsHydrated,
     isSyncingPrefs,
     browserPermission,
     webPushSupported,
@@ -296,6 +298,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       }
     },
     [prefsRef, userId],
+  );
+
+  const markCallSeen = useCallback(
+    (conversationId: string) => {
+      if (!userId) {
+        return;
+      }
+      setVoiceCallAlerts((current) => {
+        const next = markCallAlertsSeen(current, conversationId);
+        if (next !== current) {
+          writeLocalTransientAlerts(userId, next);
+        }
+        return next;
+      });
+    },
+    [userId],
   );
 
   const handleIncomingMessageInternal = useCallback(
@@ -619,6 +637,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<NotificationsContextValue>(
     () => ({
       prefs,
+      prefsHydrated,
       isLoading,
       isSyncingPrefs,
       migrationMissing,
@@ -650,6 +669,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       dismissToast,
       setActiveViewedConversationId,
       recordIncomingVoiceCall,
+      markCallSeen,
       notifyIncomingMessage,
       notifyIncomingMessageFromRow,
     }),
@@ -663,12 +683,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       isLoading,
       isSyncingPrefs,
       markAllAsRead,
+      markCallSeen,
       markItemAsRead,
       migrationMissing,
       notifyIncomingMessage,
       notifyIncomingMessageFromRow,
       permissionGrantMissing,
       prefs,
+      prefsHydrated,
       recordIncomingVoiceCall,
       refreshNotifications,
       removeNotificationItem,

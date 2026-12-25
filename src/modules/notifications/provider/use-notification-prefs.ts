@@ -536,6 +536,7 @@ export function useNotificationPrefs({
   return {
     prefs,
     prefsRef,
+    prefsHydrated,
     isSyncingPrefs,
     browserPermission,
     webPushSupported,

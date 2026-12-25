@@ -466,17 +466,20 @@ body {
   scroll-behavior: smooth;
 }
 
-/* Títulos sem palavra órfã; parágrafos com quebra mais uniforme. */
-h1,
-h2,
-h3 {
-  text-wrap: balance;
-}
+/* Títulos sem palavra órfã; parágrafos com quebra mais uniforme. Na camada base:
+   fora dela, `text-wrap` vence o `nowrap` e o `truncate` deixa de cortar. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 
-p,
-li,
-figcaption {
-  text-wrap: pretty;
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
 }
 
 /* Piso tipográfico: 11px é o menor tamanho no desktop; em telas de toque
@@ -756,6 +759,7 @@ textarea {
   --bg-surface: #13151a;
   --bg-elevated: #1a1d24;
   --border-strong: #323744;
+  --avatar-fg: var(--text-primary);
   background-color: var(--bg-code);
   color: var(--text-primary);
 }

@@ -8,6 +8,7 @@ import { AnnouncementBanner } from "@/components/layout/announcement-banner";
 import { AppShell } from "@/components/layout/top-navbar";
 import { NativeInsetsSync } from "@/components/native/native-insets-sync";
 import { NotificationToastViewport } from "@/components/notifications/notification-toast-viewport";
+import { TitleBadge } from "@/components/notifications/title-badge";
 import { ObservabilityErrorObserver } from "@/components/observability/observability-error-observer";
 import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
@@ -89,6 +90,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <UiFeedbackBridge />
           <SeasonalSnowfall />
           {signedIn ? <GlobalCallOverlay /> : null}
+          {signedIn ? <TitleBadge /> : null}
           {signedIn ? <ChatWallpaperHost /> : null}
           <AppShell>{children}</AppShell>
         </div>
