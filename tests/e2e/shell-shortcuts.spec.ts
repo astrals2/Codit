@@ -16,3 +16,20 @@ test("Ctrl+K abre a paleta e ? abre a ajuda de atalhos", async ({ page }) => {
   await page.keyboard.press("?");
   await expect(page.getByRole("dialog", { name: /atalhos/i })).toBeVisible();
 });
+
+test("no computador, a barra lateral não cobre as faixas de aviso", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/trilhas");
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  const banner = page
+    .getByRole("status")
+    .filter({ hasText: "sem conexão com a internet" });
+  await expect(banner).toBeVisible();
+
+  const sidebar = await page.locator("aside").first().boundingBox();
+  const strip = await banner.boundingBox();
+  expect(strip!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width);
+});

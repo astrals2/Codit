@@ -18,7 +18,7 @@ import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register"
 import { SeasonalSnowfall } from "@/components/seasonal/seasonal-snowfall";
 import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-observer";
 import { useWidgetSync } from "@/hooks/use-widget-sync";
-import { isIsolatedToolWindowPath } from "@/lib/navigation";
+import { isIsolatedToolWindowPath, shouldShowTopNavbar } from "@/lib/navigation";
 import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
 import { NotificationsProvider } from "@/modules/notifications/notifications-provider";
 import { useAuth } from "@/modules/auth/auth-provider";
@@ -89,8 +89,15 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <NativeBackButton />
           <DesktopBackground />
           <ServiceWorkerRegister />
-          <OfflineBanner />
-          <AnnouncementBanner />
+          {/* No desktop, a barra lateral fixa cobriria o começo das faixas. */}
+          <div
+            className={
+              shouldShowTopNavbar(pathname) ? "lg:pl-[280px]" : undefined
+            }
+          >
+            <OfflineBanner />
+            <AnnouncementBanner />
+          </div>
           <AppUpdateModal />
           <WhatsNewDialog />
           {signedIn ? <PrivacyConsentGate /> : null}
