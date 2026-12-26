@@ -1377,6 +1377,8 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     );
     expect(dailyErr1).toBeNull();
     expect(daily1?.lesson?.id).toBeTruthy();
+    const { data: studyDay } = await learnerA.client.rpc("study_day");
+    expect(daily1?.challenge_date).toBe(studyDay);
 
     const dailyLessonId = daily1.lesson.id as string;
     const dailyTotalCases = Array.isArray(daily1.lesson.test_cases)
