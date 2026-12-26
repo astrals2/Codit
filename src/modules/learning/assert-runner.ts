@@ -1,9 +1,39 @@
-import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
-import { SANDBOX_EXECUTION_TIMEOUT_MS } from "@/modules/sandbox/sandbox-runner";
+import { CONSOLE_FORMAT_SOURCE, WORKER_DIALOGS_SOURCE } from "@/modules/sandbox/console-format";
+import { ERROR_LOCATION_SOURCE, LINE_PROBE_SCRIPT } from "@/modules/sandbox/error-location";
+import { guardLoops, LOOP_TICK_NAME, LOOP_TICK_SOURCE } from "@/modules/sandbox/loop-guard";
+import { loadSandboxDocument, resolveSandboxHosts } from "@/modules/sandbox/sandbox-origin";
+import {
+  prepareInlineScripts,
+  SANDBOX_EXECUTION_TIMEOUT_MS,
+} from "@/modules/sandbox/sandbox-runner";
 import type { LessonTestCase } from "@/modules/learning/learning-schemas";
 
 export const LESSON_RUNNER_SOURCE = "codit-lesson-runner";
 export const LESSON_ASSERT_TIMEOUT_MS = SANDBOX_EXECUTION_TIMEOUT_MS;
+/** Um pouco antes do limite total, para dizer qual laço não termina em vez de só "tempo excedido". */
+const LESSON_LOOP_LIMIT_MS = LESSON_ASSERT_TIMEOUT_MS - 1000;
+const LESSON_FRAME_LOAD_TIMEOUT_MS = 15_000;
+const MAX_LESSON_CONSOLE_LINES = 200;
+const USER_CODE_MARKER =
+  "(function(console, __coditDeepEqual, __coditFormatValue, __coditErrorText) {\n";
+
+/** Console da lição. Na de HTML, os scripts do aluno e os testes escrevem na mesma lista. */
+const LESSON_CONSOLE_SOURCE = `${CONSOLE_FORMAT_SOURCE}${WORKER_DIALOGS_SOURCE}
+  var consoleLines = globalThis.__coditConsoleLines || [];
+  var MAX_LOGS = ${MAX_LESSON_CONSOLE_LINES};
+  function write(level, text) {
+    if (consoleLines.length > MAX_LOGS) return;
+    var mark = level === "warn" ? "[aviso] " : level === "error" ? "[erro] " : "";
+    consoleLines.push(consoleLines.length === MAX_LOGS
+      ? "[aviso] Saída cortada em " + MAX_LOGS + " linhas."
+      : mark + text);
+  }
+  // Método que só existe no navegador (trace, profile...) não pode reprovar a solução.
+  var safeConsole = {};
+  Object.keys(console).forEach(function(name) { safeConsole[name] = function() {}; });
+  Object.assign(safeConsole, __coditConsole(write, function() { consoleLines.length = 0; }));
+  Object.assign(globalThis, __coditDialogs(safeConsole));
+`;
 
 export interface AssertCaseResult {
   id: string;
@@ -89,29 +119,36 @@ export function buildAssertHarnessCode(
             passed: false,
             expectedFormatted: __coditFormatValue(__expected),
             actualFormatted: "erro",
-            errorMessage: err && err.message ? String(err.message) : String(err)
+            errorMessage: __coditErrorText(err)
           };
         }
       })()`;
     })
     .join(",\n");
 
-  return `
-(function() {
+  const buildHead = (userCodeStart: number) => `(function() {
   var RUN_ID = ${serializedRunId};
   var CASES = ${serializedCases};
-  var consoleLines = [];
-  var MAX_LOGS = 40;
+  var USER_CODE_START = ${userCodeStart};
+  var USER_CODE_LINES = ${userCode.split("\n").length};
+${LESSON_CONSOLE_SOURCE}${LOOP_TICK_SOURCE}
+  var ${LOOP_TICK_NAME} = __coditCreateTick(${LESSON_LOOP_LIMIT_MS}, function() {}, function() {});
 
   function formatValue(val) {
-    if (typeof val === "string") return JSON.stringify(val);
-    if (typeof val === "undefined") return "undefined";
-    if (typeof val === "number" && Number.isNaN(val)) return "NaN";
-    try {
-      return JSON.stringify(val);
-    } catch (_) {
-      return String(val);
+    return __coditInspect(val, 1, []);
+  }
+
+  /** "TypeError: ... (linha 3)", contando as linhas a partir do código do aluno. */
+  function errorText(err) {
+    if (!err || !err.message) return __coditFormat([err]);
+    var text = (err.name && err.name !== "Error" ? err.name + ": " : "") + err.message;
+    var frames = /blob:[^\\s)]+?:(\\d+):\\d+/g;
+    var frame;
+    while ((frame = frames.exec(String(err.stack || "")))) {
+      var line = Number(frame[1]) - USER_CODE_START;
+      if (line >= 1 && line <= USER_CODE_LINES) return text + " (linha " + line + ")";
     }
+    return text;
   }
 
   function deepEqual(a, b) {
@@ -147,44 +184,17 @@ export function buildAssertHarnessCode(
     return false;
   }
 
-  var safeConsole = {
-    log: function() {
-      if (consoleLines.length >= MAX_LOGS) return;
-      var parts = [];
-      for (var i = 0; i < arguments.length; i += 1) {
-        parts.push(typeof arguments[i] === "string" ? arguments[i] : formatValue(arguments[i]));
-      }
-      consoleLines.push(parts.join(" "));
-    },
-    warn: function() {
-      if (consoleLines.length >= MAX_LOGS) return;
-      var parts = [];
-      for (var i = 0; i < arguments.length; i += 1) {
-        parts.push(typeof arguments[i] === "string" ? arguments[i] : formatValue(arguments[i]));
-      }
-      consoleLines.push("[aviso] " + parts.join(" "));
-    },
-    error: function() {
-      if (consoleLines.length >= MAX_LOGS) return;
-      var parts = [];
-      for (var i = 0; i < arguments.length; i += 1) {
-        parts.push(typeof arguments[i] === "string" ? arguments[i] : formatValue(arguments[i]));
-      }
-      consoleLines.push("[erro] " + parts.join(" "));
-    }
-  };
-
   var start = Date.now();
   var results = [];
   var runtimeError = null;
 
   try {
-    var evaluated = (function(console, __coditDeepEqual, __coditFormatValue) {
-${userCode}
+    var evaluated = ${USER_CODE_MARKER}`;
+  const tail = `
       return [
 ${caseEvaluators}
       ];
-    })(safeConsole, deepEqual, formatValue);
+    })(safeConsole, deepEqual, formatValue, errorText);
 
     if (Array.isArray(evaluated)) {
       results = evaluated;
@@ -203,7 +213,7 @@ ${caseEvaluators}
       });
     }
   } catch (err) {
-    runtimeError = err && err.message ? String(err.message) : String(err);
+    runtimeError = errorText(err);
     results = CASES.map(function(tc) {
       return {
         id: tc.id,
@@ -226,8 +236,27 @@ ${caseEvaluators}
     consoleLines: consoleLines,
     results: results
   });
-})();
-`.trim();
+})();`;
+
+  // A quantidade de linhas antes do código do aluno não muda com o número escrito nela.
+  const userCodeStart = buildHead(0).split("\n").length - 1;
+  return buildHead(userCodeStart) + guardLoops(userCode) + tail;
+}
+
+/** Erro que impediu o Worker de rodar (em geral, de sintaxe), com a linha do aluno. */
+export function describeWorkerError(
+  message: string,
+  line: number,
+  script: string,
+  userCode: string,
+): string {
+  const text = message.replace(/^Uncaught /, "") || "Erro inesperado ao executar o código.";
+  const codeAt = script.indexOf(USER_CODE_MARKER) + USER_CODE_MARKER.length;
+  const userLine = line - (script.slice(0, codeAt).split("\n").length - 1);
+  if (userLine >= 1 && userLine <= userCode.split("\n").length) return `${text} (linha ${userLine})`;
+  return text.startsWith("SyntaxError")
+    ? "SyntaxError: confira chaves, parênteses e aspas: falta fechar ou sobra algum."
+    : text;
 }
 
 export function buildAssertWorkerScript(
@@ -238,11 +267,21 @@ export function buildAssertWorkerScript(
   return buildAssertHarnessCode(userCode, testCases, runId, "self.postMessage");
 }
 
+/** Tag que engole o resto da página enquanto não é fechada. */
+function findUnclosedTag(html: string): string | null {
+  const count = (pattern: string) => html.match(new RegExp(pattern, "gi"))?.length ?? 0;
+  return (
+    ["script", "style", "textarea", "title"].find(
+      (tag) => count(`<${tag}[\\s>]`) > count(`</${tag}\\s*>`),
+    ) ?? null
+  );
+}
+
 export function buildAssertIframeDocument(
   userCode: string,
   testCases: readonly LessonTestCase[],
   runId: string,
-  /** HTML/CSS do aluno (lições HTML): inserido no body antes do harness. */
+  /** HTML/CSS do aluno (lições HTML): todo o conteúdo do body. */
   bodyHtml?: string,
 ): string {
   const harness = escapeScriptCloseTag(
@@ -265,17 +304,29 @@ export function buildAssertIframeDocument(
       })),
     ),
   );
+  const unclosedTag = findUnclosedTag(bodyHtml ?? "");
 
+  // Os testes ficam no <head>, fora do alcance de uma tag que o aluno não fechou, e
+  // rodam depois do evento "load", para valer também o código em `window.onload`.
   return `<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';${bodyHtml !== undefined ? " style-src 'unsafe-inline'; img-src data:;" : ""}" />
-  </head>
-  <body>
     <script>
+    (function() {
+${LESSON_CONSOLE_SOURCE}${ERROR_LOCATION_SOURCE}${LOOP_TICK_SOURCE}
+      window.__coditConsoleLines = consoleLines;
+      Object.assign(console, safeConsole);
+      window.${LOOP_TICK_NAME} = __coditCreateTick(${LESSON_LOOP_LIMIT_MS}, function(run) { setTimeout(run, 0); }, function() {});
+${
+  unclosedTag
+    ? `      write("warn", "A tag <${unclosedTag}> foi aberta e não foi fechada: tudo depois dela deixou de ser página.");`
+    : ""
+}
       window.addEventListener("error", function(ev) {
-        var msg = ev && ev.message ? String(ev.message) : "Erro de sintaxe ao executar o código.";
+        if (__coditReadProbe(ev)) return;
+        var msg = __coditErrorText(ev);
         var cases = ${serializedCases};
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({
@@ -283,7 +334,7 @@ export function buildAssertIframeDocument(
             runId: ${serializedRunId},
             executionMs: 0,
             runtimeError: msg,
-            consoleLines: [],
+            consoleLines: consoleLines,
             results: cases.map(function(tc) {
               return {
                 id: tc.id,
@@ -298,11 +349,20 @@ export function buildAssertIframeDocument(
           }, "*");
         }
       });
+      window.addEventListener("load", function() {
+        setTimeout(function() { window.__coditRunTests(); }, 0);
+      });
+    })();
     </script>
-${bodyHtml ?? ""}
+    ${LINE_PROBE_SCRIPT}
     <script>
+window.__coditRunTests = function() {
 ${harness}
+};
     </script>
+  </head>
+  <body>
+${prepareInlineScripts(bodyHtml ?? "")}
   </body>
 </html>`;
 }
@@ -311,8 +371,8 @@ export function buildTimeoutSummary(
   runId: string,
   testCases: readonly LessonTestCase[],
   timeoutMs: number,
+  message = `Tempo limite excedido (${Math.round(timeoutMs / 1000)}s). Verifique possíveis loops infinitos no seu código.`,
 ): AssertRunSummary {
-  const message = `Tempo limite excedido (${Math.round(timeoutMs / 1000)}s). Verifique possíveis loops infinitos no seu código.`;
   return {
     runId,
     passed: false,
@@ -439,7 +499,7 @@ function runWithWebWorker(
       if (settled) return;
       settled = true;
       cleanup();
-      const message = event.message || "Erro inesperado ao executar o código.";
+      const message = describeWorkerError(event.message, event.lineno, workerScript, userCode);
       resolve({
         runId,
         passed: false,
@@ -480,6 +540,7 @@ function runWithSandboxedIframe(
 
     const cleanup = () => {
       clearTimeout(timer);
+      cancelDelivery();
       window.removeEventListener("message", handleMessage);
       iframe.remove();
     };
@@ -494,17 +555,31 @@ function runWithSandboxedIframe(
       resolve(normalized);
     };
 
-    const timer = setTimeout(() => {
+    const giveUp = (message?: string) => {
       if (settled) return;
       settled = true;
       cleanup();
-      resolve(buildTimeoutSummary(runId, testCases, timeoutMs));
-    }, timeoutMs);
+      resolve(buildTimeoutSummary(runId, testCases, timeoutMs, message));
+    };
 
     window.addEventListener("message", handleMessage);
-    loadSandboxDocument(
+    let cancelDelivery = () => {};
+    // Até o documento chegar ao iframe, a demora é da rede, e não do código do aluno.
+    let timer = setTimeout(
+      () =>
+        giveUp(
+          "Não foi possível abrir a página isolada dos testes. Verifique sua conexão e execute de novo.",
+        ),
+      LESSON_FRAME_LOAD_TIMEOUT_MS,
+    );
+    cancelDelivery = loadSandboxDocument(
       iframe,
       buildAssertIframeDocument(userCode, testCases, runId, bodyHtml),
+      resolveSandboxHosts(),
+      () => {
+        clearTimeout(timer);
+        timer = setTimeout(giveUp, timeoutMs);
+      },
     );
     document.body.appendChild(iframe);
   });

@@ -1,3 +1,4 @@
+import { CONSOLE_FORMAT_SOURCE, WORKER_DIALOGS_SOURCE } from "@/modules/sandbox/console-format";
 import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
 
 /**
@@ -58,29 +59,15 @@ export function buildSnippetWorkerSource(maxChars: number = SNIPPET_MAX_OUTPUT_C
   var nativeSetInterval = self.setInterval.bind(self);
   var nativeClearInterval = self.clearInterval.bind(self);
 
-  function fmt(value) {
-    if (typeof value === "string") return value;
-    if (typeof value === "undefined") return "undefined";
-    if (typeof value === "function") return "[Function]";
-    if (value instanceof Error) return value.name + ": " + value.message;
-    try {
-      var text = JSON.stringify(value);
-      return text === undefined ? String(value) : text;
-    } catch (_) {
-      return String(value);
-    }
-  }
-  function errorText(err) {
+${CONSOLE_FORMAT_SOURCE}${WORKER_DIALOGS_SOURCE}  function errorText(err) {
     if (err && typeof err === "object" && "message" in err) {
       return (err.name ? err.name + ": " : "") + String(err.message);
     }
-    return fmt(err);
+    return __coditFormat([err]);
   }
-  function push(prefix, args) {
+  function push(level, text) {
     if (truncated || finished) return;
-    var parts = [];
-    for (var i = 0; i < args.length; i += 1) parts.push(fmt(args[i]));
-    var line = prefix + parts.join(" ");
+    var line = (level === "warn" ? "[aviso] " : level === "error" ? "[erro] " : "") + text;
     if (used + line.length + 1 > MAX_CHARS) {
       truncated = true;
       return;
@@ -108,11 +95,8 @@ export function buildSnippetWorkerSource(maxChars: number = SNIPPET_MAX_OUTPUT_C
     }
   }
 
-  console.log = function () { push("", arguments); };
-  console.info = console.log;
-  console.debug = console.log;
-  console.warn = function () { push("[aviso] ", arguments); };
-  console.error = function () { push("[erro] ", arguments); };
+  Object.assign(console, __coditConsole(push, function () { lines = []; used = 0; }));
+  Object.assign(self, __coditDialogs(console));
 
   self.setTimeout = function (fn, ms) {
     var extra = Array.prototype.slice.call(arguments, 2);

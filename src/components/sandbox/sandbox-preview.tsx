@@ -35,9 +35,10 @@ import {
   type RemoteExecResult,
   type RemoteRunnerErrorCode,
 } from "@/modules/sandbox/remote-runner";
+import { parseSandboxLogs, SANDBOX_MESSAGE_SOURCE } from "@/modules/sandbox/guest";
 import {
   buildSandboxedPreviewDocument,
-  buildSandboxTranspileErrorDocument,
+  buildSandboxErrorDocument,
   SANDBOX_EXECUTION_TIMEOUT_MS,
 } from "@/modules/sandbox/sandbox-runner";
 import {
@@ -49,12 +50,11 @@ import {
   type SqlExecResult,
   type SqlLoadProgress,
 } from "@/modules/sandbox/sql-runner";
+import { buildReactPreview } from "@/modules/sandbox/react-preview";
+import { resolveEntryFile } from "@/modules/sandbox/sandbox-files";
+import { transpileTypeScript } from "@/modules/sandbox/typescript-runner";
 import {
-  transpileReactJsx,
-  transpileTypeScript,
-} from "@/modules/sandbox/typescript-runner";
-import {
-  appendRunLog,
+  appendRunLogs,
   appendRunOutput,
   clearRunLogs,
 } from "@/modules/workspace/run-session-store";
@@ -110,6 +110,39 @@ function downloadSourceFile(fileName: string, content: string): void {
   );
 }
 
+/** O que está rodando na prévia ao vivo. */
+interface PreviewPayload {
+  language: SandboxLanguage;
+  sourceCode: string;
+  files: Record<string, string> | null;
+  entryFile: string | null;
+}
+
+function isSamePreview(a: PreviewPayload, b: PreviewPayload): boolean {
+  if (a.language !== b.language || a.sourceCode !== b.sourceCode || a.entryFile !== b.entryFile) {
+    return false;
+  }
+  const names = Object.keys(a.files ?? {});
+  return (
+    names.length === Object.keys(b.files ?? {}).length &&
+    names.every((name) => a.files?.[name] === b.files?.[name])
+  );
+}
+
+async function buildAsyncPreview(payload: PreviewPayload, runId: string): Promise<string> {
+  if (payload.language === "react") {
+    const entry = resolveEntryFile("react", payload.files ?? {}, payload.entryFile);
+    return buildReactPreview({ ...payload.files, [entry]: payload.sourceCode }, entry, runId);
+  }
+  const output = await transpileTypeScript(payload.sourceCode);
+  if (output.ok) return buildSandboxedPreviewDocument(payload.language, output.code, runId);
+  const place =
+    output.line === undefined
+      ? ""
+      : ` (linha ${output.line}${output.column === undefined ? "" : `, coluna ${output.column}`})`;
+  return buildSandboxErrorDocument("Erro ao transpilar TypeScript", `${output.error}${place}`, runId);
+}
+
 export function SandboxPreview({
   language,
   sourceCode,
@@ -125,19 +158,17 @@ export function SandboxPreview({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const ownSessionId = useId();
   const sessionId = sharedSessionId ?? ownSessionId;
-  const lastExecutedRef = useRef<{ language: SandboxLanguage; sourceCode: string }>({
-    language,
-    sourceCode,
-  });
+  // Em React, qualquer arquivo do projeto muda a prévia, não só o principal.
+  const previewFiles = language === "react" ? projectFiles : null;
+  const previewEntry = language === "react" ? entryFile : null;
+  const preview = useMemo<PreviewPayload>(
+    () => ({ language, sourceCode, files: previewFiles, entryFile: previewEntry }),
+    [language, previewEntry, previewFiles, sourceCode],
+  );
+  const lastExecutedRef = useRef(preview);
   const lastRunTriggerRef = useRef(runTrigger);
 
-  const [executedPayload, setExecutedPayload] = useState<{
-    language: SandboxLanguage;
-    sourceCode: string;
-  }>({
-    language,
-    sourceCode,
-  });
+  const [executedPayload, setExecutedPayload] = useState(preview);
   const [runCounter, setRunCounter] = useState(1);
   const [transpiledDoc, setTranspiledDoc] = useState<{
     runId: string;
@@ -148,7 +179,9 @@ export function SandboxPreview({
     runId: string;
     reason: "execution" | "handshake";
   } | null>(null);
-  const iframeLoadedRunIdRef = useRef<string | null>(null);
+  const deliveredRunIdRef = useRef<string | null>(null);
+  /** Cresce só quando a pessoa manda executar; a prévia automática não conta. */
+  const [requestedRuns, setRequestedRuns] = useState(0);
   const [copied, setCopied] = useState(false);
 
   const isPythonPyodide = meta.defaultRuntimeTarget === "client_pyodide";
@@ -316,6 +349,20 @@ export function SandboxPreview({
     }
   }, [language, remoteRunning, remoteStdin, scopeKey, sessionId, sourceCode]);
 
+  const startPreview = useCallback(
+    (requested: boolean) => {
+      lastExecutedRef.current = preview;
+      deliveredRunIdRef.current = null;
+      clearRunLogs(sessionId);
+      setReadyRunId(null);
+      setTimedOutRun(null);
+      setExecutedPayload(preview);
+      setRunCounter((current) => current + 1);
+      if (requested) setRequestedRuns((current) => current + 1);
+    },
+    [preview, sessionId, setReadyRunId, setTimedOutRun, setExecutedPayload, setRunCounter, setRequestedRuns],
+  );
+
   // Execução imediata quando acionada por atalho (Ctrl+Enter) ou botão externo
   useEffect(() => {
     if (runTrigger === lastRunTriggerRef.current) {
@@ -325,13 +372,7 @@ export function SandboxPreview({
 
     const timer = window.setTimeout(() => {
       if (meta.supportsLivePreview) {
-        lastExecutedRef.current = { language, sourceCode };
-        clearRunLogs(sessionId);
-        setReadyRunId(null);
-        setTimedOutRun(null);
-        iframeLoadedRunIdRef.current = null;
-        setExecutedPayload({ language, sourceCode });
-        setRunCounter((current) => current + 1);
+        startPreview(true);
         return;
       }
 
@@ -363,8 +404,7 @@ export function SandboxPreview({
     language,
     meta.supportsLivePreview,
     runTrigger,
-    sessionId,
-    sourceCode,
+    startPreview,
   ]);
 
   // Debounce automático quando usuário edita código ou troca linguagem no estúdio (apenas live preview)
@@ -373,28 +413,20 @@ export function SandboxPreview({
       return;
     }
 
-    if (
-      lastExecutedRef.current.language === language &&
-      lastExecutedRef.current.sourceCode === sourceCode
-    ) {
+    if (isSamePreview(lastExecutedRef.current, preview)) {
       return;
     }
 
     const delayMs = lastExecutedRef.current.language !== language ? 0 : 450;
     const timer = window.setTimeout(() => {
-      lastExecutedRef.current = { language, sourceCode };
-      clearRunLogs(sessionId);
-      setReadyRunId(null);
-      setTimedOutRun(null);
-      iframeLoadedRunIdRef.current = null;
-      setExecutedPayload({ language, sourceCode });
-      setRunCounter((current) => current + 1);
+      // Quem clicou em "Executar" antes do prazo já está vendo esta versão.
+      if (!isSamePreview(lastExecutedRef.current, preview)) startPreview(false);
     }, delayMs);
 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [language, meta.supportsLivePreview, sessionId, sourceCode]);
+  }, [language, meta.supportsLivePreview, preview, startPreview]);
 
   const activeRunId = `codit-run-${runCounter}`;
   const isTimedOut = timedOutRun?.runId === activeRunId;
@@ -422,59 +454,29 @@ export function SandboxPreview({
     needsAsyncTranspile,
   ]);
 
-  // Compila srcDoc sob demanda apenas para TS e React JSX
+  // Monta o documento sob demanda apenas para TS e React
   useEffect(() => {
     if (!needsAsyncTranspile) {
       return;
     }
 
     let cancelled = false;
-    const targetLang = executedPayload.language;
-    const targetSource = executedPayload.sourceCode;
-
-    const transpilePromise =
-      targetLang === "typescript"
-        ? transpileTypeScript(targetSource)
-        : transpileReactJsx(targetSource);
-
-    void transpilePromise.then((res) => {
-      if (cancelled) return;
-      if (!res.ok) {
-        const loc =
-          res.line !== undefined
-            ? ` (linha ${res.line}${res.column !== undefined ? `, coluna ${res.column}` : ""})`
-            : "";
-        setTranspiledDoc({
-          runId: activeRunId,
-          html: buildSandboxTranspileErrorDocument(
-            targetLang === "typescript" ? "TypeScript" : "React JSX",
-            `${res.error}${loc}`,
-            activeRunId,
-          ),
-        });
-        return;
-      }
-      setTranspiledDoc({
-        runId: activeRunId,
-        html: buildSandboxedPreviewDocument(targetLang, res.code, activeRunId),
-      });
+    void buildAsyncPreview(executedPayload, activeRunId).then((html) => {
+      if (!cancelled) setTranspiledDoc({ runId: activeRunId, html });
     });
 
     return () => {
       cancelled = true;
     };
-  }, [
-    activeRunId,
-    executedPayload.language,
-    executedPayload.sourceCode,
-    needsAsyncTranspile,
-  ]);
+  }, [activeRunId, executedPayload, needsAsyncTranspile]);
 
   const srcDoc = needsAsyncTranspile
     ? transpiledDoc?.runId === activeRunId
       ? transpiledDoc.html
       : ""
     : syncSrcDoc;
+  // Enquanto o React ainda está sendo baixado, a demora não é do código do aluno.
+  const hasDocument = srcDoc !== "";
 
   useEffect(() => {
     if (!meta.supportsLivePreview) {
@@ -482,13 +484,13 @@ export function SandboxPreview({
     }
 
     let gotReady = false;
-    const timeoutId = isVisible
+    const timeoutId = isVisible && hasDocument
       ? window.setTimeout(() => {
           if (!gotReady) {
             const reason =
-              iframeLoadedRunIdRef.current === activeRunId
-                ? "handshake"
-                : "execution";
+              deliveredRunIdRef.current === activeRunId
+                ? "execution"
+                : "handshake";
             setTimedOutRun({ runId: activeRunId, reason });
           }
         }, SANDBOX_EXECUTION_TIMEOUT_MS)
@@ -505,12 +507,11 @@ export function SandboxPreview({
             source?: string;
             runId?: string;
             type?: string;
-            level?: "log" | "info" | "warn" | "error";
-            text?: string;
+            entries?: unknown;
           }
         | undefined;
 
-      if (!data || data.source !== "codit-sandbox" || data.runId !== activeRunId) {
+      if (!data || data.source !== SANDBOX_MESSAGE_SOURCE || data.runId !== activeRunId) {
         return;
       }
 
@@ -523,14 +524,13 @@ export function SandboxPreview({
         return;
       }
 
-      if (data.type === "log" && typeof data.text === "string") {
-        const level =
-          data.level === "warn" ||
-          data.level === "error" ||
-          data.level === "info"
-            ? data.level
-            : "log";
-        appendRunLog(sessionId, level, data.text);
+      if (data.type === "clear") {
+        clearRunLogs(sessionId);
+        return;
+      }
+
+      if (data.type === "logs") {
+        appendRunLogs(sessionId, parseSandboxLogs(data.entries));
       }
     }
 
@@ -541,32 +541,10 @@ export function SandboxPreview({
       }
       window.removeEventListener("message", handleMessage);
     };
-  }, [activeRunId, isVisible, meta.supportsLivePreview, sessionId]);
-
-  function handleIframeLoad() {
-    iframeLoadedRunIdRef.current = activeRunId;
-    try {
-      iframeRef.current?.contentWindow?.postMessage(
-        {
-          source: "codit-sandbox-host",
-          type: "ping",
-          runId: activeRunId,
-        },
-        "*",
-      );
-    } catch {
-      // Ignora em ambientes sem contentWindow acessível
-    }
-  }
+  }, [activeRunId, hasDocument, isVisible, meta.supportsLivePreview, sessionId]);
 
   function handleRerun() {
-    lastExecutedRef.current = { language, sourceCode };
-    clearRunLogs(sessionId);
-    setReadyRunId(null);
-    setTimedOutRun(null);
-    iframeLoadedRunIdRef.current = null;
-    setExecutedPayload({ language, sourceCode });
-    setRunCounter((current) => current + 1);
+    startPreview(true);
   }
 
   async function handleCopyCode() {
@@ -1315,11 +1293,14 @@ export function SandboxPreview({
           </div>
         ) : (
           <SandboxFrame
-            key={activeRunId}
             ref={iframeRef}
             title={`Pré-visualização isolada: ${projectTitle || meta.label}`}
             html={srcDoc}
-            onLoad={handleIframeLoad}
+            dialogSession={requestedRuns}
+            onRestart={() => clearRunLogs(sessionId)}
+            onDelivered={() => {
+              deliveredRunIdRef.current = activeRunId;
+            }}
             className={`h-full w-full border-0 ${embedded ? "min-h-0" : "min-h-[220px]"}`}
           />
         )}

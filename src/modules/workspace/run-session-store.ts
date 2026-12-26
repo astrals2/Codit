@@ -8,7 +8,8 @@ export interface RunLogEntry {
   text: string;
 }
 
-export const MAX_RUN_LOG_ENTRIES = 60;
+/** Acima do limite por execução da prévia (500), para o aviso de corte caber. */
+export const MAX_RUN_LOG_ENTRIES = 600;
 
 // Logs vivem fora dos componentes para que console e preview sejam independentes.
 const EMPTY_LOGS: readonly RunLogEntry[] = [];
@@ -24,18 +25,29 @@ export function getRunLogs(sessionId: string): readonly RunLogEntry[] {
   return sessions.get(sessionId) ?? EMPTY_LOGS;
 }
 
+/** Acrescenta várias linhas com um único aviso à tela. */
+export function appendRunLogs(
+  sessionId: string,
+  entries: readonly Pick<RunLogEntry, "level" | "text">[],
+): void {
+  const added = entries.map(({ level, text }) => ({
+    id: nextEntryId++,
+    level,
+    text,
+  }));
+  sessions.set(
+    sessionId,
+    [...getRunLogs(sessionId), ...added].slice(-MAX_RUN_LOG_ENTRIES),
+  );
+  notify(sessionId);
+}
+
 export function appendRunLog(
   sessionId: string,
   level: RunLogLevel,
   text: string,
 ): void {
-  const entry = { id: nextEntryId, level, text };
-  nextEntryId += 1;
-  sessions.set(sessionId, [
-    ...getRunLogs(sessionId).slice(1 - MAX_RUN_LOG_ENTRIES),
-    entry,
-  ]);
-  notify(sessionId);
+  appendRunLogs(sessionId, [{ level, text }]);
 }
 
 export interface RunOutput {

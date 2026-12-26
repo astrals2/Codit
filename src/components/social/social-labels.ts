@@ -68,12 +68,13 @@ export function isSafeHttpUrl(rawUrl: string | null | undefined): rawUrl is stri
 const PREVIEW_CSP_META =
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data: blob:;">';
 
-export function buildSafeHtmlPreviewDoc(sourceCode: string): string {
+/** `headScript` roda antes do código do autor (veja `buildSandboxGuestScript`). */
+export function buildSafeHtmlPreviewDoc(sourceCode: string, headScript = ""): string {
   const trimmed = sourceCode.trim();
   const withoutDoctype = trimmed.replace(/^<!doctype[^>]*>\s*/i, "");
 
   if (/<(?:html|head|body)\b/i.test(withoutDoctype)) {
-    return `<!DOCTYPE html>\n${PREVIEW_CSP_META}\n${withoutDoctype}`;
+    return `<!DOCTYPE html>\n${PREVIEW_CSP_META}\n${headScript}\n${withoutDoctype}`;
   }
 
   return [
@@ -83,6 +84,7 @@ export function buildSafeHtmlPreviewDoc(sourceCode: string): string {
     '<meta charset="utf-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1.0" />',
     PREVIEW_CSP_META,
+    headScript,
     "<style>",
     "body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 16px; color: #141224; background: #ffffff; line-height: 1.5; }",
     "</style>",

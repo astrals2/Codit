@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { LANGUAGE_CATALOG } from "@/modules/sandbox/language-catalog";
 import {
   buildSandboxedPreviewDocument,
-  buildSandboxTranspileErrorDocument,
+  buildSandboxErrorDocument,
 } from "@/modules/sandbox/sandbox-runner";
 import {
-  transpileReactJsx,
+  transpileReactModule,
   transpileTypeScript,
   TS_TRANSPILE_MAX_SOURCE_BYTES,
 } from "@/modules/sandbox/typescript-runner";
@@ -31,7 +31,7 @@ describe("typescript-runner (Sucrase on-demand)", () => {
     if (result.ok) return;
 
     expect(result.error.length).toBeGreaterThan(0);
-    const errDoc = buildSandboxTranspileErrorDocument("TypeScript", result.error, "run-err");
+    const errDoc = buildSandboxErrorDocument("Erro ao transpilar TypeScript", result.error, "run-err");
     expect(errDoc).toContain("Erro ao transpilar TypeScript");
   });
 
@@ -43,16 +43,23 @@ describe("typescript-runner (Sucrase on-demand)", () => {
     expect(result.error).toContain("excede o limite");
   });
 
-  it("transpila o starterCode de React JSX com pragma __CoditReact e mount automático", async () => {
-    const result = await transpileReactJsx(LANGUAGE_CATALOG.react.starterCode);
+  it("transpila um arquivo React para módulo, sem mudar a quantidade de linhas", async () => {
+    const source = [
+      'import React, { useState } from "react";',
+      'import Botao from "./Botao";',
+      "",
+      "export default function App() {",
+      "  const [n] = useState<number>(0);",
+      "  return <Botao>{n}</Botao>;",
+      "}",
+    ].join("\n");
+    const result = await transpileReactModule(source);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.code).toContain("__CoditReact.createElement");
-    expect(result.code).toContain("__CoditReact.mount(App)");
-
-    const html = buildSandboxedPreviewDocument("react", result.code, "run-jsx-1");
-    expect(html).toContain("window.__CoditReact");
-    expect(html).toContain("codit-react-root");
+    expect(result.code).toContain("require('./Botao')");
+    expect(result.code).toMatch(/exports\.default = App/);
+    expect(result.code).toContain(".createElement");
+    expect(result.code.split("\n")).toHaveLength(source.split("\n").length);
   });
 });

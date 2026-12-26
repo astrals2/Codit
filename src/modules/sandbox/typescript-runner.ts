@@ -39,7 +39,7 @@ function formatTranspileError(err: unknown, languageLabel: string): TranspileFai
 
   return {
     ok: false,
-    error: rawMessage,
+    error: line === undefined ? rawMessage : rawMessage.replace(/\s*\(\d+:\d+\)$/, ""),
     ...(line !== undefined ? { line } : {}),
     ...(column !== undefined ? { column } : {}),
   };
@@ -81,128 +81,26 @@ export async function transpileTypeScript(
 }
 
 /**
- * Remove imports de React e captura o componente exportado para execução no mini-runtime JSX isolado.
+ * Transpila um arquivo de projeto React (JSX/TSX) para um módulo CommonJS: a
+ * prévia resolve cada `require` (React de verdade ou outro arquivo do projeto).
  */
-function prepareReactSourceForSandbox(sourceCode: string): {
-  rewrittenSource: string;
-  exportedComponentName: string | null;
-} {
-  let exportedComponentName: string | null = null;
-
-  const lines = sourceCode.split(/\r?\n/);
-  const outputLines: string[] = [];
-
-  for (const line of lines) {
-    // Substitui `import ... from "react"` por bindings do runtime global __CoditReact
-    const reactImportMatch = line.match(
-      /^\s*import\s+(.+?)\s+from\s+["']react["']\s*;?\s*$/,
-    );
-    if (reactImportMatch && reactImportMatch[1]) {
-      const specifiers = reactImportMatch[1].trim();
-      const namedMatch = specifiers.match(/\{([^}]+)\}/);
-      if (namedMatch && namedMatch[1]) {
-        const cleaned = namedMatch[1]
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean)
-          .map((item) => item.replace(/\s+as\s+/, ": "))
-          .join(", ");
-        if (cleaned) {
-          outputLines.push(`const { ${cleaned} } = __CoditReact;`);
-        }
-      }
-      continue;
-    }
-
-    // Remove outros imports externos não suportados no iframe isolado com erro claro
-    if (/^\s*import\s+.+\s+from\s+["'][^"']+["']\s*;?\s*$/.test(line)) {
-      outputLines.push(
-        `throw new Error("Imports externos não são suportados no preview React isolado (use apenas 'react').");`,
-      );
-      continue;
-    }
-
-    // `export default function Nome(...)`
-    const defaultFnMatch = line.match(
-      /^\s*export\s+default\s+function\s+([A-Za-z_$][\w$]*)/,
-    );
-    if (defaultFnMatch && defaultFnMatch[1]) {
-      exportedComponentName = defaultFnMatch[1];
-      outputLines.push(line.replace(/^\s*export\s+default\s+/, ""));
-      continue;
-    }
-
-    // `export function Nome(...)`
-    const namedFnMatch = line.match(
-      /^\s*export\s+function\s+([A-Za-z_$][\w$]*)/,
-    );
-    if (namedFnMatch && namedFnMatch[1]) {
-      if (!exportedComponentName) {
-        exportedComponentName = namedFnMatch[1];
-      }
-      outputLines.push(line.replace(/^\s*export\s+/, ""));
-      continue;
-    }
-
-    // `export const Nome = ...`
-    const namedConstMatch = line.match(
-      /^\s*export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)/,
-    );
-    if (namedConstMatch && namedConstMatch[1]) {
-      if (!exportedComponentName) {
-        exportedComponentName = namedConstMatch[1];
-      }
-      outputLines.push(line.replace(/^\s*export\s+/, ""));
-      continue;
-    }
-
-    // `export default Nome;`
-    const defaultIdentMatch = line.match(
-      /^\s*export\s+default\s+([A-Za-z_$][\w$]*)\s*;?\s*$/,
-    );
-    if (defaultIdentMatch && defaultIdentMatch[1]) {
-      exportedComponentName = defaultIdentMatch[1];
-      continue;
-    }
-
-    outputLines.push(line);
-  }
-
-  return {
-    rewrittenSource: outputLines.join("\n"),
-    exportedComponentName,
-  };
-}
-
-/**
- * Transpila React JSX/TSX para JavaScript sob demanda usando Sucrase (classic pragma `__CoditReact.createElement`).
- */
-export async function transpileReactJsx(
+export async function transpileReactModule(
   sourceCode: string,
 ): Promise<TypeScriptTranspileOutput> {
   const sizeErr = checkSourceSize(sourceCode);
   if (sizeErr) return sizeErr;
 
   try {
-    const { rewrittenSource, exportedComponentName } =
-      prepareReactSourceForSandbox(sourceCode);
     const { transform } = await import("sucrase");
-    const result = transform(rewrittenSource, {
-      transforms: ["typescript", "jsx"],
+    const result = transform(sourceCode, {
+      transforms: ["typescript", "jsx", "imports"],
       jsxRuntime: "classic",
-      jsxPragma: "__CoditReact.createElement",
-      jsxFragmentPragma: "__CoditReact.Fragment",
+      production: true,
+      // Sem isto, um import não usado some em silêncio, mesmo de arquivo que não existe.
+      keepUnusedImports: true,
       disableESTransforms: true,
     });
-
-    const mountCode = exportedComponentName
-      ? `\nif (typeof ${exportedComponentName} === "function") { __CoditReact.mount(${exportedComponentName}); }`
-      : `\nif (typeof App === "function") { __CoditReact.mount(App); }`;
-
-    return {
-      ok: true,
-      code: `${result.code}${mountCode}`,
-    };
+    return { ok: true, code: result.code };
   } catch (err) {
     return formatTranspileError(err, "React JSX");
   }

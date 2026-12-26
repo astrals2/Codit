@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import {
   clearRunLogs,
   useRunLogs,
@@ -44,6 +45,14 @@ export function ConsoleList({
   className = "",
   bodyClassName = "",
 }: ConsoleListProps) {
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const followsEndRef = useRef(true);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (list && followsEndRef.current) list.scrollTop = list.scrollHeight;
+  }, [logs]);
+
   return (
     <div className={`flex min-h-0 flex-col codit-code-surface ${className}`}>
       <div className="flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3 font-mono text-[11px]">
@@ -61,7 +70,12 @@ export function ConsoleList({
         ) : null}
       </div>
       <div
+        ref={listRef}
         role="log"
+        onScroll={(event) => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          followsEndRef.current = scrollHeight - scrollTop - clientHeight < 24;
+        }}
         className={`min-h-0 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed ${bodyClassName}`}
       >
         {logs.length === 0 ? (
@@ -72,7 +86,9 @@ export function ConsoleList({
           <ul className="space-y-1">
             {logs.map((entry) => (
               <li key={entry.id} className={LEVEL_CLASS[entry.level]}>
-                <span className="mr-1.5 opacity-65">[{entry.level}]</span>
+                <span className="mr-1.5 text-[var(--text-secondary)]">
+                  [{entry.level}]
+                </span>
                 <span className="whitespace-pre-wrap break-all">
                   {entry.text}
                 </span>

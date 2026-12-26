@@ -70,13 +70,15 @@ export function resolveSandboxHosts(
 const unavailableUntil = new Map<string, number>();
 
 /**
- * Coloca `html` dentro do iframe isolado. Devolve uma função que cancela a
- * entrega pendente (por exemplo, quando o componente desmonta).
+ * Coloca `html` dentro do iframe isolado e chama `onDelivered` quando ele chega
+ * lá. Devolve uma função que cancela a entrega pendente (por exemplo, quando o
+ * componente desmonta).
  */
 export function loadSandboxDocument(
   iframe: HTMLIFrameElement,
   html: string,
   { urls, inlineFallback }: SandboxHosts = resolveSandboxHosts(),
+  onDelivered?: () => void,
 ): () => void {
   const queue = urls.filter(
     (url, index) =>
@@ -102,6 +104,7 @@ export function loadSandboxDocument(
       stop();
       iframe.removeAttribute("src");
       iframe.srcdoc = html;
+      onDelivered?.();
       return;
     }
     iframe.removeAttribute("srcdoc");
@@ -116,6 +119,7 @@ export function loadSandboxDocument(
     stop();
     // O iframe tem origem opaca: `targetOrigin` precisa ser "*".
     target.postMessage({ [SANDBOX_DOCUMENT_MESSAGE]: html }, "*");
+    onDelivered?.();
   }
 
   function onLoad() {

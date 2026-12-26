@@ -3,9 +3,10 @@
   "version": "0.1.60",
   "private": true,
   "scripts": {
+    "predev": "node scripts/build-react-sandbox.mjs",
     "dev": "next dev",
     "build": "next build",
-    "prebuild": "node scripts/sync-csp.mjs --check && node scripts/copy-pyodide.mjs",
+    "prebuild": "node scripts/sync-csp.mjs --check && node scripts/copy-pyodide.mjs && node scripts/build-react-sandbox.mjs",
     "postbuild": "node scripts/csp-hash-inline.mjs",
     "csp:sync": "node scripts/sync-csp.mjs",
     "analyze": "next analyze",

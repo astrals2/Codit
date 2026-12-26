@@ -222,7 +222,7 @@ function escapeScriptClose(js: string): string {
   return js.replace(/<\/(script)/gi, "<\\/$1");
 }
 
-function resolveRelativePath(baseFile: string, relativeRef: string): string | null {
+export function resolveRelativePath(baseFile: string, relativeRef: string): string | null {
   const cleanRef = relativeRef.split("?")[0]?.split("#")[0]?.trim() ?? "";
   if (!cleanRef || /^(?:https?:|data:|blob:|\/\/)/i.test(cleanRef)) {
     return null;
@@ -319,7 +319,7 @@ export function compileProjectFilesToSource(
     ? `    <style>\n${escapeStyleClose(defaultCss)}\n    </style>`
     : "";
   const scriptBlock = shouldInjectDefaultJs
-    ? `    <script>\n${escapeScriptClose(defaultJs)}\n    </script>`
+    ? `    <script data-codit-file="script.js">\n${escapeScriptClose(defaultJs)}\n    </script>`
     : "";
 
   if (/<html[\s>]/i.test(html) || /<!doctype\s+html/i.test(html)) {

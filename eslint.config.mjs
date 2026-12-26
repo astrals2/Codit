@@ -64,6 +64,8 @@ const eslintConfig = defineConfig([
     "public/wasm/**",
     // Runtime do Pyodide copiado no prebuild (scripts/copy-pyodide.mjs).
     "public/pyodide/**",
+    // React da prévia, montado no prebuild (scripts/build-react-sandbox.mjs).
+    "public/sandbox/**",
     "next-env.d.ts",
   ]),
 ]);

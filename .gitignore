@@ -94,3 +94,4 @@ release-out/
 .codex/
 scripts/db-types/database.generated.ts
 public/pyodide/
+public/sandbox/

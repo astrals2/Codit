@@ -1,9 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  buildSafeHtmlPreviewDoc,
   formatDatePtBr,
   SANDBOX_LANGUAGE_LABELS,
   SANDBOX_VISIBILITY_LABELS,
@@ -11,7 +11,6 @@ import {
 import { UserAvatar } from "@/components/social/user-avatar";
 import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
 import { isPubliclyLinkableVisibility } from "@/modules/social/public-project-link";
-import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -26,6 +25,11 @@ import {
   type CommunityProjectCard,
   type ProjectCommentWithAuthor,
 } from "@/modules/social/social-service";
+
+const ProjectHtmlPreview = dynamic(
+  () => import("@/components/social/project-html-preview").then((m) => m.ProjectHtmlPreview),
+  { ssr: false },
+);
 
 export interface ProjectViewerModalProps {
   item: CommunityProjectCard;
@@ -531,12 +535,7 @@ export function ProjectViewerModal({
 
             {canPreviewHtml && viewMode === "preview" ? (
               <div className="space-y-2">
-                <SandboxFrame
-                  title={`Prévia isolada de ${project.title}`}
-                  referrerPolicy="no-referrer"
-                  html={buildSafeHtmlPreviewDoc(project.source_code)}
-                  className="h-80 w-full rounded-lg border border-[var(--border-subtle)] bg-white"
-                />
+                <ProjectHtmlPreview title={project.title} sourceCode={project.source_code} />
                 <p className="text-xs text-[var(--text-secondary)]">
                   A prévia roda isolada no seu navegador, sem acesso à sua conta.
                 </p>

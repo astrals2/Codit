@@ -148,7 +148,7 @@ describe("js snippet runner", () => {
     expect(result).toMatchObject({
       source: SNIPPET_SOURCE,
       runId: "r1",
-      lines: ["a 1 {\"b\":2}", "[aviso] depois"],
+      lines: ["a 1 { b: 2 }", "[aviso] depois"],
       error: null,
       truncated: false,
     });
@@ -160,6 +160,17 @@ describe("js snippet runner", () => {
     const runtime = await runWorker('console.log("antes"); naoExiste();');
     expect(runtime.lines).toEqual(["antes"]);
     expect(String(runtime.error)).toMatch(/ReferenceError: naoExiste is not defined/);
+  });
+
+  it("prints alert and explains that questions cannot wait for an answer here", async () => {
+    const result = await runWorker('alert("oi"); console.log(prompt("Nome?")); console.table([1]);');
+    expect(result.error).toBeNull();
+    expect(result.lines).toEqual([
+      "oi",
+      expect.stringMatching(/^\[aviso\] prompt\(\)/),
+      "null",
+      "(índice) | Valor\n0        | 1",
+    ]);
   });
 
   it("never embeds user code in the worker source", () => {
