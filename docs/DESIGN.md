@@ -52,7 +52,7 @@ O visual transmite uma **ferramenta de engenharia autoral** (referências: Linea
   --border-strong: #C9C9C1;
   --text-primary: #141518;
   --text-secondary: #525660;
-  --text-muted: #828794;
+  --text-muted: #5B606C;
   --accent-primary: #D97706;
   --accent-primary-hover: #B45309;
   --accent-primary-fg: #FFFFFF;

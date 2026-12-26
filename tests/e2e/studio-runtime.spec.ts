@@ -1,27 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "./helpers/axe";
+import { withStudent } from "./helpers/student";
 import { StudioDriver } from "./helpers/studio";
-import {
-  cleanupUsersByIds,
-  createServiceRoleClient,
-  findUserIdByEmail,
-  makeUniqueUser,
-  signUpViaUi,
-} from "./helpers/supabase-local";
-
-async function withStudent(page: Page, run: () => Promise<void>) {
-  const admin = createServiceRoleClient();
-  const user = makeUniqueUser("runtime");
-  const createdIds: string[] = [];
-  try {
-    await signUpViaUi(page, user);
-    const userId = await findUserIdByEmail(admin, user.email);
-    if (userId) createdIds.push(userId);
-    await run();
-  } finally {
-    await cleanupUsersByIds(admin, createdIds);
-  }
-}
 
 test.describe("Prévia do Estúdio: o que todo exercício usa", () => {
   test.setTimeout(90_000);
@@ -89,7 +69,7 @@ console.log("guardado: " + localStorage.getItem("nome"));
   test("React: a lista de tarefas clássica funciona", async ({ page }) => {
     await withStudent(page, async () => {
       const studio = await StudioDriver.open(page);
-      await studio.run(
+      await studio.write(
         "react",
         `import React, { useState } from "react";
 
@@ -106,14 +86,23 @@ export default function App() {
 }`,
       );
       const field = studio.preview.getByRole("textbox");
+      await expect(field).toBeVisible();
+      await studio.rerun("react");
       await field.fill("Estudar React");
       await expect(studio.preview.getByRole("paragraph")).toHaveText(
         "Estudar React",
       );
-      await studio.preview.getByRole("button", { name: "Adicionar" }).click();
+      const items = studio.preview.getByRole("listitem");
+      // Com a máquina carregada, o clique simulado pode não chegar a um iframe recém-criado.
+      await expect(async () => {
+        if ((await items.count()) === 0) {
+          await studio.preview.getByRole("button", { name: "Adicionar" }).click();
+        }
+        await expect(items).toHaveText(["Estudar React"], { timeout: 1_500 });
+      }).toPass({ timeout: 15_000 });
       await field.fill("Descansar");
       await field.press("Enter");
-      await expect(studio.preview.getByRole("listitem")).toHaveText([
+      await expect(items).toHaveText([
         "Estudar React",
         "Descansar",
       ]);

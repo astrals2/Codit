@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* `dark:` segue o tema escolhido no app, não só o do sistema. O código é sempre escuro. */
+@custom-variant dark {
+  &:where([data-color-mode="dark"], [data-color-mode="dark"] *, .codit-code-surface, .codit-code-surface *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-color-mode="system"], [data-color-mode="system"] *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   color-scheme: dark;
   /* Modo Escuro (Padrão do Estúdio — DESIGN.md Seção 2) */
@@ -32,6 +44,7 @@
   --status-voice: #38BDF8;
   --status-voice-fg: #06131F;
   --octopy-accent: #10B981;
+  --octopy-accent-text: #10B981;
 
   /* Ilustrações das lições interativas. O palco da cena é sempre escuro
      (--bg-code também é escuro no modo claro), então a paleta é uma só. */
@@ -120,16 +133,17 @@
 
   --text-primary: #141518;
   --text-secondary: #525660;
-  --text-muted: #646976;
+  --text-muted: #5B606C;
 
   --accent-primary: #A84A06;
   --accent-primary-hover: #8A3C05;
   --accent-primary-fg: #FFFFFF;
   --accent-soft: rgba(217, 119, 6, 0.10);
 
-  --status-success: #15803D;
-  --status-error: #DC2626;
-  --status-warning: #B45309;
+  --status-success: #166534;
+  --status-error: #B91C1C;
+  --status-warning: #92400E;
+  --octopy-accent-text: #065F46;
 
   --wp-canvas-overlay: rgba(248, 248, 246, 0.35);
   --wp-stroke: rgba(20, 21, 24, 0.08);
@@ -150,16 +164,17 @@
 
     --text-primary: #141518;
     --text-secondary: #525660;
-    --text-muted: #646976;
+    --text-muted: #5B606C;
 
     --accent-primary: #A84A06;
     --accent-primary-hover: #8A3C05;
     --accent-primary-fg: #FFFFFF;
     --accent-soft: rgba(217, 119, 6, 0.10);
 
-    --status-success: #15803D;
-    --status-error: #DC2626;
-    --status-warning: #B45309;
+    --status-success: #166534;
+    --status-error: #B91C1C;
+    --status-warning: #92400E;
+    --octopy-accent-text: #065F46;
 
     --wp-canvas-overlay: rgba(248, 248, 246, 0.35);
     --wp-stroke: rgba(20, 21, 24, 0.08);
@@ -789,6 +804,7 @@ textarea {
   --status-success: #22c55e;
   --status-error: #ef4444;
   --status-warning: #fbbf24;
+  --octopy-accent-text: var(--octopy-accent);
   background-color: var(--bg-code);
   color: var(--text-primary);
 }
@@ -2271,13 +2287,19 @@ html[data-reduce-motion="true"] .codit-garland::after {
    dentro de outro vidro vira película leve. Alto contraste, transparência
    reduzida e navegador sem backdrop-filter voltam ao sólido.
    ========================================================================== */
-html[data-glass="on"] {
+/* As misturas são refeitas dentro do código, que tem as próprias cores. */
+html[data-glass="on"],
+html[data-glass="on"] .codit-code-surface {
   --glass-fill: color-mix(in srgb, var(--bg-surface) 40%, transparent);
   --glass-fill-elevated: color-mix(in srgb, var(--bg-elevated) 46%, transparent);
   --glass-fill-film: color-mix(in srgb, var(--text-primary) 5%, transparent);
   --glass-fill-hover: color-mix(in srgb, var(--text-primary) 10%, transparent);
   --glass-fill-accent: color-mix(in srgb, var(--accent-primary) 86%, transparent);
+  --glass-accent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%);
   --glass-border: color-mix(in srgb, white 20%, var(--border-subtle));
+}
+
+html[data-glass="on"] {
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 100%);
   --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
   --glass-drop: 0 14px 34px -16px rgba(0, 0, 0, 0.5);
@@ -2289,6 +2311,32 @@ html[data-glass="on"] {
 @media (pointer: coarse) {
   html[data-glass="on"] {
     --glass-filter: blur(16px) saturate(1.5);
+  }
+}
+
+/* Tema claro: o brilho branco para antes do rótulo, que também é branco, e a
+   janela sobre fundo escurecido tem cor própria, senão o texto escuro some. */
+html[data-glass="on"]:where([data-color-mode="light"]) {
+  --glass-fill-film: color-mix(in srgb, var(--text-primary) 3%, transparent);
+  --glass-fill-accent: color-mix(in srgb, var(--accent-primary) 96%, transparent);
+  --glass-accent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 32%);
+}
+
+html[data-glass="on"]:where([data-color-mode="light"]) [aria-modal="true"] {
+  --glass-fill: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  --glass-fill-elevated: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-glass="on"]:where([data-color-mode="system"]) {
+    --glass-fill-film: color-mix(in srgb, var(--text-primary) 3%, transparent);
+    --glass-fill-accent: color-mix(in srgb, var(--accent-primary) 96%, transparent);
+    --glass-accent-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 32%);
+  }
+
+  html[data-glass="on"]:where([data-color-mode="system"]) [aria-modal="true"] {
+    --glass-fill: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+    --glass-fill-elevated: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
   }
 }
 
@@ -2612,7 +2660,7 @@ html[data-glass="on"] :is(button, a, summary, [role="button"], [role="menuitem"]
 /* Botões primários: gota de vidro colorido. */
 html[data-glass="on"] :is(button, a, [role="button"])[class~="bg-[var(--accent-primary)]"] {
   background-color: var(--glass-fill-accent);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 60%);
+  background-image: var(--glass-accent-sheen);
   -webkit-backdrop-filter: var(--glass-filter-soft);
   backdrop-filter: var(--glass-filter-soft);
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000), inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 8px 18px -8px color-mix(in srgb, var(--accent-primary) 70%, transparent);
@@ -2673,7 +2721,8 @@ html[data-glass="on"][data-seasonal="christmas"] .codit-app-content :where(h1, h
 }
 
 /* Sem vidro: alto contraste, transparência reduzida ou navegador sem suporte. */
-html[data-glass="on"][data-high-contrast="true"] {
+html[data-glass="on"][data-high-contrast="true"],
+html[data-glass="on"][data-high-contrast="true"] :is(.codit-code-surface, [aria-modal="true"]) {
   --glass-fill: var(--bg-surface);
   --glass-fill-elevated: var(--bg-elevated);
   --glass-fill-film: var(--bg-elevated);
@@ -2686,7 +2735,8 @@ html[data-glass="on"][data-high-contrast="true"] {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  html[data-glass="on"] {
+  html[data-glass="on"],
+  html[data-glass="on"] :is(.codit-code-surface, [aria-modal="true"]) {
     --glass-fill: var(--bg-surface);
     --glass-fill-elevated: var(--bg-elevated);
     --glass-fill-film: var(--bg-elevated);
@@ -2700,7 +2750,8 @@ html[data-glass="on"][data-high-contrast="true"] {
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-glass="on"] {
+  html[data-glass="on"],
+  html[data-glass="on"] :is(.codit-code-surface, [aria-modal="true"]) {
     --glass-fill: color-mix(in srgb, var(--bg-surface) 94%, transparent);
     --glass-fill-elevated: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
     --glass-fill-accent: var(--accent-primary);

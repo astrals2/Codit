@@ -122,7 +122,7 @@ export function LessonAiAssistant({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <h2
                 id="lesson-ai-assistant-title"
-                className="font-mono text-xs font-medium tracking-tight text-[var(--octopy-accent)]"
+                className="font-mono text-xs font-medium tracking-tight text-[var(--octopy-accent-text)]"
               >
                 {t("tutor.title")}
               </h2>

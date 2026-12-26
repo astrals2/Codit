@@ -402,7 +402,7 @@ export function ProfileHeroCard({
             <button
               type="button"
               onClick={onOpenTitles}
-              className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-[var(--profile-accent-text)] underline-offset-4 hover:underline"
+              className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-[color-mix(in_srgb,var(--profile-accent-text)_60%,var(--text-primary))] underline-offset-4 hover:underline"
             >
               Meus títulos
             </button>

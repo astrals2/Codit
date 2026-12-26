@@ -421,7 +421,7 @@ export function ProjectFileExplorer({
                   : ""
               } ${
                 isActive
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                  ? "bg-[var(--accent-soft)] font-medium text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
               }`}
               style={{ paddingLeft: `${depth * 12 + 8}px` }}
@@ -447,7 +447,7 @@ export function ProjectFileExplorer({
                     role="img"
                     aria-label="Arquivo principal"
                     title="Arquivo principal"
-                    className="shrink-0 rounded bg-[var(--accent-primary)]/15 px-1 py-px text-[11px] font-semibold leading-4 text-[var(--accent-primary)]"
+                    className="shrink-0 px-1 py-px text-[11px] font-semibold leading-4"
                   >
                     ★
                   </span>

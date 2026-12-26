@@ -14,15 +14,15 @@ const ENTRY_FILES: Record<StudioLanguage, RegExp> = {
   python: /^main\.py(\s|$)/,
 };
 
+const PREVIEW_FRAME = 'iframe[title^="Pré-visualização isolada"]';
+
 /** O Estúdio com um projeto novo, pronto para trocar de linguagem e executar. */
 export class StudioDriver {
   readonly preview: FrameLocator;
   readonly console: Locator;
 
   private constructor(private readonly page: Page) {
-    this.preview = page.frameLocator(
-      'iframe[title^="Pré-visualização isolada"]',
-    );
+    this.preview = page.frameLocator(PREVIEW_FRAME);
     this.console = page.getByRole("log");
   }
 
@@ -39,6 +39,17 @@ export class StudioDriver {
 
   async run(language: StudioLanguage, code: string): Promise<void> {
     await this.write(language, code);
+    await this.clickRun(language);
+  }
+
+  /** Executa o que a prévia automática já mostra e espera a página nova entrar no lugar. */
+  async rerun(language: StudioLanguage): Promise<void> {
+    const automatic = await this.page.locator(PREVIEW_FRAME).elementHandle();
+    await this.clickRun(language);
+    await automatic?.waitForElementState("hidden");
+  }
+
+  private async clickRun(language: StudioLanguage): Promise<void> {
     await this.page
       .getByRole("button", {
         name: language === "python" ? "Executar Python" : "Executar",

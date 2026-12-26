@@ -80,6 +80,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
+      data-color-mode="system"
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${geist.variable} ${jetbrainsMono.variable}`}
     >

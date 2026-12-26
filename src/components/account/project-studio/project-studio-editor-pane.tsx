@@ -77,7 +77,7 @@ function MobileOctopySheet({
               variant="coding"
               className="shrink-0 rounded-md"
             />
-            <span className="font-mono text-sm font-semibold text-[var(--octopy-accent)]">
+            <span className="font-mono text-sm font-semibold text-[var(--octopy-accent-text)]">
               Octopy
             </span>
           </span>
@@ -937,7 +937,7 @@ export function ProjectStudioEditorPane({
                   variant="coding"
                   className="shrink-0 rounded-md"
                 />
-                <span className="font-mono text-xs font-semibold text-[var(--octopy-accent)]">
+                <span className="font-mono text-xs font-semibold text-[var(--octopy-accent-text)]">
                   Octopy
                 </span>
               </div>
@@ -974,7 +974,7 @@ export function ProjectStudioEditorPane({
               {octopyStudioTip}
             </span>
           </span>
-          <span className="shrink-0 rounded-md bg-[var(--octopy-accent)]/15 px-2 py-1 text-[11px] font-semibold text-[var(--octopy-accent)]">
+          <span className="shrink-0 rounded-md bg-[var(--octopy-accent)]/15 px-2 py-1 text-[11px] font-semibold text-[var(--octopy-accent-text)]">
             Perguntar
           </span>
         </button>

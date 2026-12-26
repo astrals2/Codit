@@ -171,7 +171,7 @@ export function HeroChallenge() {
         >
           <OctopyBadge size={28} variant="coding" className="mt-0.5 shrink-0 rounded-md" />
           <div className="min-w-0 space-y-1 text-xs leading-relaxed sm:text-sm">
-            <p className="font-medium text-[var(--octopy-accent)]">Octopy</p>
+            <p className="font-medium text-[var(--octopy-accent-text)]">Octopy</p>
             <p className="text-[var(--text-secondary)]">
               {pickedOption
                 ? t(pickedOption.feedback)

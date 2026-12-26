@@ -357,7 +357,7 @@ export function CodeMessageBlock({
                 <button
                   type="button"
                   onClick={() => void handleHint(result.error ?? "")}
-                  className="inline-flex min-h-8 items-center text-xs font-semibold text-[var(--octopy-accent)] underline decoration-current/40 underline-offset-2 hover:decoration-current"
+                  className="inline-flex min-h-8 items-center text-xs font-semibold text-[var(--octopy-accent-text)] underline decoration-current/40 underline-offset-2 hover:decoration-current"
                 >
                   {t("chatPlus.hint.ask")}
                 </button>
@@ -372,7 +372,7 @@ export function CodeMessageBlock({
                   }`}
                 >
                   {hint.isError ? null : (
-                    <p className="mb-0.5 font-semibold text-[var(--octopy-accent)]">
+                    <p className="mb-0.5 font-semibold text-[var(--octopy-accent-text)]">
                       {t("chatPlus.hint.title")}
                     </p>
                   )}
