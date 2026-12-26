@@ -23,9 +23,13 @@ test.describe("Tema claro", () => {
 
       await StudioDriver.open(page);
       const studio = page.getByRole("dialog", { name: "Novo mini-projeto" });
-      await expect(studio).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      expect(await findLowContrastText(page, studio)).toEqual([]);
+      // "networkidle" não serve aqui: os `blob:` da prévia ficam sem fim para o Playwright.
+      await expect(studio.locator(".cm-content:visible").first()).toContainText("<!doctype html>", {
+        ignoreCase: true,
+      });
+      await expect(async () => {
+        expect(await findLowContrastText(page, studio)).toEqual([]);
+      }).toPass({ timeout: 15_000 });
     });
   });
 });
