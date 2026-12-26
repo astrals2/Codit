@@ -1,5 +1,7 @@
 "use client";
 
+import { CHUNK_ERROR_MESSAGE, isChunkLoadError } from "@/lib/lazy-import";
+
 /**
  * Último recurso: erro no layout raiz. Precisa renderizar o próprio <html>.
  */
@@ -10,6 +12,8 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const failedToDownload = isChunkLoadError(error);
+
   return (
     <html lang="pt-BR">
       <body
@@ -27,16 +31,28 @@ export default function GlobalError({
         }}
       >
         <div style={{ maxWidth: 420 }}>
-          <h1 style={{ fontSize: 18 }}>Algo deu errado</h1>
+          <h1 style={{ fontSize: 18 }}>
+            {failedToDownload ? "O Codit não carregou" : "Algo deu errado"}
+          </h1>
           <p style={{ fontSize: 14, opacity: 0.8 }}>
-            {error.message || "Erro inesperado ao carregar o aplicativo."}
+            {failedToDownload
+              ? CHUNK_ERROR_MESSAGE
+              : error.message || "Erro inesperado ao carregar o aplicativo."}
           </p>
           <button
             type="button"
-            onClick={reset}
-            style={{ padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}
+            onClick={failedToDownload ? () => window.location.reload() : reset}
+            style={{
+              marginTop: 16,
+              padding: "8px 16px",
+              borderRadius: 6,
+              border: "none",
+              background: "#eceef2",
+              color: "#0b0d12",
+              cursor: "pointer",
+            }}
           >
-            Tentar novamente
+            {failedToDownload ? "Recarregar a página" : "Tentar novamente"}
           </button>
         </div>
       </body>

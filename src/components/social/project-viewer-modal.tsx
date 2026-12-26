@@ -10,6 +10,7 @@ import {
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
+import { importWithRetry } from "@/lib/lazy-import";
 import { isPubliclyLinkableVisibility } from "@/modules/social/public-project-link";
 import { ReportBlockModal } from "@/components/social/report-block-modal";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
@@ -27,7 +28,7 @@ import {
 } from "@/modules/social/social-service";
 
 const ProjectHtmlPreview = dynamic(
-  () => import("@/components/social/project-html-preview").then((m) => m.ProjectHtmlPreview),
+  () => importWithRetry(() => import("@/components/social/project-html-preview")).then((m) => m.ProjectHtmlPreview),
   { ssr: false },
 );
 

@@ -9,6 +9,7 @@ import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
+import { importWithRetry } from "@/lib/lazy-import";
 import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
@@ -66,7 +67,7 @@ function sortProjects(items: SandboxProjectRow[]): SandboxProjectRow[] {
 // CodeMirror, Yjs e demais dependências do IDE só são baixados ao abrir o estúdio.
 const GitHubImportModal = dynamic(
   () =>
-    import("@/components/projects/github-import-modal").then(
+    importWithRetry(() => import("@/components/projects/github-import-modal")).then(
       (module) => module.GitHubImportModal,
     ),
   { ssr: false },
@@ -74,7 +75,7 @@ const GitHubImportModal = dynamic(
 
 const ProjectStudioModal = dynamic(
   () =>
-    import("@/components/account/project-studio-modal").then(
+    importWithRetry(() => import("@/components/account/project-studio-modal")).then(
       (module) => module.ProjectStudioModal,
     ),
   { ssr: false },

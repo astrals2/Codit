@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { SeasonalGarland } from "@/components/seasonal/seasonal-garland";
+import { importWithRetry } from "@/lib/lazy-import";
 import { useShowTabLabels } from "@/modules/settings/nav-labels-settings";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
 import {
@@ -44,11 +45,11 @@ import {
 
 // PERF-01: paleta e amizades só carregam quando abertas.
 const CommandPalette = dynamic(
-  () => import("@/components/layout/command-palette").then((mod) => mod.CommandPalette),
+  () => importWithRetry(() => import("@/components/layout/command-palette")).then((mod) => mod.CommandPalette),
   { ssr: false },
 );
 const FriendshipsDrawer = dynamic(
-  () => import("@/components/social/friendships-drawer").then((mod) => mod.FriendshipsDrawer),
+  () => importWithRetry(() => import("@/components/social/friendships-drawer")).then((mod) => mod.FriendshipsDrawer),
   { ssr: false },
 );
 

@@ -5,11 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AgentView } from "@/components/workspace/agent-view";
 import { isTauriDesktop } from "@/lib/desktop-updater";
+import { importWithRetry } from "@/lib/lazy-import";
 import type { LocalTool } from "@/modules/workspace/local-tools-window";
 
 // O xterm só é baixado quando o terminal é aberto.
 const TerminalView = dynamic(
-  () => import("@/components/workspace/terminal-view"),
+  () => importWithRetry(() => import("@/components/workspace/terminal-view")),
   { ssr: false },
 );
 

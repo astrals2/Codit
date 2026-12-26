@@ -14,6 +14,7 @@ import {
 import type { SceneStatus } from "@/components/learning/scenes/scene-base";
 import { LiveSessionBanner } from "@/components/classroom/live-session-banner";
 import { useClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
+import { importWithRetry } from "@/lib/lazy-import";
 import { useStudyPresence } from "@/modules/profiles/use-study-presence";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { DuelBanner } from "@/components/learning/duel-banner";
@@ -95,12 +96,12 @@ import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
 // números de linha, Tab que indenta e fechamento de parênteses (UX-06).
 // O stepper usa execution-trace (parser do CodeMirror): só carrega com um rastreio aberto.
 const TraceStepper = dynamic(
-  () => import("@/components/learning/trace-stepper").then((mod) => mod.TraceStepper),
+  () => importWithRetry(() => import("@/components/learning/trace-stepper")).then((mod) => mod.TraceStepper),
   { ssr: false },
 );
 
 const LessonCodeEditor = dynamic(
-  () => import("@/components/sandbox/sandbox-code-editor").then((mod) => mod.SandboxCodeEditor),
+  () => importWithRetry(() => import("@/components/sandbox/sandbox-code-editor")).then((mod) => mod.SandboxCodeEditor),
   {
     ssr: false,
     loading: () => (

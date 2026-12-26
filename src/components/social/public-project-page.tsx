@@ -9,6 +9,7 @@ import { mapFilePathToEditorLanguage } from "@/components/sandbox/sandbox-code-e
 import { UserAvatar } from "@/components/social/user-avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SkeletonList } from "@/components/ui/skeleton";
+import { importWithRetry } from "@/lib/lazy-import";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -28,11 +29,11 @@ import { cloneProjectToMySandbox } from "@/modules/social/social-projects-servic
 
 // CodeMirror e os executores só carregam no navegador (static export).
 const SandboxCodeEditor = dynamic(
-  () => import("@/components/sandbox/sandbox-code-editor").then((m) => m.SandboxCodeEditor),
+  () => importWithRetry(() => import("@/components/sandbox/sandbox-code-editor")).then((m) => m.SandboxCodeEditor),
   { ssr: false },
 );
 const SandboxPreview = dynamic(
-  () => import("@/components/sandbox/sandbox-preview").then((m) => m.SandboxPreview),
+  () => importWithRetry(() => import("@/components/sandbox/sandbox-preview")).then((m) => m.SandboxPreview),
   { ssr: false },
 );
 

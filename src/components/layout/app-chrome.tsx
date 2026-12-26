@@ -18,39 +18,40 @@ import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register"
 import { SeasonalSnowfall } from "@/components/seasonal/seasonal-snowfall";
 import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-observer";
 import { useWidgetSync } from "@/hooks/use-widget-sync";
+import { importWithRetry } from "@/lib/lazy-import";
 import { isIsolatedToolWindowPath, shouldShowTopNavbar } from "@/lib/navigation";
 import { VoiceCallProvider } from "@/modules/messaging/voice-call-provider";
 import { NotificationsProvider } from "@/modules/notifications/notifications-provider";
 import { useAuth } from "@/modules/auth/auth-provider";
 
 // PERF-01: diálogos e camadas que quase nunca aparecem saem do JS inicial.
-const MfaGate = dynamic(() => import("@/components/auth/mfa-gate").then((m) => m.MfaGate), { ssr: false });
+const MfaGate = dynamic(() => importWithRetry(() => import("@/components/auth/mfa-gate")).then((m) => m.MfaGate), { ssr: false });
 const DownloadTray = dynamic(
-  () => import("@/components/downloads/download-tray").then((m) => m.DownloadTray),
+  () => importWithRetry(() => import("@/components/downloads/download-tray")).then((m) => m.DownloadTray),
   { ssr: false },
 );
 const WhatsNewDialog = dynamic(
-  () => import("@/components/layout/whats-new-dialog").then((m) => m.WhatsNewDialog),
+  () => importWithRetry(() => import("@/components/layout/whats-new-dialog")).then((m) => m.WhatsNewDialog),
   { ssr: false },
 );
 const GlobalCallOverlay = dynamic(
-  () => import("@/components/messaging/global-call-overlay").then((m) => m.GlobalCallOverlay),
+  () => importWithRetry(() => import("@/components/messaging/global-call-overlay")).then((m) => m.GlobalCallOverlay),
   { ssr: false },
 );
 const ChatOutboxSync = dynamic(
-  () => import("@/components/messaging/chat-outbox-sync").then((m) => m.ChatOutboxSync),
+  () => importWithRetry(() => import("@/components/messaging/chat-outbox-sync")).then((m) => m.ChatOutboxSync),
   { ssr: false },
 );
 const AppUpdateModal = dynamic(
-  () => import("@/components/native/app-update-modal").then((m) => m.AppUpdateModal),
+  () => importWithRetry(() => import("@/components/native/app-update-modal")).then((m) => m.AppUpdateModal),
   { ssr: false },
 );
 const ChatWallpaperHost = dynamic(
-  () => import("@/components/messaging/chat-wallpaper-host").then((m) => m.ChatWallpaperHost),
+  () => importWithRetry(() => import("@/components/messaging/chat-wallpaper-host")).then((m) => m.ChatWallpaperHost),
   { ssr: false },
 );
 const PrivacyConsentGate = dynamic(
-  () => import("@/components/privacy/privacy-consent-gate").then((m) => m.PrivacyConsentGate),
+  () => importWithRetry(() => import("@/components/privacy/privacy-consent-gate")).then((m) => m.PrivacyConsentGate),
   { ssr: false },
 );
 
