@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import {
@@ -23,6 +23,7 @@ const DAVI = uuid("4");
 const DIRECT = uuid("5");
 const GROUP = uuid("6");
 const CALL = uuid("7");
+const webhookKey = randomUUID();
 const NAMES: Record<string, string> = {
   [ANA]: "ana",
   [BIA]: "bia",
@@ -79,7 +80,12 @@ function rest(url: URL, init: RequestInit | undefined): Response {
     ]);
   }
   if (table === "chat_conversation_members") {
-    return json((members ?? []).map((user_id) => ({ user_id })));
+    const except = url.searchParams.get("user_id")?.replace(/^neq\./, "");
+    return json(
+      (members ?? [])
+        .filter((user_id) => user_id !== except)
+        .map((user_id) => ({ user_id })),
+    );
   }
   if (table === "public_profiles") {
     return json([{ full_name: "Ana Lima", username: "ana", avatar_url: null }]);
@@ -218,6 +224,8 @@ const signals = () =>
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
+  pushes = [];
+  events = [];
   sessions = [];
   mutedBy = [];
   hiddenFor = [];
@@ -228,6 +236,7 @@ beforeEach(async () => {
     FIREBASE_PROJECT_ID: "codit",
     FIREBASE_CLIENT_EMAIL: "teste@codit.iam.gserviceaccount.com",
     FIREBASE_PRIVATE_KEY: privateKey,
+    PUSH_WEBHOOK_SECRET: webhookKey,
   };
   vi.stubGlobal("Deno", {
     env: { get: (name: string) => env[name] },
@@ -396,5 +405,60 @@ describe("send-push: fim do toque entre aparelhos", () => {
       "call:timeout > codit:user-inbox:ana",
       "call:timeout > codit:user-inbox:bia",
     ]);
+  });
+});
+
+describe("send-push: mensagem com o app fechado", () => {
+  const deliver = (record: Record<string, unknown>) =>
+    handler(
+      new Request("https://codit.supabase.co/functions/v1/send-push", {
+        method: "POST",
+        headers: { "x-codit-webhook-secret": webhookKey },
+        body: JSON.stringify({
+          type: "INSERT",
+          table: "chat_messages",
+          record: {
+            conversation_id: GROUP,
+            sender_id: ANA,
+            deleted_at: null,
+            ...record,
+          },
+        }),
+      }),
+    );
+
+  it.each([
+    ["text", "Oi, turma", "Oi, turma"],
+    ["image", "quadro.png", "[Imagem] quadro.png"],
+    ["audio", "Mensagem de voz", "[Áudio] Mensagem de voz"],
+    ["file", "lista.pdf", "[Arquivo] lista.pdf"],
+    ["code", "print(1)", "[Código] print(1)"],
+    ["project_share", "Meu jogo", "[Projeto] Meu jogo"],
+  ])(
+    "avisa os outros participantes: %s",
+    async (message_type, content, body) => {
+      const response = await deliver({ message_type, content });
+      expect(response.status).toBe(200);
+      expect(pushes.map(({ to }) => to).sort()).toEqual([
+        "bia",
+        "caio",
+        "davi",
+      ]);
+      expect(pushes[0]?.data).toMatchObject({
+        title: "Ana Lima em Estudos",
+        body,
+        linkHref: `/mensagens?c=${GROUP}`,
+      });
+    },
+  );
+
+  it("não avisa mensagem do sistema nem apagada", async () => {
+    await deliver({ message_type: "system", content: "Ana entrou no grupo." });
+    await deliver({
+      message_type: "text",
+      content: "x",
+      deleted_at: "2026-12-25T12:00:00Z",
+    });
+    expect(pushes).toEqual([]);
   });
 });

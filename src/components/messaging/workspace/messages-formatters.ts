@@ -186,6 +186,10 @@ export function mergeLatestMessagePage(
   }
   const boundary = latest[0]!.message;
   const latestIds = new Set(latest.map((item) => item.message.id));
+  // Sem nenhuma em comum, há mensagens entre as duas partes: recomeça da página recente.
+  if (!current.some((item) => latestIds.has(item.message.id))) {
+    return latest;
+  }
   const older = current.filter((item) => {
     if (latestIds.has(item.message.id)) {
       return false;

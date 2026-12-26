@@ -400,6 +400,16 @@ async function handleNotificationsWebhook(
   return jsonResponse({ ok: true, table: "notifications", ...result });
 }
 
+/** Mesmos prefixos que o banco grava na prévia da lista de conversas. */
+const MESSAGE_PUSH_PREFIX: Record<string, string> = {
+  text: "",
+  code: "[Código] ",
+  image: "[Imagem] ",
+  file: "[Arquivo] ",
+  audio: "[Áudio] ",
+  project_share: "[Projeto] ",
+};
+
 async function handleChatMessageWebhook(
   supabaseUrl: string,
   serviceKey: string,
@@ -410,8 +420,9 @@ async function handleChatMessageWebhook(
     return jsonResponse({ skipped: "unsupported_event_type" });
   }
 
-  if (record.message_type !== "text" || record.deleted_at) {
-    return jsonResponse({ skipped: "non_text_or_deleted" });
+  const prefix = MESSAGE_PUSH_PREFIX[String(record.message_type)];
+  if (prefix === undefined || record.deleted_at) {
+    return jsonResponse({ skipped: "system_or_deleted" });
   }
 
   const conversationId =
@@ -521,7 +532,7 @@ async function handleChatMessageWebhook(
     eligibleDevices,
     {
       title: title.slice(0, 140),
-      body: content.slice(0, 180),
+      body: `${prefix}${content}`.slice(0, 180),
       linkHref: `/mensagens?c=${encodeURIComponent(conversationId)}`,
       category: "message",
       conversationId,

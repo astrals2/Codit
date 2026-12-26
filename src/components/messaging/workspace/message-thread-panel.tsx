@@ -12,7 +12,7 @@ import {
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
-  type RefObject,
+  type Ref,
 } from "react";
 import { splitMentions } from "@/components/messaging/workspace/mentions";
 import { LinkedText } from "@/components/messaging/linked-text";
@@ -61,6 +61,7 @@ import {
   groupAvatarMembers,
 } from "@/components/social/group-avatar";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { Button } from "@/components/ui/button";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import type {
@@ -88,7 +89,8 @@ interface MessageThreadPanelProps {
   isOnline: boolean;
   messages: ChatMessageItem[];
   lastOwnMessageId: string | null;
-  loadingMessages: boolean;
+  threadStatus: "loading" | "ready" | "failed";
+  onRetryLoad?: () => void;
   hasMoreMessages: boolean;
   loadingOlderMessages: boolean;
   typingLabel: string | null;
@@ -98,6 +100,7 @@ interface MessageThreadPanelProps {
   searchQuery: string;
   searchingMessages: boolean;
   searchResults: ChatMessageItem[];
+  searchFoundNothing?: boolean;
   isConversationMuted: boolean;
   hasNotifications: boolean;
   activeCallInSelected: VoiceCallSnapshot | null;
@@ -111,8 +114,11 @@ interface MessageThreadPanelProps {
   highlightedMessageId: string | null;
   openReactionPickerId: string | null;
   loadingSharedProjectId: string | null;
-  messagesContainerRef: RefObject<HTMLDivElement | null>;
-  messagesEndRef: RefObject<HTMLDivElement | null>;
+  messagesContainerRef: Ref<HTMLDivElement>;
+  showScrollToEnd?: boolean;
+  /** Mensagens que chegaram enquanto a pessoa lia o histórico. */
+  unseenCount?: number;
+  onScrollToEnd?: () => void;
   onBackToList: () => void;
   onToggleSearch: () => void;
   onSearchQueryChange: (value: string) => void;
@@ -172,7 +178,8 @@ export function MessageThreadPanel({
   isOnline,
   messages,
   lastOwnMessageId,
-  loadingMessages,
+  threadStatus,
+  onRetryLoad,
   hasMoreMessages,
   loadingOlderMessages,
   typingLabel,
@@ -182,6 +189,7 @@ export function MessageThreadPanel({
   searchQuery,
   searchingMessages,
   searchResults,
+  searchFoundNothing = false,
   isConversationMuted,
   hasNotifications,
   activeCallInSelected,
@@ -196,7 +204,9 @@ export function MessageThreadPanel({
   openReactionPickerId,
   loadingSharedProjectId,
   messagesContainerRef,
-  messagesEndRef,
+  showScrollToEnd = false,
+  unseenCount = 0,
+  onScrollToEnd,
   onBackToList,
   onToggleSearch,
   onSearchQueryChange,
@@ -851,6 +861,8 @@ export function MessageThreadPanel({
           searchQuery={searchQuery}
           searchingMessages={searchingMessages}
           searchResults={searchResults}
+          searchFoundNothing={searchFoundNothing}
+          onOpenResult={onScrollToMessage}
           onSearchQueryChange={onSearchQueryChange}
           onSubmitSearch={onSubmitSearch}
         />
@@ -934,14 +946,14 @@ export function MessageThreadPanel({
           if (
             target.scrollTop <= 80 &&
             hasMoreMessages &&
-            !loadingOlderMessages &&
-            !loadingMessages
+            !loadingOlderMessages
           ) {
             onLoadOlderMessages();
           }
         }}
-        className="relative min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-4 sm:px-5"
+        className="relative min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5"
       >
+      <div className="space-y-1.5">
         {/* Cartão de introdução no topo da conversa */}
         <div className="codit-chat-float-card mb-6 flex flex-col items-center space-y-2 border-b border-[var(--border-subtle)]/50 pb-5 text-center">
           {selectedSummary.conversation.kind === "group" ? (
@@ -1019,14 +1031,23 @@ export function MessageThreadPanel({
           </div>
         ) : null}
 
-        {loadingMessages && messages.length === 0 ? (
+        {threadStatus === "loading" && messages.length === 0 ? (
           <SkeletonList
             count={3}
             compact
             label="Carregando mensagens..."
             className="py-4"
           />
-        ) : messages.length === 0 ? (
+        ) : threadStatus === "failed" && messages.length === 0 ? (
+          <div className="codit-chat-float flex flex-col items-center gap-3 py-6 text-center">
+            <p className="text-xs text-[var(--text-secondary)]">
+              {t("chat.thread.loadFailed")}
+            </p>
+            <Button size="sm" variant="secondary" onClick={onRetryLoad}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        ) : messages.length === 0 && sendingMessages.length + pendingMessages.length === 0 ? (
           <div className="flex justify-center py-6">
             <span className="codit-chat-float text-center text-xs text-[var(--text-secondary)]">
               Envie um oi ou comece uma chamada de voz acima!
@@ -1711,8 +1732,37 @@ export function MessageThreadPanel({
             </span>
           </div>
         ) : null}
-        <div ref={messagesEndRef} />
       </div>
+      </div>
+      {showScrollToEnd ? (
+        <button
+          type="button"
+          onClick={onScrollToEnd}
+          aria-label={unseenCount > 0 ? undefined : t("chat.scroll.toEnd")}
+          className="codit-enter absolute bottom-3 right-3 z-10 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] shadow-lg transition-colors hover:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] sm:right-5"
+        >
+          {unseenCount > 0 ? (
+            <span role="status">
+              {unseenCount === 1
+                ? t("chat.scroll.newOne")
+                : t("chat.scroll.newMany", { count: unseenCount })}
+            </span>
+          ) : null}
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      ) : null}
       </div>
       <MessageActionSheet state={actionSheet} onClose={() => setActionSheet(null)} />
       {wallpaperDialogOpen ? (

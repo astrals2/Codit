@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   searchConversationMessages,
@@ -24,6 +24,18 @@ export function useMessageSearch({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<ChatMessageItem[]>([]);
   const [searchingMessages, setSearchingMessages] = useState(false);
+  const [searchedQuery, setSearchedQuery] = useState<string | null>(null);
+  const conversationRef = useRef(conversationId);
+
+  useEffect(() => {
+    conversationRef.current = conversationId;
+    return () => {
+      setSearchOpen(false);
+      setSearchQuery("");
+      setSearchResults([]);
+      setSearchedQuery(null);
+    };
+  }, [conversationId]);
 
   async function handleSearchMessages(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -33,6 +45,7 @@ export function useMessageSearch({
     const trimmed = searchQuery.trim();
     if (!trimmed) {
       setSearchResults([]);
+      setSearchedQuery(null);
       return;
     }
     const client = getSupabaseClient();
@@ -41,15 +54,17 @@ export function useMessageSearch({
     }
     setSearchingMessages(true);
     try {
-      setSearchResults(
-        await searchConversationMessages(
-          userId,
-          conversationId,
-          trimmed,
-          30,
-          client,
-        ),
+      const results = await searchConversationMessages(
+        userId,
+        conversationId,
+        trimmed,
+        30,
+        client,
       );
+      if (conversationRef.current === conversationId) {
+        setSearchResults(results);
+        setSearchedQuery(trimmed);
+      }
     } catch (error) {
       onError(
         error instanceof Error
@@ -66,6 +81,7 @@ export function useMessageSearch({
     if (searchOpen) {
       setSearchQuery("");
       setSearchResults([]);
+      setSearchedQuery(null);
     }
   }
 
@@ -75,6 +91,10 @@ export function useMessageSearch({
     setSearchQuery,
     searchResults,
     searchingMessages,
+    searchFoundNothing:
+      searchedQuery !== null &&
+      searchedQuery === searchQuery.trim() &&
+      searchResults.length === 0,
     handleSearchMessages,
     toggleSearch,
   };

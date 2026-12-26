@@ -92,4 +92,10 @@ describe("mergeLatestMessagePage", () => {
     expect(merged.map((m) => m.message.id)).toEqual(["old1", "old2", "p1", "p3"]);
     expect((merged[2]!.message as { content: string }).content).toBe("editada");
   });
+
+  it("não deixa buraco no histórico quando chegou mais de uma página enquanto estava fora", () => {
+    const current = [item("old1", "2026-12-01T09:00:00Z"), item("old2", "2026-12-01T09:30:00Z")];
+    const latest = [item("n8", "2026-12-01T12:00:00Z"), item("n9", "2026-12-01T12:01:00Z")];
+    expect(mergeLatestMessagePage(current, latest, 2)).toBe(latest);
+  });
 });

@@ -8,6 +8,8 @@ interface ConversationSearchBarProps {
   searchQuery: string;
   searchingMessages: boolean;
   searchResults: ChatMessageItem[];
+  searchFoundNothing: boolean;
+  onOpenResult: (messageId: string) => void;
   onSearchQueryChange: (value: string) => void;
   onSubmitSearch: (event: FormEvent<HTMLFormElement>) => void;
 }
@@ -16,6 +18,8 @@ export function ConversationSearchBar({
   searchQuery,
   searchingMessages,
   searchResults,
+  searchFoundNothing,
+  onOpenResult,
   onSearchQueryChange,
   onSubmitSearch,
 }: ConversationSearchBarProps) {
@@ -41,23 +45,26 @@ export function ConversationSearchBar({
       {searchResults.length > 0 ? (
         <ul className="mt-2 max-h-40 space-y-1.5 overflow-y-auto">
           {searchResults.map(({ message: hit, sender: hitSender }) => (
-            <li
-              key={hit.id}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {hitSender?.full_name ?? "Participante"}
+            <li key={hit.id}>
+              <button
+                type="button"
+                onClick={() => onOpenResult(hit.id)}
+                className="block w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+              >
+                <span className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                  <span className="font-semibold text-[var(--text-primary)]">
+                    {hitSender?.full_name ?? "Participante"}
+                  </span>
+                  <span>{formatInboxTimestamp(hit.created_at)}</span>
                 </span>
-                <span>{formatInboxTimestamp(hit.created_at)}</span>
-              </div>
-              <p className="mt-0.5 line-clamp-2 text-[var(--text-primary)]">
-                {hit.content}
-              </p>
+                <span className="mt-0.5 line-clamp-2 text-[var(--text-primary)]">
+                  {hit.content}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
-      ) : searchQuery.trim() && !searchingMessages ? (
+      ) : searchFoundNothing ? (
         <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
           Nenhuma mensagem encontrada para &ldquo;{searchQuery.trim()}&rdquo;.
         </p>

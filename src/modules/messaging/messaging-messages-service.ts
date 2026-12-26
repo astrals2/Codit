@@ -24,7 +24,9 @@ import {
   toMessagingServiceError,
   assertValidUuid,
   fetchAcceptedFriendIds,
+  findAlreadySentMessage,
 } from "@/modules/messaging/messaging-service-core";
+import { uuidSchema } from "@/modules/social/social-schemas";
 
 const ISO_TIMESTAMP_PATTERN =
   /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}(?::?\d{2})?)$/;
@@ -218,7 +220,11 @@ export async function sendConversationMessage(
   conversationId: string,
   rawContent: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
-  options?: { replyToMessageId?: string | null },
+  options?: {
+    replyToMessageId?: string | null;
+    /** `id` escolhido no aparelho: repetir o envio não duplica a mensagem. */
+    messageId?: string;
+  },
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
   const validConversationId = assertValidUuid(
@@ -257,9 +263,11 @@ export async function sendConversationMessage(
   // Perfil do remetente vem junto com o insert, sem somar uma ida ao servidor.
   const senderProfilePromise = fetchSenderProfile(validUserId, client);
 
+  const messageId = uuidSchema.safeParse(options?.messageId).data;
   const { data, error, status } = await client
     .from("chat_messages")
     .insert({
+      ...(messageId ? { id: messageId } : {}),
       conversation_id: validConversationId,
       sender_id: validUserId,
       message_type: "text",
@@ -271,7 +279,10 @@ export async function sendConversationMessage(
     .select("*")
     .single();
 
-  if (error || !data) {
+  const message =
+    data ??
+    (await findAlreadySentMessage(error, messageId, validUserId, client));
+  if (!message) {
     forgetSendCheck(client, checkKey);
     // Com a checagem vinda do cache, a recusa pode ser saída do grupo ou fim
     // da amizade: refaz as checagens para explicar o motivo.
@@ -299,7 +310,7 @@ export async function sendConversationMessage(
   }
 
   return {
-    message: data,
+    message,
     sender: await senderProfilePromise,
   };
 }

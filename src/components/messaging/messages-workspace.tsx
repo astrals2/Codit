@@ -17,20 +17,27 @@ import {
 import {
   useSharedProjectViewer,
 } from "@/components/messaging/workspace/use-shared-project-viewer";
+import { useChatScroll } from "@/components/messaging/workspace/use-chat-scroll";
+import { useMessageJump } from "@/components/messaging/workspace/use-message-jump";
 import {
   useMessageSearch,
 } from "@/components/messaging/workspace/use-message-search";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useOpenConversation } from "@/components/messaging/workspace/use-open-conversation";
+import { useThreadMessages } from "@/components/messaging/workspace/use-thread-messages";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ClipboardEvent,
+  type Dispatch,
   type DragEvent,
   type FormEvent,
   type KeyboardEvent,
+  type SetStateAction,
 } from "react";
 import { parseFencedCode } from "@/components/messaging/workspace/inline-format";
 import {
@@ -40,7 +47,6 @@ import {
 } from "@/components/messaging/workspace/use-conversation-draft";
 import { SavedMessagesDrawer } from "@/components/messaging/workspace/saved-messages-drawer";
 import { emitAppToast, emitUndoableToast } from "@/lib/app-toast";
-import { isAppInFront } from "@/lib/app-visibility";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   listSavedMessageIds,
@@ -60,9 +66,7 @@ import {
 } from "@/components/messaging/workspace/message-thread-panel";
 import {
   filterConversationsList,
-  mergeLatestMessagePage,
   withReplyPreview,
-  MESSAGE_PAGE_SIZE,
   type InboxFilter,
 } from "@/components/messaging/workspace/messages-formatters";
 import {
@@ -90,16 +94,19 @@ import {
   createGroupConversation,
   getOrCreateDirectConversation,
   leaveOrRemoveGroupMember,
-  listConversationMessages,
   listUserConversations,
-  markConversationRead,
   renameGroupConversation,
   sendConversationMessage,
   type ChatMessageItem,
   type ConversationSummary,
 } from "@/modules/messaging/messaging-service";
 import {
+  createClientId,
+  enqueueChatOutboxItem,
   isNetworkSendError,
+  readChatOutbox,
+  removeChatOutboxItem,
+  subscribeQueuedMessageSent,
   type ChatOutboxItem,
 } from "@/modules/messaging/chat-outbox";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
@@ -115,11 +122,35 @@ import {
 /** Cada grupo observado abre um canal do Realtime. */
 const MAX_WATCHED_GROUP_CALLS = 20;
 
+/** Erro que some sozinho quando a mesma operação volta a funcionar. */
+function useRecoverableError(
+  setError: Dispatch<SetStateAction<string | null>>,
+) {
+  const shownRef = useRef<string | null>(null);
+  const show = useCallback(
+    (message: string) => {
+      shownRef.current = message;
+      setError(message);
+    },
+    [setError],
+  );
+  const clear = useCallback(() => {
+    const shown = shownRef.current;
+    if (shown !== null) {
+      shownRef.current = null;
+      setError((current) => (current === shown ? null : current));
+    }
+  }, [setError]);
+  return [show, clear] as const;
+}
+
 export function MessagesWorkspace() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const requestedConversationId = searchParams.get("c");
-  const requestedDirectFriendId = searchParams.get("dm");
+  const {
+    openId: selectedId,
+    openConversation,
+    closeConversation,
+  } = useOpenConversation();
+  const requestedDirectFriendId = useSearchParams().get("dm");
 
   const isOnline = useIsOnline();
   const { user, profile, isLoading: isAuthLoading, isConfigured } = useAuth();
@@ -146,14 +177,8 @@ export function MessagesWorkspace() {
 
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [friends, setFriends] = useState<FriendshipListItem[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(
-    requestedConversationId,
-  );
-  const [mobileView, setMobileView] = useState<"list" | "thread">(
-    requestedConversationId || requestedDirectFriendId ? "thread" : "list",
-  );
+  const mobileView = selectedId ? "thread" : "list";
 
-  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [conversationFilter, setConversationFilter] = useState("");
   const [inboxFilter, setInboxFilter] = useState<InboxFilter>("all");
   const [messageInput, setMessageInput] = useState("");
@@ -161,15 +186,11 @@ export function MessagesWorkspace() {
 
   const [isInitialLoading, setIsInitialLoading] =
     useState<boolean>(isConfigured);
-  const [loadingMessages, setLoadingMessages] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   // Textos já saídos do composer e ainda no ar: aparecem na conversa na hora
   // e são enviados em série para preservar a ordem.
   const [inFlightMessages, setInFlightMessages] = useState<ChatOutboxItem[]>([]);
   const sendChainRef = useRef<Promise<void>>(Promise.resolve());
-  // Mensagens confirmadas pelo servidor que uma recarga ainda pode não trazer
-  // (leitura iniciada antes do insert); entram de novo até aparecerem na página.
-  const recentlySentRef = useRef<Map<string, ChatMessageItem[]>>(new Map());
   const selectedIdRef = useRef<string | null>(null);
   const [creatingDirect, setCreatingDirect] = useState(false);
   const [creatingGroup, setCreatingGroup] = useState(false);
@@ -179,28 +200,21 @@ export function MessagesWorkspace() {
   const [createGroupModalOpen, setCreateGroupModalOpen] = useState(false);
   const [membersModalOpen, setMembersModalOpen] = useState(false);
   const [replyTarget, setReplyTarget] = useState<ChatMessageItem | null>(null);
-  const [highlightedMessageId, setHighlightedMessageId] = useState<
-    string | null
-  >(null);
-  const [hasMoreMessages, setHasMoreMessages] = useState(false);
-  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false);
   const [reportTarget, setReportTarget] = useState<{
     targetType: ModerationTargetType;
     targetId: string;
     targetLabel: string;
     blockUserId?: string | undefined;
   } | null>(null);
-  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
-  const skipNextAutoScrollRef = useRef(false);
-  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handledDmRef = useRef<string | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const conversationsRef = useRef<ConversationSummary[]>([]);
-  const messagesConversationIdRef = useRef<string | null>(null);
   const seenConversationIdsRef = useRef<Set<string>>(new Set());
 
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [showListError, clearListError] = useRecoverableError(setWorkspaceError);
+  const [showThreadError, clearThreadError] =
+    useRecoverableError(setWorkspaceError);
 
   useEffect(() => {
     conversationsRef.current = conversations;
@@ -214,12 +228,12 @@ export function MessagesWorkspace() {
       !conversations.some((item) => item.conversation.id === selectedId)
     ) {
       seenConversationIdsRef.current.delete(selectedId);
-      void Promise.resolve().then(() => setSelectedId(null));
+      closeConversation();
     }
     for (const item of conversations) {
       seenConversationIdsRef.current.add(item.conversation.id);
     }
-  }, [conversations, selectedId]);
+  }, [closeConversation, conversations, selectedId]);
 
   const refreshWorkspace = useCallback(async () => {
     if (!userId || !isConfigured) {
@@ -243,9 +257,9 @@ export function MessagesWorkspace() {
 
       setConversations(conversationsData);
       setFriends(friendshipsBundle.friends);
-      setWorkspaceError(null);
+      clearListError();
     } catch (error) {
-      setWorkspaceError(
+      showListError(
         error instanceof Error
           ? error.message
           : "Não foi possível carregar suas mensagens.",
@@ -253,7 +267,7 @@ export function MessagesWorkspace() {
     } finally {
       setIsInitialLoading(false);
     }
-  }, [isConfigured, userId]);
+  }, [clearListError, isConfigured, showListError, userId]);
 
   useEffect(() => {
     if (!isConfigured || isAuthLoading) {
@@ -275,17 +289,11 @@ export function MessagesWorkspace() {
   }, [isAuthLoading, isConfigured, refreshWorkspace]);
 
   useEffect(() => {
-    if (requestedConversationId) {
-      void Promise.resolve().then(() => {
-        setSelectedId(requestedConversationId);
-        setMobileView("thread");
-      });
+    if (!requestedDirectFriendId) {
+      handledDmRef.current = null;
+      return;
     }
-  }, [requestedConversationId]);
-
-  useEffect(() => {
     if (
-      !requestedDirectFriendId ||
       !userId ||
       !isConfigured ||
       isAuthLoading ||
@@ -303,9 +311,7 @@ export function MessagesWorkspace() {
     void getOrCreateDirectConversation(userId, requestedDirectFriendId, client)
       .then(async (conversationId) => {
         await refreshWorkspace();
-        setSelectedId(conversationId);
-        setMobileView("thread");
-        router.replace(`/mensagens?c=${encodeURIComponent(conversationId)}`);
+        openConversation(conversationId);
       })
       .catch((error) => {
         setWorkspaceError(
@@ -317,9 +323,9 @@ export function MessagesWorkspace() {
   }, [
     isAuthLoading,
     isConfigured,
+    openConversation,
     refreshWorkspace,
     requestedDirectFriendId,
-    router,
     userId,
   ]);
 
@@ -345,7 +351,7 @@ export function MessagesWorkspace() {
 
   // Conversa aberta no celular: a barra inferior some (CSS em globals.css) e
   // volta quando o aluno sai para a lista ou para outra aba.
-  const threadOpen = mobileView === "thread" && Boolean(selectedSummary);
+  const threadOpen = Boolean(selectedSummary);
   useEffect(() => {
     const root = document.documentElement;
     if (threadOpen) root.setAttribute("data-chat-thread-open", "true");
@@ -359,6 +365,7 @@ export function MessagesWorkspace() {
     setSearchQuery,
     searchResults,
     searchingMessages,
+    searchFoundNothing,
     handleSearchMessages,
     toggleSearch,
   } = useMessageSearch({
@@ -374,6 +381,58 @@ export function MessagesWorkspace() {
     loadingSharedProjectId,
     handleOpenSharedProject,
   } = useSharedProjectViewer(userId, setWorkspaceError);
+
+  const {
+    containerRef: messagesContainerRef,
+    scrollToEnd,
+    trackItems,
+    holdPosition,
+    scrollToMessage,
+    showScrollToEnd,
+    unseenCount,
+  } = useChatScroll(selectedId);
+
+  const markConversationAsReadInList = useCallback((conversationId: string) => {
+    setConversations((current) =>
+      current.map((item) =>
+        item.conversation.id === conversationId
+          ? { ...item, unreadCount: 0 }
+          : item,
+      ),
+    );
+  }, []);
+
+  const {
+    messages,
+    threadStatus,
+    hasMoreMessages,
+    loadingOlderMessages,
+    setMessages,
+    addSentMessage,
+    loadMessages,
+    loadOlder,
+  } = useThreadMessages({
+    userId,
+    isConfigured,
+    conversationId: selectedId,
+    onLoadError: showThreadError,
+    onLoaded: clearThreadError,
+    onRead: markConversationAsReadInList,
+    onBeforePrepend: holdPosition,
+  });
+
+  const handleJumpNotFound = useCallback(() => {
+    setWorkspaceError(t("chat.jump.notFound"));
+  }, [t]);
+  const { highlightedMessageId, jumpToMessage } = useMessageJump({
+    conversationId: selectedId,
+    isReady: threadStatus === "ready",
+    messages,
+    loadOlder,
+    openConversation,
+    scrollToMessage,
+    onNotFound: handleJumpNotFound,
+  });
 
   const lastOwnMessageId = useMemo(() => {
     if (!userId) {
@@ -401,172 +460,6 @@ export function MessagesWorkspace() {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
 
-  const withRecentlySent = useCallback(
-    (conversationId: string, items: ChatMessageItem[]): ChatMessageItem[] => {
-      const sent = recentlySentRef.current.get(conversationId);
-      if (!sent?.length) {
-        return items;
-      }
-      const loadedIds = new Set(items.map((item) => item.message.id));
-      const missing = sent.filter((item) => !loadedIds.has(item.message.id));
-      if (missing.length === 0) {
-        recentlySentRef.current.delete(conversationId);
-        return items;
-      }
-      recentlySentRef.current.set(conversationId, missing);
-      return [...items, ...missing];
-    },
-    [],
-  );
-
-  const loadSelectedMessages = useCallback(
-    async (
-      conversationId: string,
-      options?: { mode?: "replace" | "merge" },
-    ) => {
-      if (!userId || !isConfigured) {
-        return;
-      }
-      const client = getSupabaseClient();
-      if (!client) {
-        return;
-      }
-
-      // "merge" (ressincronização em tempo real) substitui só a página mais
-      // recente e preserva as mensagens antigas já carregadas pelo scroll.
-      const merge =
-        options?.mode === "merge" &&
-        messagesConversationIdRef.current === conversationId;
-      if (!merge) {
-        setLoadingMessages(true);
-      }
-      try {
-        const loaded = await listConversationMessages(
-          userId,
-          conversationId,
-          { limit: MESSAGE_PAGE_SIZE },
-          client,
-        );
-        const items = withRecentlySent(conversationId, loaded);
-        if (merge) {
-          setMessages((current) =>
-            mergeLatestMessagePage(current, items, MESSAGE_PAGE_SIZE),
-          );
-        } else {
-          messagesConversationIdRef.current = conversationId;
-          setMessages(items);
-          setHasMoreMessages(items.length >= MESSAGE_PAGE_SIZE);
-        }
-        // Recibo de leitura só quando a pessoa está de fato vendo a conversa.
-        if (typeof document !== "undefined" && !isAppInFront()) {
-          return;
-        }
-        await markConversationRead(userId, conversationId, client).catch(
-          () => false,
-        );
-        setConversations((current) =>
-          current.map((item) =>
-            item.conversation.id === conversationId
-              ? { ...item, unreadCount: 0 }
-              : item,
-          ),
-        );
-      } catch (error) {
-        setWorkspaceError(
-          error instanceof Error
-            ? error.message
-            : "Não foi possível carregar as mensagens desta conversa.",
-        );
-      } finally {
-        if (!merge) {
-          setLoadingMessages(false);
-        }
-      }
-    },
-    [isConfigured, userId, withRecentlySent],
-  );
-
-  const loadOlderMessages = useCallback(async () => {
-    if (
-      !userId ||
-      !selectedId ||
-      !isConfigured ||
-      loadingOlderMessages ||
-      !hasMoreMessages ||
-      messages.length === 0
-    ) {
-      return;
-    }
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-
-    const oldest = messages[0];
-    if (!oldest) {
-      return;
-    }
-
-    const container = messagesContainerRef.current;
-    const prevScrollHeight = container?.scrollHeight ?? 0;
-    const prevScrollTop = container?.scrollTop ?? 0;
-
-    setLoadingOlderMessages(true);
-    try {
-      const older = await listConversationMessages(
-        userId,
-        selectedId,
-        {
-          limit: MESSAGE_PAGE_SIZE,
-          before: {
-            createdAt: oldest.message.created_at,
-            id: oldest.message.id,
-          },
-        },
-        client,
-      );
-
-      setHasMoreMessages(older.length >= MESSAGE_PAGE_SIZE);
-      if (older.length > 0) {
-        skipNextAutoScrollRef.current = true;
-        setMessages((current) => {
-          const existingIds = new Set(current.map((item) => item.message.id));
-          const uniqueOlder = older.filter(
-            (item) => !existingIds.has(item.message.id),
-          );
-          return [...uniqueOlder, ...current];
-        });
-
-        requestAnimationFrame(() => {
-          const el = messagesContainerRef.current;
-          if (el) {
-            el.scrollTop = el.scrollHeight - prevScrollHeight + prevScrollTop;
-          }
-        });
-      }
-    } catch (error) {
-      setWorkspaceError(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível carregar mensagens anteriores.",
-      );
-    } finally {
-      setLoadingOlderMessages(false);
-    }
-  }, [
-    hasMoreMessages,
-    isConfigured,
-    loadingOlderMessages,
-    messages,
-    selectedId,
-    userId,
-  ]);
-
-  const handleResetEmptyConversation = useCallback(() => {
-    messagesConversationIdRef.current = null;
-    setMessages([]);
-  }, []);
-
   const { typingLabel, broadcastMessageUpdate, broadcastTyping } =
     useConversationRealtime({
       selectedId,
@@ -574,25 +467,44 @@ export function MessagesWorkspace() {
       isConfigured,
       isOnline,
       conversationsRef,
-      loadSelectedMessages,
+      loadMessages,
       refreshWorkspace,
-      onResetEmptyConversation: handleResetEmptyConversation,
     });
 
-  const {
-    outbox,
-    enqueueMessage,
-    handleCancelPendingMessage,
-  } = useChatOutbox({
-    userId,
-    isOnline,
-    isConfigured,
-    selectedId,
-    loadSelectedMessages,
-    refreshWorkspace,
-    broadcastMessageUpdate,
-    setWorkspaceError,
-  });
+  const outbox = useChatOutbox(userId);
+  useEffect(
+    () =>
+      subscribeQueuedMessageSent((item) => {
+        addSentMessage(item);
+        broadcastMessageUpdate();
+      }),
+    [addSentMessage, broadcastMessageUpdate],
+  );
+
+  // A mesma mensagem não aparece duas vezes: na fila (ou saindo) e já no banco.
+  const { sendingHere, pendingHere, itemKeys } = useMemo(() => {
+    const loadedIds = new Set(messages.map((item) => item.message.id));
+    const isMissing = (item: ChatOutboxItem) =>
+      item.conversationId === selectedId && !loadedIds.has(item.clientId);
+    const sending = inFlightMessages.filter(isMissing);
+    const sendingIds = new Set(sending.map((item) => item.clientId));
+    const pending = outbox.filter(
+      (item) => isMissing(item) && !sendingIds.has(item.clientId),
+    );
+    return {
+      sendingHere: sending,
+      pendingHere: pending,
+      itemKeys: [
+        ...loadedIds,
+        ...sendingIds,
+        ...pending.map((item) => item.clientId),
+      ],
+    };
+  }, [inFlightMessages, messages, outbox, selectedId]);
+
+  useLayoutEffect(() => {
+    trackItems(itemKeys);
+  }, [itemKeys, trackItems]);
 
   const {
     openReactionPickerId,
@@ -639,7 +551,6 @@ export function MessagesWorkspace() {
   const [hiddenMessageIds, setHiddenMessageIds] = useState<Set<string>>(
     () => new Set(),
   );
-  const pendingJumpRef = useRef<{ conversationId: string; messageId: string } | null>(null);
 
   useEffect(() => {
     if (!userId || !isConfigured) return;
@@ -695,6 +606,10 @@ export function MessagesWorkspace() {
   }
 
   function handleDeleteWithUndo(messageId: string) {
+    if (!isOnline) {
+      setWorkspaceError(t("chat.delete.offline"));
+      return;
+    }
     setHiddenMessageIds((current) => new Set(current).add(messageId));
     const unhide = () =>
       setHiddenMessageIds((current) => {
@@ -716,9 +631,7 @@ export function MessagesWorkspace() {
 
   function handleOpenSavedMessage(conversationId: string, messageId: string) {
     setSavedDrawerOpen(false);
-    pendingJumpRef.current = { conversationId, messageId };
-    setSelectedId(conversationId);
-    setMobileView("thread");
+    jumpToMessage(conversationId, messageId);
   }
 
   const [fileDragActive, setFileDragActive] = useState(false);
@@ -792,39 +705,51 @@ export function MessagesWorkspace() {
     sendingMessage,
     setSendingMessage,
     messageInput,
-    setMessageInput,
     replyTarget,
-    setReplyTarget,
     setShowEmojiTray,
-    setMessages,
     setWorkspaceError,
-    broadcastMessageUpdate,
-    refreshWorkspace,
+    onMessageSent: handleAttachmentSent,
   });
+
+  function handleAttachmentSent(
+    created: ChatMessageItem,
+    used: { text: string; replyTarget: ChatMessageItem | null },
+  ) {
+    const conversationId = created.message.conversation_id;
+    addSentMessage(created);
+    broadcastMessageUpdate();
+    if (selectedIdRef.current === conversationId) {
+      setMessageInput((current) => (current.trim() === used.text ? "" : current));
+      setReplyTarget((current) => (current === used.replyTarget ? null : current));
+      scrollToEnd();
+    } else if (
+      userId &&
+      used.text &&
+      readDraft(userId, conversationId).trim() === used.text
+    ) {
+      writeDraft(userId, conversationId, "");
+    }
+  }
 
   useEffect(() => {
     void Promise.resolve().then(() => {
       setReplyTarget(null);
       setEditingMessageId(null);
       setEditingDraft("");
-      setHasMoreMessages(false);
+      // Gravação ou código aberto para uma pessoa não pode sair para outra.
+      setVoiceRecorderOpen(false);
+      setCodeComposerOpen(false);
+      setProjectPickerOpen(false);
+      setShowEmojiTray(false);
     });
-  }, [selectedId, setEditingDraft, setEditingMessageId]);
-
-  useEffect(() => {
-    if (skipNextAutoScrollRef.current) {
-      skipNextAutoScrollRef.current = false;
-      return;
-    }
-    // Rola só a lista: scrollIntoView também move a página, o que no celular
-    // desloca o composer com o teclado aberto.
-    const container = messagesContainerRef.current;
-    if (container) {
-      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-      return;
-    }
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [messages.length, outbox.length, inFlightMessages.length, selectedId]);
+  }, [
+    selectedId,
+    setCodeComposerOpen,
+    setEditingDraft,
+    setEditingMessageId,
+    setProjectPickerOpen,
+    setVoiceRecorderOpen,
+  ]);
 
   const totalUnreadCount = useMemo(
     () => conversations.reduce((sum, item) => sum + item.unreadCount, 0),
@@ -861,8 +786,7 @@ export function MessagesWorkspace() {
     );
     if (existingDm) {
       setNewDirectModalOpen(false);
-      setSelectedId(existingDm.conversation.id);
-      setMobileView("thread");
+      openConversation(existingDm.conversation.id);
       return;
     }
 
@@ -881,8 +805,7 @@ export function MessagesWorkspace() {
       );
       setNewDirectModalOpen(false);
       await refreshWorkspace();
-      setSelectedId(conversationId);
-      setMobileView("thread");
+      openConversation(conversationId);
     } catch (error) {
       setWorkspaceError(
         error instanceof Error
@@ -915,8 +838,7 @@ export function MessagesWorkspace() {
       );
       setCreateGroupModalOpen(false);
       await refreshWorkspace();
-      setSelectedId(groupId);
-      setMobileView("thread");
+      openConversation(groupId);
       emitMessagesChanged();
     } catch (error) {
       setWorkspaceError(
@@ -959,25 +881,6 @@ export function MessagesWorkspace() {
     const activeReply = replyTarget;
     const conversationId = selectedSummary.conversation.id;
     const conversationTitle = selectedSummary.displayTitle;
-    // Sem rede, a mensagem vai para a fila local e sai quando a conexão voltar.
-    const queueForLater = () => {
-      enqueueMessage({
-          conversationId,
-          content: trimmed,
-          replyToMessageId: activeReply?.message.id ?? null,
-      });
-      if (clearComposer) {
-        setMessageInput("");
-        setShowEmojiTray(false);
-        setReplyTarget(null);
-      }
-    };
-
-    if (!isOnline) {
-      queueForLater();
-      return;
-    }
-
     const client = getSupabaseClient();
     if (!client) {
       return;
@@ -985,55 +888,58 @@ export function MessagesWorkspace() {
 
     // Envio otimista: o composer libera na hora e a mensagem aparece como
     // "enviando" até o servidor confirmar.
-    const clientId = `inflight:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+    const clientId = createClientId();
+    const draft = {
+      clientId,
+      conversationId,
+      content: trimmed,
+      replyToMessageId: activeReply?.message.id ?? null,
+    };
     if (clearComposer) {
       setMessageInput("");
       setShowEmojiTray(false);
       setReplyTarget(null);
     }
+    scrollToEnd();
+
+    // Sem rede, espera na fila; com algo já na fila, entra atrás para não
+    // chegar antes do que foi escrito primeiro.
+    if (!isOnline || pendingHere.length > 0) {
+      enqueueChatOutboxItem(userId, draft);
+      return;
+    }
+
     setInFlightMessages((current) => [
       ...current,
-      {
-        clientId,
-        conversationId,
-        content: trimmed,
-        replyToMessageId: activeReply?.message.id ?? null,
-        queuedAt: new Date().toISOString(),
-      },
+      { ...draft, queuedAt: new Date().toISOString() },
     ]);
     setWorkspaceError(null);
     uiFeedback("send");
 
     const run = async () => {
       try {
+        // A anterior acabou de cair na fila: esta espera a vez dela.
+        if (
+          readChatOutbox(userId).some(
+            (item) => item.conversationId === conversationId,
+          )
+        ) {
+          enqueueChatOutboxItem(userId, draft);
+          return;
+        }
         const created = await sendConversationMessage(
           userId,
           conversationId,
           trimmed,
           client,
-          activeReply ? { replyToMessageId: activeReply.message.id } : undefined,
+          { replyToMessageId: draft.replyToMessageId, messageId: clientId },
         );
-        const createdWithReply = withReplyPreview(created, activeReply);
-        recentlySentRef.current.set(conversationId, [
-          ...(recentlySentRef.current.get(conversationId) ?? []),
-          createdWithReply,
-        ]);
-        if (messagesConversationIdRef.current === conversationId) {
-          setMessages((current) =>
-            current.some((item) => item.message.id === created.message.id)
-              ? current
-              : [...current, createdWithReply],
-          );
-        }
+        addSentMessage(withReplyPreview(created, activeReply));
         broadcastMessageUpdate();
-        void refreshWorkspace().then(() => emitMessagesChanged());
+        emitMessagesChanged();
       } catch (error) {
         if (isNetworkSendError(error)) {
-          enqueueMessage({
-            conversationId,
-            content: trimmed,
-            replyToMessageId: activeReply?.message.id ?? null,
-          });
+          enqueueChatOutboxItem(userId, draft);
           return;
         }
         const reason =
@@ -1085,39 +991,18 @@ export function MessagesWorkspace() {
   }
 
   function handleInsertEmoji(emoji: string) {
-    setMessageInput((current) => `${current}${emoji}`);
-    setShowEmojiTray(false);
-    composerRef.current?.focus();
-  }
-
-  // Depois de abrir uma mensagem salva, rola até ela quando a conversa carregar.
-  useEffect(() => {
-    const jump = pendingJumpRef.current;
-    if (!jump || jump.conversationId !== selectedId) return;
-    if (!messages.some((item) => item.message.id === jump.messageId)) return;
-    pendingJumpRef.current = null;
-    window.requestAnimationFrame(() => scrollToMessage(jump.messageId));
-  }, [messages, selectedId]);
-
-  function scrollToMessage(targetMessageId: string) {
-    const container = messagesContainerRef.current;
-    const node = container?.querySelector<HTMLElement>(
-      `[data-message-id="${targetMessageId}"]`,
+    const field = composerRef.current;
+    const start = field?.selectionStart ?? messageInput.length;
+    const end = field?.selectionEnd ?? start;
+    setMessageInput(
+      `${messageInput.slice(0, start)}${emoji}${messageInput.slice(end)}`,
     );
-    if (!node) {
-      setWorkspaceError(
-        "A mensagem original é mais antiga. Role para cima para carregar o histórico.",
-      );
-      return;
-    }
-    node.scrollIntoView({ behavior: "smooth", block: "center" });
-    setHighlightedMessageId(targetMessageId);
-    if (highlightTimerRef.current !== null) {
-      clearTimeout(highlightTimerRef.current);
-    }
-    highlightTimerRef.current = setTimeout(() => {
-      setHighlightedMessageId((cur) => (cur === targetMessageId ? null : cur));
-    }, 1800);
+    setShowEmojiTray(false);
+    field?.focus();
+    window.requestAnimationFrame(() => {
+      const caret = start + emoji.length;
+      field?.setSelectionRange(caret, caret);
+    });
   }
 
   if (!isConfigured) {
@@ -1249,17 +1134,12 @@ export function MessagesWorkspace() {
           onStartDirectConversation={(friendId) =>
             void handleStartDirectConversation(friendId)
           }
-          onSelectConversation={(conversationId) => {
-            setSelectedId(conversationId);
-            setMobileView("thread");
-          }}
+          onSelectConversation={openConversation}
         />
 
         <div
           className={`relative flex min-h-0 flex-1 flex-col ${
-            mobileView === "list" || !selectedSummary
-              ? "hidden md:flex"
-              : "flex"
+            selectedSummary ? "flex" : "hidden md:flex"
           }`}
           onDragEnter={handleThreadDragEnter}
           onDragOver={(event) => {
@@ -1323,13 +1203,11 @@ export function MessagesWorkspace() {
           ) : (
             <>
               <MessageThreadPanel
-                pendingMessages={outbox.filter(
-                  (item) => item.conversationId === selectedId,
-                )}
-                sendingMessages={inFlightMessages.filter(
-                  (item) => item.conversationId === selectedId,
-                )}
-                onCancelPendingMessage={handleCancelPendingMessage}
+                pendingMessages={pendingHere}
+                sendingMessages={sendingHere}
+                onCancelPendingMessage={(clientId) =>
+                  removeChatOutboxItem(userId, clientId)
+                }
                 userId={userId}
                 selectedSummary={selectedSummary}
                 isOnline={isOnline}
@@ -1343,7 +1221,13 @@ export function MessagesWorkspace() {
                   handleToggleSaveMessage(messageId, saved)
                 }
                 lastOwnMessageId={lastOwnMessageId}
-                loadingMessages={loadingMessages}
+                threadStatus={threadStatus}
+                onRetryLoad={() =>
+                  void loadMessages(selectedSummary.conversation.id)
+                }
+                showScrollToEnd={showScrollToEnd}
+                unseenCount={unseenCount}
+                onScrollToEnd={scrollToEnd}
                 hasMoreMessages={hasMoreMessages}
                 loadingOlderMessages={loadingOlderMessages}
                 typingLabel={typingLabel}
@@ -1351,6 +1235,7 @@ export function MessagesWorkspace() {
                 searchQuery={searchQuery}
                 searchingMessages={searchingMessages}
                 searchResults={searchResults}
+                searchFoundNothing={searchFoundNothing}
                 isConversationMuted={
                   notifications?.isConversationMuted(
                     selectedSummary.conversation.id,
@@ -1369,8 +1254,7 @@ export function MessagesWorkspace() {
                 openReactionPickerId={openReactionPickerId}
                 loadingSharedProjectId={loadingSharedProjectId}
                 messagesContainerRef={messagesContainerRef}
-                messagesEndRef={messagesEndRef}
-                onBackToList={() => setMobileView("list")}
+                onBackToList={closeConversation}
                 onToggleSearch={toggleSearch}
                 onSearchQueryChange={setSearchQuery}
                 onSubmitSearch={(event) => void handleSearchMessages(event)}
@@ -1392,8 +1276,10 @@ export function MessagesWorkspace() {
                 onDismissCallError={clearCallError}
                 onOpenMembersModal={() => setMembersModalOpen(true)}
                 onOpenReport={setReportTarget}
-                onLoadOlderMessages={() => void loadOlderMessages()}
-                onScrollToMessage={scrollToMessage}
+                onLoadOlderMessages={() => void loadOlder()}
+                onScrollToMessage={(messageId) =>
+                  jumpToMessage(selectedSummary.conversation.id, messageId)
+                }
                 onOpenSharedProject={(projectId) =>
                   void handleOpenSharedProject(projectId)
                 }
@@ -1425,7 +1311,7 @@ export function MessagesWorkspace() {
 
               <MessageComposer
                 onSlashMessageSent={() =>
-                  void loadSelectedMessages(selectedSummary.conversation.id)
+                  void loadMessages(selectedSummary.conversation.id)
                 }
                 selectedSummary={selectedSummary}
                 isOnline={isOnline}
@@ -1562,7 +1448,7 @@ export function MessagesWorkspace() {
               client,
             );
             await refreshWorkspace();
-            await loadSelectedMessages(selectedSummary.conversation.id);
+            await loadMessages(selectedSummary.conversation.id);
           }}
           onAddMembers={async (memberIds) => {
             const client = getSupabaseClient();
@@ -1576,7 +1462,7 @@ export function MessagesWorkspace() {
               client,
             );
             await refreshWorkspace();
-            await loadSelectedMessages(selectedSummary.conversation.id);
+            await loadMessages(selectedSummary.conversation.id);
           }}
           onRemoveMember={async (targetUserId) => {
             const client = getSupabaseClient();
@@ -1590,7 +1476,7 @@ export function MessagesWorkspace() {
               client,
             );
             await refreshWorkspace();
-            await loadSelectedMessages(selectedSummary.conversation.id);
+            await loadMessages(selectedSummary.conversation.id);
           }}
           onLeaveGroup={async () => {
             const client = getSupabaseClient();
@@ -1609,8 +1495,7 @@ export function MessagesWorkspace() {
             ) {
               await leaveVoiceCall();
             }
-            setSelectedId(null);
-            setMobileView("list");
+            closeConversation();
             await refreshWorkspace();
           }}
         />

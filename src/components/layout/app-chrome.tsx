@@ -37,6 +37,10 @@ const GlobalCallOverlay = dynamic(
   () => import("@/components/messaging/global-call-overlay").then((m) => m.GlobalCallOverlay),
   { ssr: false },
 );
+const ChatOutboxSync = dynamic(
+  () => import("@/components/messaging/chat-outbox-sync").then((m) => m.ChatOutboxSync),
+  { ssr: false },
+);
 const AppUpdateModal = dynamic(
   () => import("@/components/native/app-update-modal").then((m) => m.AppUpdateModal),
   { ssr: false },
@@ -95,6 +99,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
           <UiFeedbackBridge />
           <SeasonalSnowfall />
           {signedIn ? <GlobalCallOverlay /> : null}
+          {signedIn ? <ChatOutboxSync /> : null}
           {signedIn ? <TitleBadge /> : null}
           {signedIn ? <ChatWallpaperHost /> : null}
           <AppShell>{children}</AppShell>

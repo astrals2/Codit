@@ -23,12 +23,8 @@ interface UseConversationRealtimeParams {
   isConfigured: boolean;
   isOnline: boolean;
   conversationsRef: MutableRefObject<ConversationSummary[]>;
-  loadSelectedMessages: (
-    conversationId: string,
-    options?: { mode?: "replace" | "merge" },
-  ) => Promise<void>;
+  loadMessages: (conversationId: string) => Promise<void>;
   refreshWorkspace: () => Promise<void>;
-  onResetEmptyConversation: () => void;
 }
 
 export function useConversationRealtime({
@@ -37,9 +33,8 @@ export function useConversationRealtime({
   isConfigured,
   isOnline,
   conversationsRef,
-  loadSelectedMessages,
+  loadMessages,
   refreshWorkspace,
-  onResetEmptyConversation,
 }: UseConversationRealtimeParams) {
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
   const convChannelRef = useRef<ReturnType<
@@ -50,14 +45,10 @@ export function useConversationRealtime({
 
   useEffect(() => {
     if (!selectedId || !userId || !isConfigured) {
-      void Promise.resolve().then(() => {
-        onResetEmptyConversation();
-        setTypingLabel(null);
-      });
       return;
     }
 
-    void Promise.resolve().then(() => loadSelectedMessages(selectedId));
+    void Promise.resolve().then(() => loadMessages(selectedId));
 
     const client = getSupabaseClient();
     if (!client) {
@@ -78,7 +69,7 @@ export function useConversationRealtime({
         if (disposed) {
           return;
         }
-        void loadSelectedMessages(selectedId, { mode: "merge" });
+        void loadMessages(selectedId);
         void refreshWorkspace();
       }, REALTIME_SYNC_DEBOUNCE_MS);
     };
@@ -88,7 +79,10 @@ export function useConversationRealtime({
         .channel(`codit:conv:${selectedId}`, {
           config: { private: true, broadcast: { self: false, ack: false } },
         })
-        .on("broadcast", { event: "chat:message" }, scheduleSync)
+        .on("broadcast", { event: "chat:message" }, () => {
+          setTypingLabel(null);
+          scheduleSync();
+        })
         .on("broadcast", { event: "chat:typing" }, (event) => {
           const raw =
             event && typeof event === "object" && "payload" in event
@@ -168,13 +162,13 @@ export function useConversationRealtime({
       if (typingTimeoutRef.current !== null) {
         clearTimeout(typingTimeoutRef.current);
       }
+      setTypingLabel(null);
       closeChannel();
     };
   }, [
     conversationsRef,
     isConfigured,
-    loadSelectedMessages,
-    onResetEmptyConversation,
+    loadMessages,
     refreshWorkspace,
     selectedId,
     userId,

@@ -278,7 +278,11 @@ describe("messaging-service", () => {
           return { select: vi.fn().mockReturnValue({ or: orFriends }) };
         }
         if (table === "chat_messages") {
-          return { insert: insertMsg };
+          const byId = {
+            eq: () => byId,
+            maybeSingle: async () => ({ data: createdRow, error: null }),
+          };
+          return { insert: insertMsg, select: () => byId };
         }
         return { select: vi.fn().mockReturnValue({ eq: eqProfile }) };
       }),
@@ -309,6 +313,18 @@ describe("messaging-service", () => {
     await expect(
       sendConversationMessage(USER_A, CONV_ID, "Ainda aí?", client),
     ).rejects.toThrow("Apenas amigos aceitos");
+
+    // Reenvio de mensagem que já tinha chegado: devolve a que está no banco.
+    singleInsert.mockResolvedValueOnce({
+      data: null,
+      error: { code: "23505", message: "duplicate key value" },
+      status: 409,
+    });
+    const again = await sendConversationMessage(USER_A, CONV_ID, "Vamos codar!", client, {
+      messageId: createdRow.id,
+    });
+    expect(insertMsg).toHaveBeenLastCalledWith(expect.objectContaining({ id: createdRow.id }));
+    expect(again.message).toBe(createdRow);
   });
 
   it("blocks cross-user mutations when session mismatches (RN-503) and flags missing migration", async () => {

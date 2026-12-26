@@ -66,3 +66,26 @@ export function parseFencedCode(
   }
   return { language: (match[1] ?? "").toLowerCase(), code };
 }
+
+const FENCE_LANGUAGE_ALIASES: Record<string, string> = {
+  js: "javascript",
+  jsx: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  py: "python",
+  sh: "bash",
+  shell: "bash",
+  "c++": "cpp",
+  "c#": "csharp",
+  cs: "csharp",
+  rb: "ruby",
+  md: "markdown",
+};
+
+export function normalizeFenceLanguage(language: string): string {
+  const key = language.trim().toLowerCase();
+  if (!key) {
+    return "plaintext";
+  }
+  return (FENCE_LANGUAGE_ALIASES[key] ?? key).slice(0, 32);
+}

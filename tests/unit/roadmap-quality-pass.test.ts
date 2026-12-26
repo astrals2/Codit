@@ -3,7 +3,7 @@ import {
   parseFencedCode,
   splitInlineFormat,
 } from "@/components/messaging/workspace/inline-format";
-import { normalizeFenceLanguage } from "@/components/messaging/workspace/use-chat-attachments";
+import { normalizeFenceLanguage } from "@/components/messaging/workspace/inline-format";
 import {
   draftStorageKey,
   readDraft,

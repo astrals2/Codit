@@ -91,11 +91,17 @@ export function toMessagingServiceError(
   context?: { status?: number | null; table?: string; operation?: string },
 ): MessagingServiceError {
   const meta = extractSupabaseErrorMeta(error, context);
+  // Leituras em segundo plano e envio de texto já têm o erro (ou a fila) na tela.
+  const isShownInline =
+    /^(list|search|fetch|markConversationRead|sendConversationMessage)/.test(
+      context?.operation ?? "",
+    );
   return new MessagingServiceError(
     mapSupabaseDatabaseError(error, {
       status: meta.status,
       table: context?.table,
       operation: context?.operation,
+      silent: isShownInline,
     }),
     {
       isMigrationMissing: isMissingDatabaseSchemaError(error),
@@ -156,4 +162,26 @@ export async function fetchAcceptedFriendIds(
   }
 
   return collectAcceptedFriendIds(userId, data ?? []);
+}
+
+/**
+ * Reenvio de uma mensagem com `id` escolhido no aparelho: a tentativa anterior
+ * chegou ao servidor e só a resposta se perdeu. Devolve a que já está lá.
+ */
+export async function findAlreadySentMessage(
+  insertError: { code?: string } | null,
+  messageId: string | undefined,
+  senderId: string,
+  client: CoditSupabaseClient,
+): Promise<ChatMessageRow | null> {
+  if (!messageId || insertError?.code !== "23505") {
+    return null;
+  }
+  const { data } = await client
+    .from("chat_messages")
+    .select("*")
+    .eq("id", messageId)
+    .eq("sender_id", senderId)
+    .maybeSingle();
+  return data;
 }

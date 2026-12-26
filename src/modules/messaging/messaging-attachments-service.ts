@@ -25,7 +25,9 @@ import {
   toMessagingServiceError,
   assertValidUuid,
   fetchAcceptedFriendIds,
+  findAlreadySentMessage,
 } from "@/modules/messaging/messaging-service-core";
+import { uuidSchema } from "@/modules/social/social-schemas";
 
 export async function assertCanSendInConversation(
   validUserId: string,
@@ -104,12 +106,16 @@ export async function sendCodeConversationMessage(
     lessonHelp?: LessonHelpMetadata;
   },
   client: CoditSupabaseClient = requireSupabaseClient(),
+  options?: { replyToMessageId?: string | null; messageId?: string },
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
   const validConversationId = assertValidUuid(
     conversationId,
     "Identificador da conversa",
   );
+  const validReplyToId = options?.replyToMessageId
+    ? assertValidUuid(options.replyToMessageId, "Mensagem respondida")
+    : null;
 
   await assertAuthenticatedUserMatches(validUserId, client, (message) => {
     return new MessagingServiceError(message, {
@@ -143,19 +149,24 @@ export async function sendCodeConversationMessage(
     ...(lessonHelp ?? {}),
   };
 
+  const messageId = uuidSchema.safeParse(options?.messageId).data;
   const { data, error, status } = await client
     .from("chat_messages")
     .insert({
+      ...(messageId ? { id: messageId } : {}),
       conversation_id: validConversationId,
       sender_id: validUserId,
       message_type: "code",
       content: parsed.data.code,
       metadata_json: metadata,
+      ...(validReplyToId ? { reply_to_message_id: validReplyToId } : {}),
     })
     .select("*")
     .single();
 
-  if (error || !data) {
+  const message =
+    data ?? (await findAlreadySentMessage(error, messageId, validUserId, client));
+  if (!message) {
     throw toMessagingServiceError(
       error ?? new Error("Falha ao enviar bloco de código."),
       {
@@ -173,7 +184,7 @@ export async function sendCodeConversationMessage(
     .maybeSingle();
 
   return {
-    message: data,
+    message,
     sender: senderData ?? null,
     reactions: [],
   };
@@ -185,12 +196,16 @@ export async function sendImageConversationMessage(
   file: File,
   caption?: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
+  options?: { replyToMessageId?: string | null },
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
   const validConversationId = assertValidUuid(
     conversationId,
     "Identificador da conversa",
   );
+  const validReplyToId = options?.replyToMessageId
+    ? assertValidUuid(options.replyToMessageId, "Mensagem respondida")
+    : null;
 
   await assertAuthenticatedUserMatches(validUserId, client, (message) => {
     return new MessagingServiceError(message, {
@@ -242,6 +257,7 @@ export async function sendImageConversationMessage(
       message_type: "image",
       content: cleanCaption.slice(0, 2000),
       metadata_json: metadata,
+      ...(validReplyToId ? { reply_to_message_id: validReplyToId } : {}),
     })
     .select("*")
     .single();
@@ -505,7 +521,7 @@ export async function sendProjectShareConversationMessage(
   >,
   caption?: string,
   client: CoditSupabaseClient = requireSupabaseClient(),
-  options: { collabInvite?: boolean } = {},
+  options: { collabInvite?: boolean; replyToMessageId?: string | null } = {},
 ): Promise<ChatMessageItem> {
   const validUserId = assertValidUuid(userId, "Identificador do usuário");
   const validConversationId = assertValidUuid(
@@ -516,6 +532,9 @@ export async function sendProjectShareConversationMessage(
     project.id,
     "Identificador do projeto",
   );
+  const validReplyToId = options.replyToMessageId
+    ? assertValidUuid(options.replyToMessageId, "Mensagem respondida")
+    : null;
 
   await assertAuthenticatedUserMatches(validUserId, client, (message) => {
     return new MessagingServiceError(message, {
@@ -545,6 +564,7 @@ export async function sendProjectShareConversationMessage(
       message_type: "project_share",
       content: content.slice(0, 2000),
       metadata_json: metadata,
+      ...(validReplyToId ? { reply_to_message_id: validReplyToId } : {}),
     })
     .select("*")
     .single();

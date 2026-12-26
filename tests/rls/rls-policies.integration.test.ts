@@ -884,6 +884,23 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       });
     expect(crossConvReplyErr).not.toBeNull();
 
+    // Data e estado da mensagem são do servidor, não do aparelho
+    const { data: forgedRow, error: forgedErr } = await actor1.client
+      .from("chat_messages")
+      .insert({
+        conversation_id: conv12,
+        sender_id: actor1.id,
+        message_type: "text",
+        content: "Mensagem do futuro",
+        created_at: "2100-01-01T00:00:00Z",
+        deleted_at: "2100-01-01T00:00:00Z",
+      })
+      .select("created_at, deleted_at")
+      .single();
+    expect(forgedErr).toBeNull();
+    expect(new Date(forgedRow!.created_at).getUTCFullYear()).toBeLessThan(2100);
+    expect(forgedRow!.deleted_at).toBeNull();
+
     // B2: UPDATE direto de conteúdo continua bloqueado
     const { error: directUpdateErr } = await actor1.client
       .from("chat_messages")
