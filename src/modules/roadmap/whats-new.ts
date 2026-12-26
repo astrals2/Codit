@@ -8,9 +8,11 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: WhatsNewEntry = {
-  version: "0.1.60",
+  version: "0.1.61",
   items: [
-    { title: "whatsNew.v60.menu.title", detail: "whatsNew.v60.menu.detail" },
+    { title: "whatsNew.v61.calls.title", detail: "whatsNew.v61.calls.detail" },
+    { title: "whatsNew.v61.studio.title", detail: "whatsNew.v61.studio.detail" },
+    { title: "whatsNew.v61.light.title", detail: "whatsNew.v61.light.detail" },
   ],
 };
 
