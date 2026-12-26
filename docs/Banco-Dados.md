@@ -291,3 +291,6 @@ A tabela `ai_gateway_inflight` guarda as reservas, com `expires_at` como prazo. 
 ## Quiz ao vivo e resumo semanal (`20261227000001`, `20261227000002`)
 
 Tabelas `live_quizzes`, `live_quiz_players`, `live_quiz_answers` (RLS; escrita só por RPC `SECURITY DEFINER`). Perguntas vêm de `track_exam*` e o gabarito só sai em `reveal_live_quiz`; pontos = 1000 × fator de rapidez em 20 s, calculados no servidor. RPCs: `create_live_quiz`, `join_live_quiz`, `start_live_quiz`, `next_live_quiz_question`, `reveal_live_quiz`, `end_live_quiz`, `answer_live_quiz`, `get_live_quiz_state`, `get_live_quiz_scoreboard`, `list_live_quiz_tracks`. Canal Realtime privado `codit:quiz:<id>` (policies em `realtime.messages`). `get_classroom_weekly_summary(p_classroom_id)` (dono ou staff): ativos, lições concluídas, parados 7+ dias, lições com mais erros e destaques, contra os 7 dias anteriores.
+
+## Revisão de 2026-12-26 (`20261229000001`–`20261229000004`)
+Exclusão de conta com conversas, dia de estudo em Brasília (liga semanal e cota de IA seguem em UTC), regras de mensagem no servidor e desafio do dia. Detalhes no cabeçalho de cada migração.

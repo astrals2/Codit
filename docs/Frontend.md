@@ -193,3 +193,8 @@
 - **Feed de amigos:** aba "Amigos" em `/comunidade` (`?aba=amigos`), `FriendActivityFeed`; opt-in desligado por padrão em Dados e privacidade (`SharingPrivacySettings`). Notificação `applause` usa a preferência de conquistas.
 - **Retrospectiva:** `/retrospectiva` (`WrappedExperience`), visível de 1/dez a 31/jan (`isWrappedSeason`); slides em `year-slides.ts`; entrada em `/conta` e Ctrl+K.
 - **Estúdio (W6):** `MobileCodeToolbar` ganhou Rodar/Desfazer/Refazer e botões de arquivo anterior/próximo; o editor aceita deslizar horizontal (só toque, `touch-action: pan-y`, limiar em `detectTabSwipe`). Projetos guiados: modelos em `src/modules/sandbox/guided-projects.ts` verificados pelo `runLessonForLanguage`; `GuidedChecklistPanel` aparece no Estúdio quando `guided-progress` vincula o projeto a um modelo (chave `codit:guided-progress:v1:<userId>`). `TrackPathEndCard` oferece o "Projeto final" da linguagem da trilha.
+
+## Mapa das mudanças de 2026-12-26
+- Chamadas (`modules/messaging/voice-call/`): `call-room-observer.ts` (ligação em andamento), `microphone-session.ts`, `use-call-continuity.ts` (segundo plano).
+- Mensagens (`components/messaging/workspace/`): `use-open-conversation`, `use-thread-messages`, `use-chat-scroll`, `use-message-jump`; a fila é enviada por `chat-outbox-sync.tsx`.
+- `dark:` segue `data-color-mode` e vale dentro de `.codit-code-surface`. Texto do Octopy usa `--octopy-accent-text`. O contraste do tema claro é medido por `tests/e2e/light-theme.spec.ts`.

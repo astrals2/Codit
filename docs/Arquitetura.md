@@ -137,3 +137,9 @@ AuthProvider                        # Sessão PKCE, ensureProfile(), syncNativeA
 ## Release do instalador Windows (Octopy)
 
 `npm run release:windows` (`scripts/build-windows-release.mjs`): compila o app (`tauri build --no-bundle`), compacta o `codit.exe` em `installer/src-tauri/payload/codit.exe.gz`, compila o Octopy (`installer/`) e deixa `release-out/Codit_<versão>_x64-setup.exe`. Com `--sign` (e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) gera o `.sig` com `~/.tauri/codit.key`. Publique o `.exe` e o `.sig` no release e copie a assinatura para `platforms.windows-x86_64(-nsis).signature` do `latest.json`. Não suba o NSIS padrão do `tauri build` (6 MB): as releases 0.1.41 a 0.1.36 saíram assim por engano.
+
+## Mapa das mudanças de 2026-12-26
+- Prévia do Estúdio (`src/modules/sandbox/`): `guest/` (diálogos, formulários, console), `loop-guard.ts`, `error-location.ts`, `console-format.ts`, `react-preview.ts` (React gerado por `scripts/build-react-sandbox.mjs`, fora do git).
+- Python: runtime em `public/workers/pyodide-runner.worker.js`; tela em `use-python-session.ts` e `python-output.tsx`. `time.sleep` não consome os 5 s.
+- Partes sob demanda: todo `dynamic()` usa `importWithRetry` (`src/lib/lazy-import.ts`).
+- Desktop em segundo plano: `src-tauri/src/background.rs`. No Linux exige `libayatana-appindicator3`.
