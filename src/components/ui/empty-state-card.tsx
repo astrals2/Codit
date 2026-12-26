@@ -15,8 +15,8 @@ export interface EmptyStateCardProps {
   secondaryAction?: EmptyStateAction;
   compact?: boolean;
   className?: string;
-  /** Nível do título; padrão h2 para não pular níveis (axe heading-order). */
-  headingLevel?: 2 | 3;
+  /** Nível do título; padrão h2 para não pular níveis (axe heading-order). Use 1 quando o cartão é a tela inteira. */
+  headingLevel?: 1 | 2 | 3;
 }
 
 function ActionControl({
@@ -56,7 +56,7 @@ export function EmptyStateCard({
   className = "",
   headingLevel = 2,
 }: EmptyStateCardProps) {
-  const Heading = headingLevel === 3 ? "h3" : "h2";
+  const Heading = `h${headingLevel}` as const;
   return (
     <div
       className={`rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center ${

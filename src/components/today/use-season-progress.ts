@@ -42,8 +42,7 @@ export function useSeasonProgress(
 
   const slugs = done && done.userId === userId ? done.slugs : null;
   const progress = useMemo(
-    // Sem data local (build), tudo fechado.
-    () => computeSeasonProgress(season, slugs ?? [], now ?? new Date(0)),
+    () => computeSeasonProgress(season, slugs ?? [], now),
     [now, season, slugs],
   );
   return { progress, ready: now !== null, now };

@@ -62,7 +62,7 @@ export const PT_BR_DICTIONARY = {
   "nav.mobileNavigation": "Navegação inferior",
   "nav.friends": "Amigos",
   "nav.openFriends": "Abrir lista de amigos",
-  "nav.friendsWithRequests": "Amigos ({{count}} pendentes)",
+  "nav.friendsWithRequests": "Amigos (pedidos pendentes: {{count}})",
   "nav.search": "Buscar",
   "nav.searchShortcut": "Buscar ({{shortcut}})",
   "nav.activeCallBanner": "Chamada em andamento",

@@ -635,7 +635,10 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               <span>{t("nav.friends")}</span>
             </span>
             {userId && incomingCount > 0 ? (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-[var(--accent-primary)] px-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]"
+              >
                 {incomingCount > 9 ? "9+" : incomingCount}
               </span>
             ) : null}

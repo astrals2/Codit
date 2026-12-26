@@ -90,7 +90,7 @@ export function OngoingCallBanner({
         type="button"
         disabled={disabled || isJoining}
         onClick={onJoin}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-4 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-4 text-xs font-semibold text-[var(--status-voice-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
       >
         <CallIcon name="phone" size={15} />
         {isJoining

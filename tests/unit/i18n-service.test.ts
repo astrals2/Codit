@@ -69,7 +69,7 @@ describe("i18n locale catalog & dictionaries", () => {
   it("falls back to Portuguese until the English dictionary loads (PERF-01)", async () => {
     expect(isDictionaryLoaded("en")).toBe(false);
     expect(translate("en", "nav.friendsWithRequests", { count: 3 })).toBe(
-      "Amigos (3 pendentes)",
+      "Amigos (pedidos pendentes: 3)",
     );
     await loadDictionary("en");
     expect(isDictionaryLoaded("en")).toBe(true);
@@ -79,7 +79,7 @@ describe("i18n locale catalog & dictionaries", () => {
     await loadDictionary("en");
     expect(
       translate("pt-BR", "nav.friendsWithRequests", { count: 3 }),
-    ).toBe("Amigos (3 pendentes)");
+    ).toBe("Amigos (pedidos pendentes: 3)");
     expect(
       translate("en", "nav.friendsWithRequests", { count: 3 }),
     ).toBe("Friends (3 pending)");

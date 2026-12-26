@@ -102,24 +102,24 @@ export function seasonDayHref(challenge: Pick<SeasonChallenge, "slug">): string 
   return `/trilhas/licao?slug=${encodeURIComponent(challenge.slug)}`;
 }
 
+/** `now` nulo (HTML estático, sem data local) deixa todos os dias fechados. */
 export function computeSeasonProgress(
   season: SeasonConfig,
   completedSlugs: Iterable<string>,
-  now: Date = new Date(),
+  now: Date | null = new Date(),
 ): SeasonProgress {
   const done = new Set(completedSlugs);
-  const inSeason = isSeasonMonth(season, now);
   const days = [...season.challenges]
     .sort((a, b) => a.day - b.day)
     .map((challenge): SeasonDayState => {
-      const unlocked = isSeasonDayUnlocked(season, challenge.day, now);
+      const unlocked = now !== null && isSeasonDayUnlocked(season, challenge.day, now);
       return {
         day: challenge.day,
         challenge,
         unlocked,
         // Dia fechado não conta, mesmo com a lição já aprovada.
         completed: unlocked && done.has(challenge.slug),
-        today: inSeason && now.getDate() === challenge.day,
+        today: unlocked && now.getDate() === challenge.day,
       };
     });
   return {

@@ -116,6 +116,7 @@ export function TrackExam() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("exam.noneTitle")}
           description={t("exam.noneDetail")}
           action={{ label: t("lesson.seeTracks"), href: "/trilhas" }}
@@ -128,6 +129,7 @@ export function TrackExam() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("exam.signInTitle")}
           description={t("exam.signInDetail")}
           action={{ label: t("exam.signIn"), href: "/auth" }}
@@ -150,6 +152,7 @@ export function TrackExam() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("exam.notFoundTitle")}
           description={loaded.error ?? t("exam.notFoundDetail")}
           action={{ label: t("lesson.seeTracks"), href: "/trilhas" }}
@@ -162,6 +165,7 @@ export function TrackExam() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("lesson.locked.title")}
           description={t("exam.lockedDetail")}
           action={{ label: t("exam.backToTrack"), href: trackHref(track.slug) }}
@@ -174,6 +178,7 @@ export function TrackExam() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("exam.notFoundTitle")}
           description={t("exam.emptyDetail")}
           action={{ label: t("exam.backToTrack"), href: trackHref(track.slug) }}
@@ -186,6 +191,7 @@ export function TrackExam() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("exam.lessonsPendingTitle")}
           description={t("exam.lessonsPendingDetail", {
             done: exam.lessons_completed,

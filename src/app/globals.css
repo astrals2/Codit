@@ -20,12 +20,17 @@
   --accent-primary-hover: #D97706;
   --accent-primary-fg: #0D0E11;
   --accent-soft: rgba(245, 158, 11, 0.12);
+  /* Destaque dentro do código, que tem fundo escuro também no modo claro. */
+  --code-accent: #F59E0B;
+  --code-accent-hover: #D97706;
+  --code-accent-fg: #0D0E11;
 
   /* Semântica Estrita (Nunca usar como decoração) */
   --status-success: #22C55E;
   --status-error: #EF4444;
   --status-warning: #FBBF24;
   --status-voice: #38BDF8;
+  --status-voice-fg: #06131F;
   --octopy-accent: #10B981;
 
   /* Ilustrações das lições interativas. O palco da cena é sempre escuro
@@ -168,6 +173,9 @@
   --accent-primary-hover: var(--user-accent-dark-hover);
   --accent-primary-fg: var(--user-accent-dark-foreground);
   --accent-soft: var(--user-accent-dark-soft);
+  --code-accent: var(--user-accent-dark);
+  --code-accent-hover: var(--user-accent-dark-hover);
+  --code-accent-fg: var(--user-accent-dark-foreground);
   --wp-stroke-strong: var(--user-accent-dark-soft);
 }
 
@@ -201,6 +209,9 @@
   --accent-primary-hover: #7dd3fc;
   --accent-soft: rgba(56, 189, 248, 0.14);
   --accent-primary-fg: #06131f;
+  --code-accent: #38bdf8;
+  --code-accent-hover: #7dd3fc;
+  --code-accent-fg: #06131f;
   --wp-stroke-strong: rgba(56, 189, 248, 0.18);
 }
 
@@ -246,6 +257,9 @@
   --accent-primary-hover: #fbbf24;
   --accent-soft: rgba(245, 158, 11, 0.14);
   --accent-primary-fg: #141008;
+  --code-accent: #f59e0b;
+  --code-accent-hover: #fbbf24;
+  --code-accent-fg: #141008;
   --wp-stroke-strong: rgba(245, 158, 11, 0.18);
 }
 
@@ -291,6 +305,9 @@
   --accent-primary-hover: #6ee7b7;
   --accent-soft: rgba(52, 211, 153, 0.14);
   --accent-primary-fg: #05140e;
+  --code-accent: #34d399;
+  --code-accent-hover: #6ee7b7;
+  --code-accent-fg: #05140e;
   --wp-stroke-strong: rgba(52, 211, 153, 0.18);
 }
 
@@ -336,6 +353,9 @@
   --accent-primary-hover: #93c5fd;
   --accent-soft: rgba(96, 165, 250, 0.14);
   --accent-primary-fg: #081121;
+  --code-accent: #60a5fa;
+  --code-accent-hover: #93c5fd;
+  --code-accent-fg: #081121;
   --wp-stroke-strong: rgba(96, 165, 250, 0.18);
 }
 
@@ -381,6 +401,9 @@
   --accent-primary-hover: #f8fafc;
   --accent-soft: rgba(226, 232, 240, 0.12);
   --accent-primary-fg: #0c0d10;
+  --code-accent: #e2e8f0;
+  --code-accent-hover: #f8fafc;
+  --code-accent-fg: #0c0d10;
   --wp-stroke-strong: rgba(226, 232, 240, 0.18);
 }
 
@@ -760,6 +783,12 @@ textarea {
   --bg-elevated: #1a1d24;
   --border-strong: #323744;
   --avatar-fg: var(--text-primary);
+  --accent-primary: var(--code-accent);
+  --accent-primary-hover: var(--code-accent-hover);
+  --accent-primary-fg: var(--code-accent-fg);
+  --status-success: #22c55e;
+  --status-error: #ef4444;
+  --status-warning: #fbbf24;
   background-color: var(--bg-code);
   color: var(--text-primary);
 }

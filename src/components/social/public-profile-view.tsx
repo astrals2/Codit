@@ -133,7 +133,7 @@ export function PublicProfileView() {
     isConfigured && !isAuthLoading && !missingParams && loadedKey !== targetKey;
 
   useEffect(() => {
-    if (!isConfigured || isAuthLoading || missingParams) {
+    if (!isConfigured || isAuthLoading || missingParams || !viewerId) {
       return;
     }
 
@@ -386,14 +386,14 @@ export function PublicProfileView() {
             Ir para a Comunidade
           </Link>
         </div>
-      ) : isAuthLoading || isFetchingTarget ? (
+      ) : isAuthLoading || (viewerId && isFetchingTarget) ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-12 text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
           <p className="font-mono text-xs text-[var(--text-secondary)]">
             Carregando perfil...
           </p>
         </div>
-      ) : profileError && !viewerId ? (
+      ) : !viewerId ? (
         <SignInGate
           headingLevel="h1"
           title="Entre para ver este perfil"

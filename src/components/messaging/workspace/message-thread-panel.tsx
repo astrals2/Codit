@@ -451,7 +451,7 @@ export function MessageThreadPanel({
             <button
               type="button"
               onClick={() => void onLeaveVoiceCall()}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-3 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] hover:opacity-90"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-3 py-1.5 text-xs font-semibold text-[var(--status-voice-fg)] hover:opacity-90"
             >
               Sair da chamada
             </button>
@@ -469,7 +469,7 @@ export function MessageThreadPanel({
                 aria-label={
                   ongoingCall ? "Entrar na chamada" : "Iniciar chamada de voz"
                 }
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-2.5 py-1.5 text-xs font-semibold text-[var(--bg-canvas)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-2.5 py-1.5 text-xs font-semibold text-[var(--status-voice-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
                 <svg
                   width="15"

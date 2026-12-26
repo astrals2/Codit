@@ -358,6 +358,7 @@ export function TracksOverview() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("learning.gate.title")}
           description={t("learning.gate.detail")}
           action={{ label: t("learning.gate.cta"), href: learningAuthHref() }}

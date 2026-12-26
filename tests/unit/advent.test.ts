@@ -106,6 +106,11 @@ describe("Advento: progresso", () => {
     expect(progress.todayDay).toBeNull();
   });
 
+  it("sem data local (HTML estático), tudo fechado em qualquer fuso", () => {
+    const progress = computeSeasonProgress(ADVENT_SEASON, [ADVENT_SEASON.challenges[0]!.slug], null);
+    expect(progress).toMatchObject({ unlocked: 0, completed: 0, todayDay: null });
+  });
+
   it("serve para outras temporadas (configuração genérica)", () => {
     const season: SeasonConfig = {
       id: "junina",

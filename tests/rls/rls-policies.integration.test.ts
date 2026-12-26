@@ -609,13 +609,14 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
       .single();
     expect(prof?.username).toBeTruthy();
 
-    await disposable.client.from("sandbox_projects").insert({
+    const { error: projectErr } = await disposable.client.from("sandbox_projects").insert({
       user_id: disposable.id,
       title: "Projeto para exclusão LGPD",
-      language: "javascript",
+      primary_language: "javascript",
       source_code: "console.log('lgpd');",
       visibility: "private",
     });
+    expect(projectErr).toBeNull();
 
     await disposable.client.rpc("register_push_device", {
       p_token: `fcm_lgpd_test_token_${Date.now()}_0123456789`,

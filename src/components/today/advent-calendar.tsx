@@ -74,7 +74,9 @@ function AdventDoor({ state }: { state: SeasonDayState }) {
     >
       <span className="font-mono text-sm font-semibold tabular-nums">{day}</span>
       <span className="flex items-end justify-between gap-1">
-        <span className="font-mono text-[11px] text-[var(--text-secondary)]">{language.short}</span>
+        <span aria-hidden="true" className="font-mono text-[11px] text-[var(--text-secondary)]">
+          {language.short}
+        </span>
         {state.completed ? (
           <span className="text-[var(--status-success)]">
             <DoorIcon kind="check" />

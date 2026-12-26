@@ -264,7 +264,7 @@ export function LearningPath({
                   selected.track.title
                 )}
               </h2>
-              <p className="text-xs font-medium opacity-80">
+              <p className="text-xs font-medium opacity-90">
                 {difficultyKey ? `${t(difficultyKey)} · ` : ""}
                 {t("learning.trackMeta", {
                   lessons: selected.totalCount,
@@ -288,7 +288,7 @@ export function LearningPath({
             </div>
           </div>
           {isLocked ? (
-            <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-[color-mix(in_srgb,var(--accent-primary-fg)_16%,transparent)] px-2 text-center text-xs font-bold opacity-80 sm:w-28">
+            <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-[color-mix(in_srgb,var(--accent-primary-fg)_16%,transparent)] px-2 text-center text-xs font-bold opacity-90 sm:w-28">
               <LockIcon size={22} />
               {t("learning.lock.cta")}
             </div>

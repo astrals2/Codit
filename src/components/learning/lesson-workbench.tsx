@@ -624,6 +624,7 @@ export function LessonWorkbench() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("learning.gate.title")}
           description={t("learning.gate.detail")}
           action={{
@@ -641,6 +642,7 @@ export function LessonWorkbench() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("lesson.noneSelected")}
           description={t("lesson.noneSelectedDetail")}
           action={{ label: t("lesson.seeTracks"), href: "/trilhas" }}
@@ -661,6 +663,7 @@ export function LessonWorkbench() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("lesson.notFound")}
           description={
             errorMessage ??
@@ -681,6 +684,7 @@ export function LessonWorkbench() {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
+          headingLevel={1}
           title={t("lesson.locked.title")}
           description={
             lessonLock.lockReason === "tutorial"
