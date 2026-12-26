@@ -1,4 +1,5 @@
 import { loadSandboxDocument } from "@/modules/sandbox/sandbox-origin";
+import { stripTerminalCodes } from "@/modules/sandbox/terminal-text";
 import {
   hasPyodideAssetsInMemory,
   loadPyodideAssets,
@@ -40,6 +41,11 @@ export const PYODIDE_BOOTSTRAP_ERROR_MESSAGE =
   "Não foi possível iniciar o ambiente Python. Verifique sua conexão.";
 /** Limite máximo de captura de stdout/stderr por execução (16 KB). */
 export const PYODIDE_MAX_OUTPUT_BYTES = 16 * 1024;
+/** Espera de `time.sleep` não conta como laço infinito, até este total por execução. */
+export const PYODIDE_SLEEP_BUDGET_MS = 60_000;
+/** Prazo para o programa parar sozinho depois de pedir uma resposta. */
+const PYODIDE_PAUSE_GRACE_MS = 400;
+const LIVE_OUTPUT_INTERVAL_MS = 50;
 
 export type PyodideLoadStage =
   | "idle"
@@ -64,6 +70,8 @@ export interface PyodideExecResult {
   timedOut: boolean;
   bootstrapError?: boolean | undefined;
   runtimeError: string | null;
+  /** O programa parou num `input()` com esta pergunta e espera a resposta. */
+  question?: string | null | undefined;
 }
 
 export interface PyodideWorkerLike {
@@ -89,6 +97,19 @@ export interface RunPythonOptions {
   entryFile?: string | undefined;
   onProgress?: ((progress: PyodideLoadProgress) => void) | undefined;
   workerFactory?: (() => PyodideWorkerLike) | undefined;
+}
+
+export interface RunPythonProgramOptions extends RunPythonOptions {
+  /**
+   * Respostas já digitadas para `input()`. O programa recomeça do início com elas e
+   * para na próxima pergunta. Sem este campo, `input()` explica que não funciona ali.
+   */
+  answers?: readonly string[] | undefined;
+  /** Mesma semente a cada recomeço, para os sorteios não mudarem no meio do programa. */
+  seed?: number | undefined;
+  /** Tudo o que saiu até agora, enquanto o programa roda. */
+  onOutput?: ((stdout: string) => void) | undefined;
+  signal?: AbortSignal | undefined;
 }
 
 function createPyodideRunId(): string {
@@ -459,77 +480,94 @@ function terminateWorkerInstance(
  */
 export async function runPythonCode(
   code: string,
-  options?: RunPythonOptions,
+  options?: RunPythonProgramOptions,
 ): Promise<PyodideExecResult> {
   const runId = createPyodideRunId();
   const timeoutMs = options?.timeoutMs ?? PYODIDE_EXECUTION_TIMEOUT_MS;
   const bootstrapTimeoutMs =
     options?.bootstrapTimeoutMs ?? PYODIDE_BOOTSTRAP_TIMEOUT_MS;
+  const emptyResult: PyodideExecResult = {
+    runId,
+    stdout: "",
+    stderr: "",
+    truncated: false,
+    executionMs: 0,
+    timedOut: false,
+    runtimeError: null,
+    question: null,
+  };
 
   if (!options?.workerFactory && (typeof window === "undefined" || typeof Worker === "undefined")) {
-    return {
-      runId,
-      stdout: "",
-      stderr: "Web Worker indisponível neste ambiente.",
-      truncated: false,
-      executionMs: 0,
-      timedOut: false,
-      bootstrapError: true,
-      runtimeError: "Web Worker indisponível neste ambiente.",
-    };
+    const message = "Web Worker indisponível neste ambiente.";
+    return { ...emptyResult, stderr: message, bootstrapError: true, runtimeError: message };
   }
 
   return new Promise((resolve) => {
     const { worker, isShared } = getOrCreateSharedWorker(options?.workerFactory);
     let settled = false;
     let executionStarted = false;
-    let watchdogTimer: ReturnType<typeof setTimeout> | null = null;
+    let watchdogTimer: ReturnType<typeof setTimeout> | undefined;
+    let outputTimer: ReturnType<typeof setTimeout> | undefined;
+    let deadline = 0;
+    let sleepBudgetMs = PYODIDE_SLEEP_BUDGET_MS;
+    let output = "";
+    let question: string | null = null;
 
-    const cleanup = () => {
-      if (watchdogTimer !== null) {
-        clearTimeout(watchdogTimer);
-        watchdogTimer = null;
-      }
+    const finish = (result: Partial<PyodideExecResult>, keepWorker = false) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(watchdogTimer);
+      clearTimeout(outputTimer);
       worker.removeEventListener("message", handleMessage);
       worker.removeEventListener("error", handleError);
+      options?.signal?.removeEventListener("abort", handleAbort);
+      if (!keepWorker) terminateWorkerInstance(worker, isShared);
+      resolve({ ...emptyResult, ...result });
     };
 
-    const armWatchdog = (ms: number, phase: "bootstrap" | "execution") => {
-      if (watchdogTimer !== null) {
-        clearTimeout(watchdogTimer);
+    const fail = (message: string, result: Partial<PyodideExecResult>) => {
+      if (settled) return;
+      options?.onProgress?.({ stage: "error", percent: 0, label: message });
+      finish({ stderr: message, runtimeError: message, ...result });
+    };
+
+    const armWatchdog = (ms: number, onExpire: () => void) => {
+      clearTimeout(watchdogTimer);
+      watchdogTimer = setTimeout(onExpire, ms);
+    };
+
+    const failToBoot = () => fail(PYODIDE_BOOTSTRAP_ERROR_MESSAGE, { bootstrapError: true });
+
+    const stopEndlessProgram = () =>
+      fail(
+        `O programa passou de ${Math.round(timeoutMs / 1000)}s e foi interrompido. Verifique se algum laço (while ou for) nunca termina.`,
+        { stdout: stripTerminalCodes(output), executionMs: timeoutMs, timedOut: true },
+      );
+
+    const handleAbort = () =>
+      finish({ stdout: stripTerminalCodes(output), stderr: "Programa interrompido." });
+
+    const handleLiveEvent = (type: unknown, value: unknown) => {
+      if (type === "output" && typeof value === "string") {
+        output += value;
+        outputTimer ??= setTimeout(() => {
+          outputTimer = undefined;
+          options?.onOutput?.(stripTerminalCodes(output));
+        }, LIVE_OUTPUT_INTERVAL_MS);
+      } else if (type === "clear") {
+        output = "";
+      } else if (type === "sleep" && typeof value === "number") {
+        const extraMs = Math.min(Math.max(value, 0), sleepBudgetMs);
+        sleepBudgetMs -= extraMs;
+        deadline += extraMs;
+        armWatchdog(deadline - Date.now(), stopEndlessProgram);
+      } else if (type === "input") {
+        question = typeof value === "string" ? stripTerminalCodes(value) : "";
+        // Se o próprio programa engolir a pausa, ele nunca avisa que parou.
+        armWatchdog(PYODIDE_PAUSE_GRACE_MS, () =>
+          finish({ stdout: stripTerminalCodes(output), question }),
+        );
       }
-      watchdogTimer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        terminateWorkerInstance(worker, isShared);
-        if (phase === "bootstrap") {
-          const message = PYODIDE_BOOTSTRAP_ERROR_MESSAGE;
-          options?.onProgress?.({ stage: "error", percent: 0, label: message });
-          resolve({
-            runId,
-            stdout: "",
-            stderr: message,
-            truncated: false,
-            executionMs: 0,
-            timedOut: false,
-            bootstrapError: true,
-            runtimeError: message,
-          });
-          return;
-        }
-        const message = `Tempo limite excedido (${Math.round(timeoutMs / 1000)}s). Worker Python encerrado (RN-202).`;
-        options?.onProgress?.({ stage: "error", percent: 0, label: message });
-        resolve({
-          runId,
-          stdout: "",
-          stderr: message,
-          truncated: false,
-          executionMs: timeoutMs,
-          timedOut: true,
-          runtimeError: message,
-        });
-      }, ms);
     };
 
     const handleMessage = (event: MessageEvent | ErrorEvent) => {
@@ -545,10 +583,11 @@ export async function runPythonCode(
           label: typeof data.label === "string" ? data.label : "",
         });
         if (stage === "downloading" || stage === "initializing") {
-          armWatchdog(bootstrapTimeoutMs, "bootstrap");
+          armWatchdog(bootstrapTimeoutMs, failToBoot);
         } else if (stage === "running") {
           executionStarted = true;
-          armWatchdog(timeoutMs, "execution");
+          deadline = Date.now() + timeoutMs;
+          armWatchdog(timeoutMs, stopEndlessProgram);
         }
         return;
       }
@@ -556,9 +595,11 @@ export async function runPythonCode(
       if (data.source !== PYODIDE_SANDBOX_SOURCE || data.runId !== runId) {
         return;
       }
+      if (data.type !== undefined) {
+        handleLiveEvent(data.type, data.value);
+        return;
+      }
 
-      settled = true;
-      cleanup();
       const stdoutCap = truncateOutputToByteLimit(
         typeof data.stdout === "string" ? data.stdout : "",
         PYODIDE_MAX_OUTPUT_BYTES,
@@ -567,64 +608,55 @@ export async function runPythonCode(
         typeof data.stderr === "string" ? data.stderr : "",
         PYODIDE_MAX_OUTPUT_BYTES,
       );
+      const runtimeError =
+        typeof data.runtimeError === "string" && data.runtimeError.trim()
+          ? data.runtimeError
+          : null;
 
-      resolve({
-        runId,
-        stdout: stdoutCap.text,
-        stderr: stderrCap.text,
-        truncated: Boolean(data.truncated || stdoutCap.truncated || stderrCap.truncated),
-        executionMs:
-          typeof data.executionMs === "number" && Number.isFinite(data.executionMs)
-            ? Math.max(0, Math.round(data.executionMs))
-            : 0,
-        timedOut: false,
-        bootstrapError:
-          !executionStarted &&
-          typeof data.runtimeError === "string" &&
-          data.runtimeError.trim().length > 0,
-        runtimeError:
-          typeof data.runtimeError === "string" && data.runtimeError.trim()
-            ? data.runtimeError
-            : null,
-      });
+      finish(
+        {
+          stdout: stripTerminalCodes(stdoutCap.text),
+          stderr: stripTerminalCodes(stderrCap.text),
+          truncated: Boolean(data.truncated || stdoutCap.truncated || stderrCap.truncated),
+          executionMs:
+            typeof data.executionMs === "number" && Number.isFinite(data.executionMs)
+              ? Math.max(0, Math.round(data.executionMs))
+              : 0,
+          bootstrapError: !executionStarted && runtimeError !== null,
+          runtimeError,
+          question: typeof data.question === "string" ? stripTerminalCodes(data.question) : null,
+        },
+        // Falha do próprio interpretador: ele não serve mais para a próxima execução.
+        data.crashed !== true,
+      );
     };
 
     const handleError = (event: MessageEvent | ErrorEvent) => {
       // Erro do código do aluno: sem preventDefault ele sobe como erro global da página (telemetria).
       event.preventDefault();
-      if (settled) return;
-      settled = true;
-      cleanup();
-      terminateWorkerInstance(worker, isShared);
-      const errEvent = event as ErrorEvent;
-      const message =
-        errEvent.message ||
-        (executionStarted
-          ? "Erro no Web Worker do Pyodide."
-          : PYODIDE_BOOTSTRAP_ERROR_MESSAGE);
-      options?.onProgress?.({ stage: "error", percent: 0, label: message });
-      resolve({
-        runId,
-        stdout: "",
-        stderr: message,
-        truncated: false,
-        executionMs: 0,
-        timedOut: false,
-        bootstrapError: !executionStarted,
-        runtimeError: message,
-      });
+      fail(
+        (event as ErrorEvent).message ||
+          (executionStarted
+            ? "Erro no Web Worker do Pyodide."
+            : PYODIDE_BOOTSTRAP_ERROR_MESSAGE),
+        { bootstrapError: !executionStarted },
+      );
     };
 
     worker.addEventListener("message", handleMessage);
     worker.addEventListener("error", handleError);
-    armWatchdog(bootstrapTimeoutMs, "bootstrap");
+    options?.signal?.addEventListener("abort", handleAbort);
+    armWatchdog(bootstrapTimeoutMs, failToBoot);
 
     worker.postMessage({
       type: "exec",
       runId,
       code,
+      live: true,
       ...(options?.files ? { files: options.files } : {}),
       ...(options?.entryFile ? { entryFile: options.entryFile } : {}),
+      ...(options?.answers ? { answers: [...options.answers] } : {}),
+      ...(options?.seed !== undefined ? { seed: options.seed } : {}),
       cdnBase: options?.cdnBase ?? resolvePyodideBase(),
     });
   });

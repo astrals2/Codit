@@ -5,6 +5,7 @@ import {
 } from "@/lib/supabase/client";
 import { assertHasAuthenticatedSession } from "@/lib/supabase/session-guard";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
+import { stripTerminalCodes } from "@/modules/sandbox/terminal-text";
 
 export const REMOTE_RUNNER_LANGUAGES = [
   "nodejs",
@@ -426,5 +427,9 @@ async function executeRemoteCode(
     );
   }
 
-  return parsed.data;
+  return {
+    ...parsed.data,
+    stdout: stripTerminalCodes(parsed.data.stdout),
+    stderr: stripTerminalCodes(parsed.data.stderr),
+  };
 }

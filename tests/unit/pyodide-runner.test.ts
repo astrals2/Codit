@@ -5,11 +5,13 @@ import {
   PYODIDE_EXECUTION_TIMEOUT_MS,
   PYODIDE_MAX_OUTPUT_BYTES,
   PYODIDE_SANDBOX_SOURCE,
+  PYODIDE_SLEEP_BUDGET_MS,
   runPythonCode,
   runPythonLessonAssertions,
   truncateOutputToByteLimit,
   type PyodideLoadProgress,
   type PyodideWorkerLike,
+  type RunPythonProgramOptions,
 } from "@/modules/sandbox/pyodide-runner";
 
 class FakeWorker implements PyodideWorkerLike {
@@ -102,6 +104,99 @@ describe("pyodide-runner (Web Worker + watchdog 5s RN-202)", () => {
     expect(result.executionMs).toBe(5000);
     expect(result.runtimeError).toContain("5s");
     expect(stages.some((s) => s.stage === "error")).toBe(true);
+  });
+
+  function startProgram(options: RunPythonProgramOptions = {}) {
+    vi.useFakeTimers();
+    let worker!: FakeWorker;
+    const result = runPythonCode("código", {
+      ...options,
+      workerFactory: () => {
+        worker = new FakeWorker();
+        return worker;
+      },
+    });
+    const { runId } = worker.postedMessages[0] as { runId: string };
+    worker.emitMessage({ type: "progress", runId, stage: "running", percent: 100, label: "" });
+    const emit = (type: string, value: unknown) =>
+      worker.emitMessage({ source: PYODIDE_SANDBOX_SOURCE, runId, type, value });
+    return { worker, runId, emit, result };
+  }
+
+  it("mostra o que já saiu, ao vivo e quando o tempo acaba", async () => {
+    const onOutput = vi.fn();
+    const { emit, result } = startProgram({ onOutput });
+    emit("output", "um\n");
+    emit("output", "\u001b[31mdois\u001b[m\n");
+    await vi.advanceTimersByTimeAsync(50);
+    expect(onOutput.mock.calls).toEqual([["um\ndois\n"]]);
+    await vi.advanceTimersByTimeAsync(PYODIDE_EXECUTION_TIMEOUT_MS);
+    expect(await result).toMatchObject({ timedOut: true, stdout: "um\ndois\n" });
+  });
+
+  it("time.sleep não conta como laço infinito, até o limite", async () => {
+    const { worker, emit, result } = startProgram();
+    emit("sleep", 10_000);
+    await vi.advanceTimersByTimeAsync(14_900);
+    expect(worker.terminated).toBe(false);
+    emit("sleep", 3_600_000);
+    await vi.advanceTimersByTimeAsync(PYODIDE_SLEEP_BUDGET_MS - 10_000 + 100);
+    expect(await result).toMatchObject({ timedOut: true });
+  });
+
+  it("devolve a pergunta do input() e aproveita o interpretador", async () => {
+    const { worker, runId, emit, result } = startProgram({ answers: ["Ana"], seed: 3 });
+    expect(worker.postedMessages[0]).toMatchObject({ answers: ["Ana"], seed: 3, live: true });
+    emit("output", "Idade: ");
+    emit("input", "Idade: ");
+    worker.emitMessage({
+      source: PYODIDE_SANDBOX_SOURCE,
+      runId,
+      stdout: "Idade: ",
+      stderr: "",
+      executionMs: 2,
+      runtimeError: null,
+      question: "Idade: ",
+    });
+    expect(await result).toMatchObject({ question: "Idade: ", runtimeError: null });
+    expect(worker.terminated).toBe(false);
+  });
+
+  it("se o programa engolir a pausa, devolve a pergunta e troca o interpretador", async () => {
+    const { worker, emit, result } = startProgram({ answers: [] });
+    emit("output", "Idade: ");
+    emit("input", "Idade: ");
+    await vi.advanceTimersByTimeAsync(400);
+    expect(await result).toMatchObject({ question: "Idade: ", stdout: "Idade: ", timedOut: false });
+    expect(worker.terminated).toBe(true);
+  });
+
+  it("parar o programa guarda o que já saiu", async () => {
+    const controller = new AbortController();
+    const { worker, emit, result } = startProgram({ signal: controller.signal });
+    emit("output", "1\n");
+    controller.abort();
+    expect(await result).toMatchObject({
+      stdout: "1\n",
+      stderr: "Programa interrompido.",
+      runtimeError: null,
+    });
+    expect(worker.terminated).toBe(true);
+  });
+
+  it("troca o interpretador que quebrou", async () => {
+    const { worker, runId, result } = startProgram();
+    worker.emitMessage({
+      source: PYODIDE_SANDBOX_SOURCE,
+      runId,
+      stdout: "",
+      stderr: "fatal",
+      executionMs: 2,
+      runtimeError: "fatal",
+      crashed: true,
+    });
+    await result;
+    expect(worker.terminated).toBe(true);
   });
 
   it("truncates stdout/stderr strictly at 16 KB max", async () => {

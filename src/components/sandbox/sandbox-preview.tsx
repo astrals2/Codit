@@ -10,6 +10,7 @@ import {
 } from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
 import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
+import { PythonOutput } from "@/components/sandbox/python-output";
 import { ConsoleView } from "@/components/workspace/console-view";
 import { emitProblemToast } from "@/lib/app-toast";
 import { saveFile } from "@/modules/downloads/download-manager";
@@ -20,12 +21,7 @@ import {
   isRemoteRuntimeTarget,
 } from "@/modules/sandbox/language-catalog";
 import {
-  PYODIDE_BOOTSTRAP_ERROR_MESSAGE,
-  PYODIDE_EXECUTION_TIMEOUT_MS,
   resetPyodideWorker,
-  runPythonCode,
-  type PyodideExecResult,
-  type PyodideLoadProgress,
 } from "@/modules/sandbox/pyodide-runner";
 import {
   isRemoteRunnerLanguage,
@@ -58,6 +54,7 @@ import {
   appendRunOutput,
   clearRunLogs,
 } from "@/modules/workspace/run-session-store";
+import { usePythonSession } from "@/modules/sandbox/use-python-session";
 import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
 
 interface SandboxPreviewProps {
@@ -195,20 +192,15 @@ export function SandboxPreview({
 
   useEffect(() => () => clearRunLogs(ownSessionId), [ownSessionId]);
 
-  // Estado Python (Pyodide)
-  const [pythonRunning, setPythonRunning] = useState(false);
-  const [pythonProgressState, setPythonProgressState] = useState<{
-    scope: string;
-    value: PyodideLoadProgress;
-  } | null>(null);
-  const [pythonResultState, setPythonResultState] = useState<{
-    scope: string;
-    value: PyodideExecResult;
-  } | null>(null);
-  const pythonProgress =
-    pythonProgressState?.scope === scopeKey ? pythonProgressState.value : null;
-  const pythonResult =
-    pythonResultState?.scope === scopeKey ? pythonResultState.value : null;
+  const python = usePythonSession(scopeKey, (result) => {
+    clearRunLogs(sessionId);
+    appendRunOutput(sessionId, {
+      stdout: result.stdout,
+      stderr: result.stderr,
+      error: result.runtimeError,
+    });
+  });
+  const startPython = python.start;
 
   // Estado SQL (sql.js WASM)
   const [sqlRunning, setSqlRunning] = useState(false);
@@ -250,29 +242,13 @@ export function SandboxPreview({
     };
   }, [projectTitle, language]);
 
-  const handleRunPython = useCallback(async () => {
-    if (pythonRunning) return;
-    setPythonRunning(true);
-    setPythonResultState(null);
-    try {
-      const result = await runPythonCode(sourceCode, {
-        timeoutMs: PYODIDE_EXECUTION_TIMEOUT_MS,
-        files: projectFiles ?? undefined,
-        entryFile: entryFile ?? undefined,
-        onProgress: (progress) =>
-          setPythonProgressState({ scope: scopeKey, value: progress }),
-      });
-      setPythonResultState({ scope: scopeKey, value: result });
-      clearRunLogs(sessionId);
-      appendRunOutput(sessionId, {
-        stdout: result.stdout,
-        stderr: result.stderr,
-        error: result.runtimeError,
-      });
-    } finally {
-      setPythonRunning(false);
-    }
-  }, [entryFile, projectFiles, pythonRunning, scopeKey, sessionId, sourceCode]);
+  const handleRunPython = useCallback(() => {
+    startPython({
+      code: sourceCode,
+      files: projectFiles ?? undefined,
+      entryFile: entryFile ?? undefined,
+    });
+  }, [entryFile, projectFiles, sourceCode, startPython]);
 
   const handleRunSql = useCallback(async () => {
     if (sqlRunning) return;
@@ -377,7 +353,7 @@ export function SandboxPreview({
       }
 
       if (isPythonPyodide) {
-        void handleRunPython();
+        handleRunPython();
         return;
       }
 
@@ -583,128 +559,23 @@ export function SandboxPreview({
             </button>
             <button
               type="button"
-              onClick={() => void handleRunPython()}
-              disabled={pythonRunning}
+              onClick={(event) => {
+                if (!python.running) handleRunPython();
+                // O segundo clique de um clique duplo não pode parar o que acabou de começar.
+                else if (event.detail < 2) python.stop();
+              }}
               className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
-              {pythonRunning ? "Executando..." : "Executar Python"}
+              {python.running ? "Parar" : "Executar Python"}
             </button>
           </div>
         </div>
 
-        {pythonProgress && pythonProgress.stage !== "ready" ? (
-          <div
-            role="status"
-            className="space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-          >
-            <div className="flex items-center justify-between gap-2 text-[var(--text-primary)]">
-              <span>{pythonProgress.label}</span>
-              <span className="font-mono text-[11px] text-[var(--accent-primary)]">
-                {pythonProgress.percent}%
-              </span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-              <div
-                className="h-full rounded-full bg-[var(--accent-primary)] transition-all duration-300"
-                style={{ width: `${pythonProgress.percent}%` }}
-              />
-            </div>
-          </div>
-        ) : null}
-
-        <div className="flex-1 overflow-auto p-3.5 font-mono text-xs leading-relaxed">
-          {!pythonResult ? (
-            <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 text-center text-[var(--text-secondary)]">
-              <p className="font-mono text-xs font-medium text-[var(--text-primary)]">
-                Python isolado sob demanda (Web Worker + Pyodide WASM)
-              </p>
-              <p className="max-w-sm font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
-                Clique em &ldquo;Executar Python&rdquo; para carregar o runtime
-                no Worker dedicado e capturar stdout/stderr (máx. 16 KB, timeout
-                5s).
-              </p>
-            </div>
-          ) : pythonResult.bootstrapError ? (
-            <div
-              role="alert"
-              className="space-y-2 rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--text-primary)]"
-            >
-              <p className="font-sans text-xs font-semibold text-[var(--status-error)]">
-                {PYODIDE_BOOTSTRAP_ERROR_MESSAGE}
-              </p>
-              {pythonResult.runtimeError &&
-              pythonResult.runtimeError !== PYODIDE_BOOTSTRAP_ERROR_MESSAGE ? (
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  {pythonResult.runtimeError}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => void handleRunPython()}
-                disabled={pythonRunning}
-                className="rounded-md bg-[var(--accent-primary)] px-3 py-1 font-sans text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
-              >
-                Tentar de novo
-              </button>
-            </div>
-          ) : pythonResult.timedOut ? (
-            <div
-              role="alert"
-              className="space-y-1.5 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-[var(--text-primary)]"
-            >
-              <p className="font-semibold text-[var(--accent-primary)]">
-                Execução encerrada pelo watchdog de segurança (5s · RN-202)
-              </p>
-              <p className="text-[11px] text-[var(--text-secondary)]">
-                {pythonResult.runtimeError}
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {pythonResult.stdout ? (
-                <div>
-                  <p className="mb-1 font-mono text-[11px] text-[var(--status-success)]">
-                    stdout
-                  </p>
-                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
-                    {pythonResult.stdout}
-                  </pre>
-                </div>
-              ) : null}
-
-              {pythonResult.stderr ? (
-                <div>
-                  <p className="mb-1 font-mono text-[11px] text-[var(--status-error)]">
-                    stderr
-                  </p>
-                  <pre className="whitespace-pre-wrap break-words rounded-md border border-[var(--status-error)]/35 bg-[var(--status-error)]/10 p-3 text-[var(--status-error)]">
-                    {pythonResult.stderr}
-                  </pre>
-                </div>
-              ) : null}
-
-              {!pythonResult.stdout && !pythonResult.stderr ? (
-                <p className="text-[var(--text-secondary)]">
-                  Execução concluída sem saída no console. Use{" "}
-                  <code className="font-mono text-[var(--text-primary)]">print(...)</code>{" "}
-                  para imprimir valores.
-                </p>
-              ) : null}
-
-              {pythonResult.truncated ? (
-                <p className="text-[11px] text-[var(--accent-primary)]">
-                  Saída truncada no limite de 16 KB.
-                </p>
-              ) : null}
-            </div>
-          )}
-        </div>
+        <PythonOutput session={python} onRetry={handleRunPython} />
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
-            {pythonResult
-              ? `Última execução: ${pythonResult.executionMs}ms`
-              : "Runtime sob demanda · Watchdog 5s"}
+            {python.result ? `Última execução: ${python.result.executionMs}ms` : "Python 3.12"}
           </span>
           <button
             type="button"

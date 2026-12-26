@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import { StudioDriver } from "./helpers/studio";
 import {
   cleanupUsersByIds,
@@ -125,6 +126,53 @@ export default function App() {
       await expect(studio.console).toContainText(
         'O pacote "axios" não existe na prévia',
       );
+    });
+  });
+
+  test("Python: input(), saída ao vivo, parar e erro só com as linhas da pessoa", async ({
+    page,
+  }) => {
+    await withStudent(page, async () => {
+      const studio = await StudioDriver.open(page);
+      const output = page.getByRole("log", { name: "Saída do programa" });
+
+      await test.step("o programa pergunta e continua com as respostas", async () => {
+        await studio.run(
+          "python",
+          'nome = input("Seu nome: ")\nidade = int(input("Idade: "))\nprint("Oi,", nome, idade + 1)',
+        );
+        const field = page.getByRole("textbox", { name: "Seu nome:" });
+        await expect(field).toBeFocused({ timeout: 45_000 });
+        await field.fill("Ana");
+        await field.press("Enter");
+        await page.getByRole("textbox", { name: "Idade:" }).fill("20");
+        await page.getByRole("button", { name: "Enviar" }).click();
+        await expect(output).toHaveText(
+          "Seu nome: Ana\nIdade: 20\nOi, Ana 21\n",
+        );
+        await expectNoSeriousA11yViolations(page);
+      });
+
+      await test.step("a espera aparece ao vivo e dá para parar", async () => {
+        await studio.run(
+          "python",
+          "import time\nfor i in range(9, 0, -1): print(i, flush=True); time.sleep(1)",
+        );
+        await expect(output).toContainText("9");
+        await page.getByRole("button", { name: "Parar", exact: true }).click();
+        await expect(page.getByText("Programa interrompido.")).toBeVisible();
+        await expect(output).toContainText("9");
+      });
+
+      await test.step("o erro mostra o arquivo e a linha da pessoa", async () => {
+        await studio.run("python", 'print("antes")\n1 / 0');
+        await expect(
+          page.getByRole("alert").filter({ hasText: "ZeroDivisionError" }),
+        ).toHaveText(
+          /^Traceback \(most recent call last\):\s+File "main\.py", line 2, in <module>/,
+        );
+        await expect(output).toHaveText("antes\n");
+      });
     });
   });
 });

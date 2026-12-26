@@ -1,13 +1,473 @@
 /**
  * Codit — Dedicated Pyodide Web Worker (RN-202)
- * Carrega Pyodide sob demanda (nunca na main thread), captura stdout/stderr
- * com limite de 16 KB e suporta modo sandbox ("exec") e asserts de lição ("run").
+ * Carrega Pyodide sob demanda (nunca na main thread) e roda programas do Estúdio
+ * ("exec"), testes de lição ("run") e o passo a passo ("trace").
  */
 
 var PYODIDE_CDN_BASE = "https://cdn.jsdelivr.net/pyodide/v0.27.4/full/";
-var MAX_OUTPUT_BYTES = 16 * 1024;
 var LESSON_RUNNER_SOURCE = "codit-lesson-runner";
 var SANDBOX_RUNNER_SOURCE = "codit-pyodide-sandbox";
+
+/**
+ * Lado Python do executor: entrada, saída, erros e arquivos do projeto. Carrega
+ * uma vez por interpretador, num espaço de nomes que o código do aluno não vê.
+ */
+var PYTHON_RUNTIME = String.raw`
+import ast
+import asyncio
+import builtins
+import codecs
+import contextlib
+import importlib
+import io
+import json
+import linecache
+import os
+import random
+import reprlib
+import shutil
+import sys
+import time
+import traceback
+import types
+
+ROOT = "/codit_project"
+THIS_FILE = "codit_runtime.py"
+LESSON_FILE = "<codit-lesson>"
+TRACE_FILE = "<codit-trace>"
+MAX_BYTES = 16 * 1024
+NO_INPUT = (
+    "input() não funciona aqui, porque não há onde digitar a resposta. "
+    "No Estúdio, ele funciona."
+)
+
+
+class Pause(BaseException):
+    """O programa pediu uma resposta que ainda não existe: ele para e recomeça com ela."""
+
+
+class Output(io.RawIOBase):
+    """Saída do programa em bytes, com limite de tamanho e envio ao vivo para a tela."""
+
+    def __init__(self, emit=None):
+        super().__init__()
+        self.emit = emit
+        self.data = bytearray()
+        self.truncated = False
+        self.frozen = False
+        self.decoder = codecs.getincrementaldecoder("utf-8")("ignore")
+
+    def writable(self):
+        return True
+
+    def write(self, chunk):
+        chunk = bytes(chunk)
+        if not self.frozen:
+            kept = chunk[: max(MAX_BYTES - len(self.data), 0)]
+            self.truncated = self.truncated or len(kept) < len(chunk)
+            self.data += kept
+            if kept and self.emit:
+                self.emit("output", self.decoder.decode(kept))
+        return len(chunk)
+
+    def text(self):
+        return self.data.decode("utf-8", "ignore")
+
+
+class Keyboard(io.TextIOBase):
+    """sys.stdin: entrega as respostas já digitadas e pausa o programa quando acabam."""
+
+    def __init__(self, terminal, answers):
+        super().__init__()
+        self.terminal = terminal
+        self.answers = answers
+        self.lines = []
+        self.in_loop = False
+
+    def readable(self):
+        return True
+
+    def fill(self):
+        if self.lines:
+            return
+        if self.answers is None:
+            raise EOFError(NO_INPUT)
+        if not self.answers:
+            self.terminal.pause()
+        self.lines = self.answers.pop(0).split("\n")
+
+    def echo(self, text):
+        self.terminal.stdout.write(text)
+        self.terminal.stdout.flush()
+        return text
+
+    def readline(self, size=-1):
+        self.fill()
+        return self.echo(self.lines.pop(0) + "\n")
+
+    def read(self, size=-1):
+        self.fill()
+        text = "\n".join(self.lines) + "\n"
+        self.lines = []
+        return self.echo(text)
+
+    def readlines(self, hint=-1):
+        return self.read().splitlines(True)
+
+    def __next__(self):
+        # "for linha in sys.stdin" termina no fim do que foi digitado de uma vez.
+        if self.in_loop and not self.lines:
+            self.in_loop = False
+            raise StopIteration
+        self.in_loop = True
+        return self.readline()
+
+
+class BlockingLoop(asyncio.base_events.BaseEventLoop):
+    """O laço do navegador não espera dentro do programa; este espera, como no Python comum."""
+
+    class Clock:
+        def select(self, timeout=None):
+            if timeout is None:
+                raise RuntimeError("O programa ficou esperando algo que nunca vai acontecer.")
+            if timeout > 0:
+                time.sleep(timeout)
+            return []
+
+    def __init__(self):
+        super().__init__()
+        self._selector = self.Clock()
+
+    def _process_events(self, event_list):
+        pass
+
+    def _write_to_self(self):
+        pass
+
+
+def run_async(main, *, debug=None, loop_factory=None):
+    outer = asyncio.events._get_running_loop()
+    asyncio.events._set_running_loop(None)
+    try:
+        with asyncio.Runner(debug=debug, loop_factory=BlockingLoop) as runner:
+            return runner.run(main)
+    finally:
+        asyncio.events._set_running_loop(outer)
+
+
+class Terminal:
+    """Entrada, saída e relógio do programa; tudo volta ao lugar quando ele termina."""
+
+    def __init__(self, answers=None, emit=None):
+        self.emit = emit
+        self.output = Output(emit)
+        self.errors = Output()
+        self.stdout = self.wrap(self.output)
+        self.stderr = self.wrap(self.errors)
+        self.keyboard = Keyboard(self, answers)
+        self.question = None
+
+    def wrap(self, raw):
+        return io.TextIOWrapper(raw, encoding="utf-8", errors="replace", line_buffering=True)
+
+    def pause(self):
+        self.stdout.flush()
+        self.question = self.output.text().rpartition("\n")[2]
+        self.output.frozen = self.errors.frozen = True
+        if self.emit:
+            self.emit("input", self.question)
+        raise Pause()
+
+    def sleep(self, seconds):
+        self.stdout.flush()
+        if self.keyboard.answers:
+            return self.real["sleep"](seconds * 0)
+        if self.emit and seconds > 0:
+            self.emit("sleep", seconds * 1000)
+        return self.real["sleep"](seconds)
+
+    def system(self, command):
+        if str(command).strip() not in ("cls", "clear"):
+            return self.real["system"](command)
+        self.stdout.flush()
+        self.output.data.clear()
+        if self.emit:
+            self.emit("clear", "")
+        return 0
+
+    def __enter__(self):
+        self.real = {"sleep": time.sleep, "system": os.system, "run": asyncio.run}
+        self.streams = sys.stdin, sys.stdout, sys.stderr
+        self.limit = sys.getrecursionlimit()
+        self.main = sys.modules.get("__main__")
+        sys.stdin, sys.stdout, sys.stderr = self.keyboard, self.stdout, self.stderr
+        time.sleep, os.system, asyncio.run = self.sleep, self.system, run_async
+        return self
+
+    def __exit__(self, *_):
+        time.sleep, os.system, asyncio.run = self.real["sleep"], self.real["system"], self.real["run"]
+        sys.stdin, sys.stdout, sys.stderr = self.streams
+        sys.setrecursionlimit(self.limit)
+        sys.modules["__main__"] = self.main
+        for stream in (self.stdout, self.stderr):
+            with contextlib.suppress(ValueError):
+                stream.flush()
+
+
+def short_error(error, file=None):
+    """Última linha do traceback, com a linha do código da pessoa quando houver."""
+    line = error.lineno if isinstance(error, SyntaxError) and error.filename == file else None
+    step = error.__traceback__
+    while step is not None:
+        if step.tb_frame.f_code.co_filename == file:
+            line = step.tb_lineno
+        step = step.tb_next
+    text = traceback.format_exception_only(error)[-1].strip()
+    return f"{text} (linha {line})" if line else text
+
+
+def full_error(error):
+    """Traceback sem os quadros do executor."""
+    report = traceback.TracebackException.from_exception(error)
+    pending = [report]
+    while pending:
+        item = pending.pop()
+        item.stack = traceback.StackSummary.from_list(
+            [frame for frame in item.stack if frame.filename != THIS_FILE]
+        )
+        pending += [other for other in (item.__cause__, item.__context__) if other]
+    text = "".join(report.format())
+    if isinstance(error, ModuleNotFoundError) and error.name:
+        text += (
+            f'O módulo "{error.name}" não está disponível: o Python do Codit roda no '
+            "navegador, com a biblioteca padrão e os arquivos do projeto.\n"
+        )
+    return text
+
+
+def is_catch_all(handler):
+    kinds = getattr(handler.type, "elts", [handler.type])
+    return any(kind is None or getattr(kind, "id", None) == "BaseException" for kind in kinds)
+
+
+class LetPauseThrough(ast.NodeTransformer):
+    """Um except genérico da pessoa não pode engolir a pausa do input()."""
+
+    def visit_Try(self, node):
+        self.generic_visit(node)
+        if any(is_catch_all(handler) for handler in node.handlers):
+            pause = ast.Name(id="__codit_pause__", ctx=ast.Load())
+            handler = ast.ExceptHandler(type=pause, name=None, body=[ast.Raise()])
+            node.handlers.insert(0, ast.copy_location(handler, node))
+        return node
+
+
+def compile_program(source, path):
+    code = compile(source, path, "exec")
+    if "except" not in source:
+        return code
+    tree = LetPauseThrough().visit(ast.parse(source, path))
+    return compile(ast.fix_missing_locations(tree), path, "exec")
+
+
+def write_project(files):
+    os.chdir("/")
+    shutil.rmtree(ROOT, ignore_errors=True)
+    os.makedirs(ROOT)
+    for name, module in list(sys.modules.items()):
+        places = [getattr(module, "__file__", None), *getattr(module, "__path__", [])]
+        if any(str(place).startswith(ROOT) for place in places):
+            del sys.modules[name]
+    linecache.clearcache()
+    importlib.invalidate_caches()
+    for path, content in files.items():
+        full = os.path.normpath(os.path.join(ROOT, path))
+        if "\\" in path or not full.startswith(ROOT + "/"):
+            continue
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as file:
+            file.write(content)
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    os.chdir(ROOT)
+
+
+def run_program(source, files_json, entry, answers_json, seed, emit):
+    write_project({**json.loads(files_json), entry: source})
+    path = os.path.join(ROOT, entry)
+    main = types.ModuleType("__main__")
+    main.__file__ = path
+    main.__builtins__ = builtins
+    builtins.__codit_pause__ = Pause
+    random.seed(seed)
+    error = None
+    with Terminal(json.loads(answers_json), emit) as terminal:
+        sys.modules["__main__"] = main
+        sys.argv = [entry]
+        try:
+            exec(compile_program(source, path), main.__dict__)
+        except Pause:
+            pass
+        except SystemExit as stop:
+            if stop.code and not isinstance(stop.code, int):
+                terminal.stderr.write(f"{stop.code}\n")
+            if stop.code:
+                code = int(stop.code) if isinstance(stop.code, int) else 1
+                terminal.stderr.write(f"O programa terminou com o código {code}.\n")
+        except BaseException as problem:
+            error = short_error(problem)
+            terminal.stderr.write(full_error(problem))
+    asking = terminal.question is not None
+    return json.dumps({
+        "stdout": terminal.output.text(),
+        "stderr": terminal.errors.text().replace(ROOT + "/", ""),
+        "truncated": terminal.output.truncated or terminal.errors.truncated,
+        "runtimeError": None if asking else error,
+        "question": terminal.question,
+    })
+
+
+def show(value):
+    text = repr(value)
+    return text if len(text) <= 500 else text[:500] + "…"
+
+
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def run_lesson(source, cases_json):
+    scope = {}
+    problem = None
+    results = []
+    with Terminal() as terminal:
+        try:
+            exec(compile(source, LESSON_FILE, "exec"), scope)
+        except SystemExit:
+            pass
+        except BaseException as error:
+            problem = short_error(error, LESSON_FILE)
+        for case in json.loads(cases_json):
+            expected = case.get("expected")
+            result = {
+                "id": case["id"],
+                "label": case["label"],
+                "expression": case["expression"],
+                "passed": False,
+                "expectedFormatted": show(expected),
+                "actualFormatted": "erro",
+            }
+            results.append(result)
+            if problem is not None:
+                result["errorMessage"] = problem
+                continue
+            try:
+                actual = eval(case["expression"], scope)
+                if is_number(actual) and is_number(expected):
+                    result["passed"] = abs(float(actual) - float(expected)) <= 1e-9
+                else:
+                    result["passed"] = bool(actual == expected)
+                result["actualFormatted"] = show(actual)
+            except BaseException as error:
+                result["errorMessage"] = short_error(error, LESSON_FILE)
+    printed = terminal.output.text() + terminal.errors.text()
+    lines = [line for line in printed.splitlines() if line][:40]
+    if terminal.output.truncated or terminal.errors.truncated:
+        lines.append("[aviso] Saída truncada no limite de 16 KB.")
+    return json.dumps({"results": results, "runtimeError": problem, "consoleLines": lines})
+
+
+class StepLimit(BaseException):
+    pass
+
+
+def run_trace(source, expression, max_steps):
+    steps = []
+    out = io.StringIO()
+    limit = {"hit": False}
+    short = reprlib.Repr()
+    short.maxstring = short.maxother = 60
+    short.maxlist = short.maxtuple = 8
+    short.maxdict = short.maxset = 6
+    short.maxlevel = 2
+
+    def stack_of(frame):
+        names = []
+        while frame is not None:
+            if frame.f_code.co_filename == TRACE_FILE:
+                name = frame.f_code.co_name
+                names.append("global" if name == "<module>" else name)
+            frame = frame.f_back
+        names.reverse()
+        if not names or names[0] != "global":
+            names.insert(0, "global")
+        return names
+
+    def variables_of(frame):
+        result = {}
+        for name, value in list(frame.f_locals.items()):
+            if name.startswith("_") or callable(value) or isinstance(value, types.ModuleType):
+                continue
+            try:
+                text = short.repr(value)
+            except Exception:
+                text = "?"
+            result[name] = text[:140]
+            if len(result) >= 20:
+                break
+        return result
+
+    def tracer(frame, event, arg):
+        if frame.f_code.co_filename != TRACE_FILE:
+            return None
+        if event == "line":
+            if len(steps) >= max_steps:
+                limit["hit"] = True
+                raise StepLimit()
+            steps.append({
+                "line": frame.f_lineno,
+                "stack": stack_of(frame),
+                "vars": variables_of(frame),
+                "outLength": len(out.getvalue()),
+            })
+        return tracer
+
+    scope = {"__name__": "__main__"}
+    result = None
+    message = None
+    line = None
+    with Terminal(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            code = compile(source, TRACE_FILE, "exec")
+            sys.settrace(tracer)
+            try:
+                with contextlib.suppress(SystemExit):
+                    exec(code, scope)
+                if expression.strip():
+                    value = eval(compile(expression.strip(), "<codit-expr>", "eval"), scope)
+                    result = short.repr(value)[:140]
+            finally:
+                sys.settrace(None)
+        except StepLimit:
+            pass
+        except SyntaxError as error:
+            message = f"SyntaxError: {error.msg}"
+            line = error.lineno
+        except BaseException as error:
+            message = f"{type(error).__name__}: {error}"
+            step = error.__traceback__
+            while step is not None:
+                if step.tb_frame.f_code.co_filename == TRACE_FILE:
+                    line = step.tb_lineno
+                step = step.tb_next
+    return json.dumps({
+        "steps": steps,
+        "output": out.getvalue()[:16000],
+        "result": None if message or limit["hit"] else result,
+        "error": {"message": message[:400], "line": line} if message else None,
+        "limitReached": limit["hit"],
+    })
+`;
 
 // Bloqueia acesso a CacheStorage e IndexedDB da origem antes de executar código Python.
 ["caches", "indexedDB"].forEach(function (apiName) {
@@ -32,26 +492,6 @@ function postProgress(runId, stage, percent, label) {
     percent: percent,
     label: label,
   });
-}
-
-function truncateUtf8(text, maxBytes) {
-  var value = typeof text === "string" ? text : "";
-  if (typeof TextEncoder !== "undefined") {
-    var encoder = new TextEncoder();
-    var bytes = encoder.encode(value);
-    if (bytes.byteLength <= maxBytes) {
-      return { text: value, truncated: false };
-    }
-    var decoder = new TextDecoder("utf-8", { fatal: false });
-    return {
-      text: decoder.decode(bytes.slice(0, maxBytes)),
-      truncated: true,
-    };
-  }
-  if (value.length <= maxBytes) {
-    return { text: value, truncated: false };
-  }
-  return { text: value.slice(0, maxBytes), truncated: true };
 }
 
 // Só aceita a cópia própria da mesma versão (build web) além do CDN fixo.
@@ -182,122 +622,57 @@ async function handleWarmMessage(msg) {
   }
 }
 
+var pythonRuntime = null;
+
+function getPythonRuntime(pyodide) {
+  if (!pythonRuntime) {
+    var scope = pyodide.runPython("{'__name__': 'codit_runtime'}");
+    pyodide.runPython(PYTHON_RUNTIME, { globals: scope, filename: "codit_runtime.py" });
+    pythonRuntime = {
+      runProgram: scope.get("run_program"),
+      runLesson: scope.get("run_lesson"),
+      runTrace: scope.get("run_trace"),
+    };
+  }
+  return pythonRuntime;
+}
+
 async function handleExecMessage(msg) {
   var runId = msg.runId;
   var code = typeof msg.code === "string" ? msg.code : "";
-  var projectFiles =
-    msg.files && typeof msg.files === "object" ? msg.files : null;
+  var projectFiles = msg.files && typeof msg.files === "object" ? msg.files : {};
   var entryFile = typeof msg.entryFile === "string" ? msg.entryFile : "main.py";
   var startedAt = Date.now();
+
+  // Uma aba aberta antes da atualização espera só a mensagem final.
+  function emit(type, value) {
+    if (!msg.live) return;
+    self.postMessage({ source: SANDBOX_RUNNER_SOURCE, runId: runId, type: type, value: value });
+  }
 
   try {
     var pyodide = await ensurePyodide(runId, msg.cdnBase);
     postProgress(runId, "running", 100, "Executando código Python...");
-
-    pyodide.globals.set("__codit_exec_code", code);
-    pyodide.globals.set(
-      "__codit_project_files_json",
-      projectFiles ? JSON.stringify(projectFiles) : "null",
+    var parsed = JSON.parse(
+      getPythonRuntime(pyodide).runProgram(
+        code,
+        JSON.stringify(projectFiles),
+        entryFile,
+        JSON.stringify(Array.isArray(msg.answers) ? msg.answers : null),
+        typeof msg.seed === "number" ? msg.seed : Date.now(),
+        emit,
+      ),
     );
-    pyodide.globals.set("__codit_entry_file", entryFile);
-    pyodide.globals.set("__codit_max_bytes", MAX_OUTPUT_BYTES);
-
-    var rawJson = await pyodide.runPythonAsync(`
-import io, json, contextlib, traceback, os, sys, shutil, importlib
-
-_project_root = "/codit_project"
-if os.path.exists(_project_root):
-    shutil.rmtree(_project_root, ignore_errors=True)
-os.makedirs(_project_root, exist_ok=True)
-
-_project_files = json.loads(__codit_project_files_json) if __codit_project_files_json != "null" else None
-_entry_path = "<codit-sandbox>"
-
-if isinstance(_project_files, dict) and len(_project_files) > 0:
-    _loaded_modules = []
-    for _rel_path, _content in _project_files.items():
-        if not isinstance(_rel_path, str) or not isinstance(_content, str):
-            continue
-        if _rel_path.startswith("/") or ".." in _rel_path.split("/") or "\\\\" in _rel_path:
-            continue
-        _full_path = os.path.join(_project_root, _rel_path)
-        _parent = os.path.dirname(_full_path)
-        if _parent:
-            os.makedirs(_parent, exist_ok=True)
-        with open(_full_path, "w", encoding="utf-8") as _fp:
-            _fp.write(_content)
-        if _rel_path.endswith(".py"):
-            _mod_name = _rel_path[:-3].replace("/", ".")
-            _loaded_modules.append(_mod_name)
-            _top = _mod_name.split(".")[0]
-            if _top:
-                _loaded_modules.append(_top)
-    if _project_root not in sys.path:
-        sys.path.insert(0, _project_root)
-    for _m in set(_loaded_modules):
-        sys.modules.pop(_m, None)
-    importlib.invalidate_caches()
-    os.chdir(_project_root)
-    if __codit_entry_file in _project_files:
-        _entry_path = os.path.join(_project_root, __codit_entry_file)
-
-class _CappedIO(io.StringIO):
-    def __init__(self, max_bytes):
-        super().__init__()
-        self._max_bytes = max_bytes
-        self._bytes = 0
-        self.truncated = False
-
-    def write(self, s):
-        if not isinstance(s, str):
-            s = str(s)
-        encoded = s.encode("utf-8", errors="replace")
-        remaining = self._max_bytes - self._bytes
-        if remaining <= 0:
-            self.truncated = True
-            return len(s)
-        if len(encoded) > remaining:
-            self.truncated = True
-            chunk = encoded[:remaining].decode("utf-8", errors="ignore")
-            self._bytes = self._max_bytes
-            super().write(chunk)
-            return len(s)
-        self._bytes += len(encoded)
-        return super().write(s)
-
-_stdout = _CappedIO(int(__codit_max_bytes))
-_stderr = _CappedIO(int(__codit_max_bytes))
-_ns = {"__name__": "__main__", "__file__": _entry_path}
-_runtime_error = None
-
-try:
-    with contextlib.redirect_stdout(_stdout), contextlib.redirect_stderr(_stderr):
-        exec(compile(__codit_exec_code, _entry_path, "exec"), _ns)
-except Exception as exc:
-    _runtime_error = f"{type(exc).__name__}: {exc}"
-    _stderr.write(traceback.format_exc())
-
-json.dumps({
-    "stdout": _stdout.getvalue(),
-    "stderr": _stderr.getvalue(),
-    "truncated": bool(_stdout.truncated or _stderr.truncated),
-    "runtimeError": _runtime_error,
-})
-`);
-
-    var parsed = JSON.parse(rawJson);
-    var outCap = truncateUtf8(parsed.stdout || "", MAX_OUTPUT_BYTES);
-    var errCap = truncateUtf8(parsed.stderr || "", MAX_OUTPUT_BYTES);
-
     self.postMessage({
       source: SANDBOX_RUNNER_SOURCE,
       runId: runId,
-      stdout: outCap.text,
-      stderr: errCap.text,
-      truncated: Boolean(parsed.truncated || outCap.truncated || errCap.truncated),
+      stdout: parsed.stdout,
+      stderr: parsed.stderr,
+      truncated: parsed.truncated,
       executionMs: Math.max(1, Date.now() - startedAt),
       timedOut: false,
-      runtimeError: parsed.runtimeError || null,
+      runtimeError: parsed.runtimeError,
+      question: parsed.question,
     });
   } catch (err) {
     var message =
@@ -314,6 +689,7 @@ json.dumps({
       executionMs: Math.max(1, Date.now() - startedAt),
       timedOut: false,
       runtimeError: message,
+      crashed: true,
     });
   }
 }
@@ -328,107 +704,9 @@ async function handleLessonRunMessage(msg) {
     var pyodide = await ensurePyodide(runId, msg.cdnBase);
     postProgress(runId, "running", 100, "Executando testes em Python...");
 
-    pyodide.globals.set("__codit_user_code", userCode);
-    pyodide.globals.set("__codit_cases_json", JSON.stringify(testCases));
-    pyodide.globals.set("__codit_max_bytes", MAX_OUTPUT_BYTES);
-
-    var rawJson = await pyodide.runPythonAsync(`
-import io, json, contextlib
-
-class _CappedIO(io.StringIO):
-    def __init__(self, max_bytes):
-        super().__init__()
-        self._max_bytes = max_bytes
-        self._bytes = 0
-        self.truncated = False
-
-    def write(self, s):
-        if not isinstance(s, str):
-            s = str(s)
-        encoded = s.encode("utf-8", errors="replace")
-        remaining = self._max_bytes - self._bytes
-        if remaining <= 0:
-            self.truncated = True
-            return len(s)
-        if len(encoded) > remaining:
-            self.truncated = True
-            chunk = encoded[:remaining].decode("utf-8", errors="ignore")
-            self._bytes = self._max_bytes
-            super().write(chunk)
-            return len(s)
-        self._bytes += len(encoded)
-        return super().write(s)
-
-_stdout = _CappedIO(int(__codit_max_bytes))
-_stderr = _CappedIO(int(__codit_max_bytes))
-_ns = {}
-_runtime_error = None
-_results = []
-_cases = json.loads(__codit_cases_json)
-
-try:
-    with contextlib.redirect_stdout(_stdout), contextlib.redirect_stderr(_stderr):
-        exec(compile(__codit_user_code, "<codit-lesson>", "exec"), _ns)
-except Exception as exc:
-    _runtime_error = f"{type(exc).__name__}: {exc}"
-
-for _tc in _cases:
-    if _runtime_error is not None:
-        _results.append({
-            "id": _tc["id"],
-            "label": _tc["label"],
-            "expression": _tc["expression"],
-            "passed": False,
-            "expectedFormatted": json.dumps(_tc.get("expected")),
-            "actualFormatted": "erro",
-            "errorMessage": _runtime_error,
-        })
-        continue
-    try:
-        with contextlib.redirect_stdout(_stdout), contextlib.redirect_stderr(_stderr):
-            _actual = eval(_tc["expression"], _ns)
-        _expected = _tc.get("expected")
-        if (
-            isinstance(_actual, (int, float))
-            and not isinstance(_actual, bool)
-            and isinstance(_expected, (int, float))
-            and not isinstance(_expected, bool)
-        ):
-            _passed = abs(float(_actual) - float(_expected)) <= 1e-9
-        else:
-            _passed = _actual == _expected
-        _results.append({
-            "id": _tc["id"],
-            "label": _tc["label"],
-            "expression": _tc["expression"],
-            "passed": bool(_passed),
-            "expectedFormatted": json.dumps(_expected),
-            "actualFormatted": json.dumps(_actual, default=str),
-        })
-    except Exception as exc:
-        _results.append({
-            "id": _tc["id"],
-            "label": _tc["label"],
-            "expression": _tc["expression"],
-            "passed": False,
-            "expectedFormatted": json.dumps(_tc.get("expected")),
-            "actualFormatted": "erro",
-            "errorMessage": f"{type(exc).__name__}: {exc}",
-        })
-
-_combined = _stdout.getvalue() + _stderr.getvalue()
-_logs = [line for line in _combined.splitlines() if line][:40]
-if _stdout.truncated or _stderr.truncated:
-    _logs.append("[aviso] Saída truncada no limite de 16 KB.")
-
-json.dumps({
-    "results": _results,
-    "runtimeError": _runtime_error,
-    "consoleLines": _logs,
-})
-`);
-
-    var parsed = JSON.parse(rawJson);
+    var parsed = JSON.parse(
+      getPythonRuntime(pyodide).runLesson(userCode, JSON.stringify(testCases)),
+    );
     self.postMessage({
       source: LESSON_RUNNER_SOURCE,
       runId: runId,
@@ -480,109 +758,9 @@ async function handleTraceMessage(msg) {
     var pyodide = await ensurePyodide(runId, msg.cdnBase);
     postProgress(runId, "running", 100, "Executando passo a passo...");
 
-    pyodide.globals.set("__codit_trace_code", code);
-    pyodide.globals.set("__codit_trace_expr", expression);
-    pyodide.globals.set("__codit_trace_max", TRACE_MAX_STEPS);
-
-    var rawJson = await pyodide.runPythonAsync(`
-import io, json, sys, contextlib, reprlib, types
-
-_FILE = "<codit-trace>"
-_steps = []
-_out = io.StringIO()
-_limit = {"hit": False}
-_repr = reprlib.Repr()
-_repr.maxstring = 60
-_repr.maxother = 60
-_repr.maxlist = 8
-_repr.maxtuple = 8
-_repr.maxdict = 6
-_repr.maxset = 6
-_repr.maxlevel = 2
-
-class _CoditLimit(BaseException):
-    pass
-
-def _stack(frame):
-    names = []
-    f = frame
-    while f is not None:
-        if f.f_code.co_filename == _FILE:
-            names.append("global" if f.f_code.co_name == "<module>" else f.f_code.co_name)
-        f = f.f_back
-    names.reverse()
-    if not names or names[0] != "global":
-        names.insert(0, "global")
-    return names
-
-def _vars(frame):
-    result = {}
-    for name, value in list(frame.f_locals.items()):
-        if name.startswith("_") or callable(value) or isinstance(value, types.ModuleType):
-            continue
-        try:
-            text = _repr.repr(value)
-        except Exception:
-            text = "?"
-        result[name] = text[:140]
-        if len(result) >= 20:
-            break
-    return result
-
-def _tracer(frame, event, arg):
-    if frame.f_code.co_filename != _FILE:
-        return None
-    if event == "line":
-        if len(_steps) >= int(__codit_trace_max):
-            _limit["hit"] = True
-            raise _CoditLimit()
-        _steps.append({
-            "line": frame.f_lineno,
-            "stack": _stack(frame),
-            "vars": _vars(frame),
-            "outLength": len(_out.getvalue()),
-        })
-    return _tracer
-
-_ns = {"__name__": "__main__"}
-_result = None
-_error = None
-_error_line = None
-
-try:
-    with contextlib.redirect_stdout(_out), contextlib.redirect_stderr(_out):
-        _code_obj = compile(__codit_trace_code, _FILE, "exec")
-        sys.settrace(_tracer)
-        try:
-            exec(_code_obj, _ns)
-            if __codit_trace_expr.strip():
-                _value = eval(compile(__codit_trace_expr.strip(), "<codit-expr>", "eval"), _ns)
-                _result = _repr.repr(_value)[:140]
-        finally:
-            sys.settrace(None)
-except _CoditLimit:
-    pass
-except SyntaxError as exc:
-    _error = f"SyntaxError: {exc.msg}"
-    _error_line = exc.lineno
-except BaseException as exc:
-    _error = f"{type(exc).__name__}: {exc}"
-    _tb = exc.__traceback__
-    while _tb is not None:
-        if _tb.tb_frame.f_code.co_filename == _FILE:
-            _error_line = _tb.tb_lineno
-        _tb = _tb.tb_next
-
-json.dumps({
-    "steps": _steps,
-    "output": _out.getvalue()[:16000],
-    "result": None if (_error or _limit["hit"]) else _result,
-    "error": {"message": _error[:400], "line": _error_line} if _error else None,
-    "limitReached": _limit["hit"],
-})
-`);
-
-    var parsed = JSON.parse(rawJson);
+    var parsed = JSON.parse(
+      getPythonRuntime(pyodide).runTrace(code, expression, TRACE_MAX_STEPS),
+    );
     parsed.source = TRACE_SOURCE;
     parsed.runId = runId;
     parsed.executionMs = Math.max(1, Date.now() - startedAt);
