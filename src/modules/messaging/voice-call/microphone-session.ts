@@ -7,6 +7,7 @@ import {
   stopMediaStream,
 } from "@/modules/messaging/webrtc-media";
 import {
+  applyMicrophoneGain,
   getMicrophoneSourceTrack,
   updateMicrophoneGain,
   voicePrefsStore,
@@ -96,6 +97,10 @@ export class MicrophoneSession {
   private activeStream: MediaStream | null = null;
   private muted = false;
   private closed = false;
+  /** Microfone que veio de outro aparelho (Codit Connect). */
+  private external: MediaStreamTrack | null = null;
+  /** O externo sumiu: nada reabre o deste aparelho até a pessoa pedir. */
+  private parked = false;
   /** Só a abertura mais recente vale; as anteriores são descartadas ao chegar. */
   private generation = 0;
   private failures = 0;
@@ -123,11 +128,37 @@ export class MicrophoneSession {
     await this.open();
   }
 
+  /** Passa a falar por uma faixa de outro aparelho e solta o microfone deste. */
+  async useExternal(track: MediaStreamTrack): Promise<boolean> {
+    this.external = track;
+    return this.retry();
+  }
+
+  /** Pedido da pessoa: volta ao microfone deste aparelho. */
+  async useOwn(): Promise<boolean> {
+    this.external = null;
+    return this.retry();
+  }
+
+  /** A fonte externa sumiu: mudo, com o motivo, sem religar captura nenhuma. */
+  park(message: string): void {
+    if (this.closed) {
+      return;
+    }
+    this.external = null;
+    this.parked = true;
+    this.generation += 1;
+    this.clearTimer();
+    this.release();
+    this.host.onLost(message);
+  }
+
   /** Pedido da pessoa: tenta agora, sem esperar a recuperação automática. */
   async retry(): Promise<boolean> {
     if (this.closed) {
       return false;
     }
+    this.parked = false;
     this.failures = 0;
     try {
       await this.open();
@@ -222,6 +253,14 @@ export class MicrophoneSession {
     prefs: VoicePrefs,
     isCurrent: () => boolean,
   ): Promise<MediaStream> {
+    if (this.external) {
+      // Cópia: parar esta captura não pode encerrar a ligação com o outro aparelho.
+      return applyMicrophoneGain(
+        new MediaStream([this.external.clone()]),
+        prefs.inputVolume,
+        { always: true },
+      );
+    }
     const attempts = [
       prefs,
       // Android e Firefox não abrem dois microfones: solta o atual e tenta de novo.
@@ -348,6 +387,9 @@ export class MicrophoneSession {
     }
     const before = this.devices;
     this.devices = after;
+    if (this.external || this.parked) {
+      return;
+    }
     const reopen = this.isLive()
       ? shouldReopenMicrophone({
           before,
@@ -367,7 +409,10 @@ export class MicrophoneSession {
   private handlePrefsChange(): void {
     const before = this.appliedPrefs;
     const after = voicePrefsStore.read();
-    if (needsReopen(before, after)) {
+    if (this.parked) {
+      return;
+    }
+    if (!this.external && needsReopen(before, after)) {
       this.failures = 0;
       this.schedule(SETTLE_MS);
       return;

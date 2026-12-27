@@ -9,6 +9,9 @@ import {
   SliderRow,
   ToggleRow,
 } from "@/components/settings/settings-controls";
+import { ButtonLink } from "@/components/ui/button";
+import { useFeatureFlag } from "@/lib/use-feature-flag";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   applyMicrophoneGain,
   isDefaultVoicePrefs,
@@ -26,6 +29,8 @@ const DEFAULT_OPTION = { value: "", label: "Padrão do sistema" } as const;
 type MicTestState = "idle" | "starting" | "running";
 
 export function VoiceVideoSettingsPanel() {
+  const { t } = useI18n();
+  const canConnect = useFeatureFlag("coditConnect");
   const prefs = voicePrefsStore.useValue();
   const [inputs, setInputs] = useState<AudioDeviceOption[]>([]);
   const [outputs, setOutputs] = useState<AudioDeviceOption[]>([]);
@@ -159,6 +164,11 @@ export function VoiceVideoSettingsPanel() {
         }
       >
         <SettingsGroupTitle>Dispositivos</SettingsGroupTitle>
+        {canConnect ? (
+          <ButtonLink href="/conectar" variant="secondary" className="self-start">
+            {t("connect.phone.settingsLink")}
+          </ButtonLink>
+        ) : null}
         <div className="grid gap-3 lg:grid-cols-2">
           <SelectRow
             label="Microfone"

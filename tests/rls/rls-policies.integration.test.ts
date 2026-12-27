@@ -2125,4 +2125,187 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     const { data: deleted } = await anon.rpc("get_public_project", { p_id: publicId });
     expect(deleted ?? []).toHaveLength(0);
   });
+
+  describe("Codit Connect (celular como câmera e microfone)", () => {
+    let owner: TestActor;
+    let friend: TestActor;
+    let conversationId: string;
+
+    interface Pairing {
+      id: string;
+      token: string;
+      code: string;
+      primary_key: string;
+    }
+
+    async function openPairing(actor = owner): Promise<Pairing> {
+      const { data, error } = await actor.client
+        .rpc("create_companion_session", { p_conversation_id: conversationId })
+        .single<Pairing>();
+      expect(error).toBeNull();
+      return data!;
+    }
+
+    async function claim(actor: TestActor, secret: string) {
+      const { data, error } = await actor.client
+        .rpc("claim_companion_session", { p_secret: secret, p_device_label: "Celular" })
+        .single<{ result: string; id: string | null; call_title: string | null }>();
+      expect(error).toBeNull();
+      return data!;
+    }
+
+    async function canJoinTopic(actor: TestActor, sessionId: string): Promise<boolean> {
+      const channel = actor.client.channel(`codit:companion:${sessionId}`, {
+        config: { private: true },
+      });
+      const status = await new Promise<string>((resolve) => {
+        const timeout = setTimeout(() => resolve("TIMEOUT"), 4000);
+        channel.subscribe((next) => {
+          clearTimeout(timeout);
+          resolve(next);
+        });
+      });
+      await actor.client.removeChannel(channel);
+      return status === "SUBSCRIBED";
+    }
+
+    beforeAll(async () => {
+      owner = await createSignedInActor("connectowner");
+      friend = await createSignedInActor("connectfriend");
+      await admin.from("friendships").insert({
+        requester_id: owner.id,
+        addressee_id: friend.id,
+        status: "accepted",
+      });
+      const { data, error } = await owner.client.rpc("get_or_create_direct_conversation", {
+        p_friend_id: friend.id,
+      });
+      expect(error).toBeNull();
+      conversationId = data as string;
+    });
+
+    it("só quem está na conversa cria, e a tabela não é lida direto", async () => {
+      const asAnon = await anon.rpc("create_companion_session", {
+        p_conversation_id: conversationId,
+      });
+      expect(asAnon.error).not.toBeNull();
+      const asStranger = await userC.client.rpc("create_companion_session", {
+        p_conversation_id: conversationId,
+      });
+      expect(asStranger.error?.message).toContain("companion_not_allowed");
+
+      const pairing = await openPairing();
+      expect(pairing.code).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+      for (const table of ["companion_sessions", "companion_claim_failures"]) {
+        const read = await owner.client.from(table).select("*");
+        expect(read.error).not.toBeNull();
+      }
+      const { data: stored } = await admin
+        .from("companion_sessions")
+        .select("*")
+        .eq("id", pairing.id)
+        .single();
+      expect(JSON.stringify(stored)).not.toContain(pairing.token);
+      expect(JSON.stringify(stored)).not.toContain(pairing.code);
+    });
+
+    it("o código vale uma vez, só na mesma conta, e o celular não se aprova", async () => {
+      const pairing = await openPairing();
+      // A outra pessoa da chamada, mesmo com o código certo, não conecta aparelho.
+      expect(await claim(friend, pairing.code)).toMatchObject({ result: "invalid", id: null });
+
+      expect(await claim(owner, pairing.code)).toMatchObject({
+        result: "ok",
+        id: pairing.id,
+        call_title: "Teste RLS CONNECTFRIEND",
+      });
+      expect((await claim(owner, pairing.code)).result).toBe("invalid");
+      expect((await claim(owner, pairing.token)).result).toBe("invalid");
+
+      const approve = (actor: TestActor, key: string) =>
+        actor.client.rpc("approve_companion_session", {
+          p_session_id: pairing.id,
+          p_primary_key: key,
+        });
+      expect((await approve(owner, "chave-errada")).data).toBe(false);
+      expect((await approve(friend, pairing.primary_key)).data).toBe(false);
+      expect((await approve(owner, pairing.primary_key)).data).toBe(true);
+      expect((await approve(owner, pairing.primary_key)).data).toBe(false);
+    });
+
+    it("o canal é só do dono e fecha quando a sessão termina", async () => {
+      const pairing = await openPairing();
+      expect(await canJoinTopic(owner, pairing.id)).toBe(true);
+      expect(await canJoinTopic(friend, pairing.id)).toBe(false);
+
+      const seenByFriend = await friend.client.rpc("get_companion_session", {
+        p_session_id: pairing.id,
+      });
+      expect(seenByFriend.data).toEqual([]);
+      const endedByFriend = await friend.client.rpc("end_companion_session", {
+        p_session_id: pairing.id,
+      });
+      expect(endedByFriend.data).toBe(false);
+
+      const ended = await owner.client.rpc("end_companion_session", { p_session_id: pairing.id });
+      expect(ended.data).toBe(true);
+      expect(await canJoinTopic(owner, pairing.id)).toBe(false);
+      expect((await claim(owner, pairing.token)).result).toBe("invalid");
+    });
+
+    it("código vencido não entra, e um pareamento novo encerra o anterior", async () => {
+      const first = await openPairing();
+      const second = await openPairing();
+      const { data: previous } = await owner.client
+        .rpc("get_companion_session", { p_session_id: first.id })
+        .single<{ status: string }>();
+      expect(previous?.status).toBe("ended");
+
+      await admin
+        .from("companion_sessions")
+        .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+        .eq("id", second.id);
+      await admin.from("companion_claim_failures").delete().eq("user_id", owner.id);
+      expect((await claim(owner, second.token)).result).toBe("invalid");
+    });
+
+    it("cinco erros bloqueiam até o código certo, e criar tem limite", async () => {
+      await admin.from("companion_claim_failures").delete().eq("user_id", owner.id);
+      const pairing = await openPairing();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect((await claim(owner, `ERRADO${attempt}`)).result).toBe("invalid");
+      }
+      expect((await claim(owner, pairing.code)).result).toBe("blocked");
+
+      const attempts = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          owner.client.rpc("create_companion_session", { p_conversation_id: conversationId }),
+        ),
+      );
+      expect(attempts.some((item) => item.error?.message.includes("companion_rate_limited"))).toBe(
+        true,
+      );
+    });
+
+    it("quem sai da conversa perde o pareamento aberto", async () => {
+      const { data: group, error: groupError } = await friend.client.rpc(
+        "create_group_conversation",
+        { p_title: "Grupo Connect", p_member_ids: [owner.id] },
+      );
+      expect(groupError).toBeNull();
+      await admin.from("companion_sessions").delete().eq("owner_id", owner.id);
+      await admin.from("companion_claim_failures").delete().eq("user_id", owner.id);
+      const { data: pairing } = await owner.client
+        .rpc("create_companion_session", { p_conversation_id: group })
+        .single<Pairing>();
+      expect(await canJoinTopic(owner, pairing!.id)).toBe(true);
+
+      const left = await owner.client.rpc("remove_or_leave_group_member", {
+        p_conversation_id: group,
+      });
+      expect(left.error).toBeNull();
+      expect((await claim(owner, pairing!.token)).result).toBe("invalid");
+      expect(await canJoinTopic(owner, pairing!.id)).toBe(false);
+    });
+  });
 });

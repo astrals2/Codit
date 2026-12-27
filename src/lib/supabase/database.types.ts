@@ -3146,6 +3146,41 @@ export type Database = {
         };
         Returns: boolean;
       };
+      create_companion_session: {
+        Args: { p_conversation_id: string };
+        Returns: {
+          id: string;
+          token: string;
+          code: string;
+          primary_key: string;
+          expires_at: string;
+        }[];
+      };
+      claim_companion_session: {
+        Args: { p_secret: string; p_device_label: string };
+        Returns: {
+          result: "ok" | "invalid" | "blocked";
+          id: string | null;
+          call_title: string | null;
+          expires_at: string | null;
+        }[];
+      };
+      get_companion_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          status: "waiting" | "requested" | "approved" | "ended";
+          device_label: string | null;
+          expires_at: string;
+        }[];
+      };
+      approve_companion_session: {
+        Args: { p_session_id: string; p_primary_key: string };
+        Returns: boolean;
+      };
+      end_companion_session: {
+        Args: { p_session_id: string };
+        Returns: boolean;
+      };
       try_parse_uuid: {
         Args: {
           p_raw: string;

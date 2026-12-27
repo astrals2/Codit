@@ -15,10 +15,14 @@ import {
   resolveWebRtcIceServers,
   type CallSignalEnvelope,
 } from "@/modules/messaging/messaging-schemas";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
+import type { CompanionHost } from "@/modules/messaging/companion/companion-host";
+import type { CompanionMedia } from "@/modules/messaging/companion/companion-protocol";
 import {
   acquireCameraVideoStream,
   acquireScreenShareStream,
   createVoiceActivityMonitor,
+  createCompanionCameraStream,
   isAuthorizedCameraTrack,
   isAuthorizedScreenShareTrack,
   MediaCaptureCancelledError,
@@ -87,6 +91,7 @@ import {
   type PeerConnectionEntry,
   type VoiceCallManagerOptions,
   type VoiceCallSnapshot,
+  type CallMediaSource,
 } from "@/modules/messaging/voice-call/voice-call-types";
 
 export {
@@ -178,6 +183,9 @@ export class VoiceCallSessionManager {
   
   
   
+  private companion: CompanionHost | null = null;
+  private cameraSource: CallMediaSource = "computer";
+  private microphoneSource: CallMediaSource = "computer";
   private readonly microphone = new MicrophoneSession({
     onReady: (stream) => this.publishMicrophone(stream),
     onLost: (message) => {
@@ -331,13 +339,23 @@ export class VoiceCallSessionManager {
       localCameraStream: this.localCameraStream,
       localScreenStream: this.localScreenStream,
       hasMicrophone: this.hasMicrophone,
-      microphoneLabel: this.microphone.label,
+      microphoneLabel:
+        (this.microphoneSource === "phone" && this.companion?.snapshot.deviceLabel) ||
+        this.microphone.label,
       micWarning: this.micWarning,
       isMuted: this.isMuted,
       isDeafened: this.isDeafened,
       isCameraEnabled: this.isCameraEnabled,
-      cameraFacingMode: this.cameraFacingMode,
+      cameraFacingMode:
+        this.cameraSource === "phone" && this.companion
+          ? this.companion.facing
+          : this.cameraFacingMode,
       isScreenSharing: this.isScreenSharing,
+      companion: this.companion && {
+        ...this.companion.snapshot,
+        cameraSource: this.cameraSource,
+        microphoneSource: this.microphoneSource,
+      },
       startedAt: this.startedAt,
       error: this.error,
       diagnostics: this.telemetry.diagnostics,
@@ -378,6 +396,11 @@ export class VoiceCallSessionManager {
 
   private emit(): void {
     if (!this.disposed) {
+      this.companion?.reportUsage({
+        camera: this.isCameraEnabled && this.cameraSource === "phone",
+        microphone: this.hasMicrophone && this.microphoneSource === "phone",
+        muted: this.isMuted,
+      });
       this.onStateChange(this.getSnapshot());
     }
   }
@@ -529,6 +552,10 @@ export class VoiceCallSessionManager {
   async retryMicrophone(): Promise<boolean> {
     if (this.disposed) {
       return false;
+    }
+    // Sem o microfone do celular, este clique é o pedido para usar o do computador.
+    if (this.microphoneSource === "phone" && !this.companion?.microphoneTrack) {
+      this.microphoneSource = "computer";
     }
     const ready = await this.microphone.retry();
     if (this.disposed) {
@@ -1323,6 +1350,138 @@ export class VoiceCallSessionManager {
     return this.everConnectedPeers.size > 0;
   }
 
+  /** Mostra o código para usar o celular como câmera e microfone desta chamada. */
+  async connectCompanion(): Promise<void> {
+    if (this.disposed || !isFeatureEnabled("coditConnect")) {
+      return;
+    }
+    const { CompanionHost } = await import(
+      "@/modules/messaging/companion/companion-host"
+    );
+    if (
+      this.disposed ||
+      (this.companion && this.companion.snapshot.phase !== "ended")
+    ) {
+      return;
+    }
+    const companion: CompanionHost = new CompanionHost({
+      client: this.client,
+      conversationId: this.conversationId,
+      iceServers: () => this.iceServers,
+      onMedia: (media, previous) => {
+        if (this.companion === companion) {
+          void this.followCompanion(media, previous);
+        }
+      },
+      onEnded: () => {
+        if (this.companion === companion) {
+          this.releaseCompanion();
+        }
+      },
+      onChange: () => {
+        if (this.companion === companion && !this.disposed) {
+          this.emit();
+        }
+      },
+    });
+    this.companion = companion;
+    this.emit();
+    await companion.start();
+  }
+
+  async approveCompanion(): Promise<boolean> {
+    return (await this.companion?.approve()) ?? false;
+  }
+
+  /** Também dispensa o aviso de um celular que já saiu. */
+  disconnectCompanion(): void {
+    this.companion?.close();
+    this.companion = null;
+    this.emit();
+  }
+
+  /**
+   * A pessoa aprovou o celular aqui e ligou a fonte lá: ela passa a valer na chamada.
+   * Desligou lá: some da chamada, sem ligar nada deste aparelho no lugar.
+   */
+  private async followCompanion(media: CompanionMedia, previous: CompanionMedia): Promise<void> {
+    if (media.microphone !== previous.microphone) {
+      if (media.microphone) {
+        await this.selectMicrophoneSource("phone");
+      } else if (this.microphoneSource === "phone") {
+        this.microphone.park(translateForScreen("connect.mic.off"));
+      }
+    }
+    if (media.camera !== previous.camera) {
+      if (media.camera) {
+        await this.selectCameraSource("phone");
+      } else if (this.cameraSource === "phone") {
+        await this.stopCamera();
+      }
+    }
+  }
+
+  /** O celular saiu: o que dependia dele para, e nada deste aparelho liga sozinho. */
+  private releaseCompanion(): void {
+    const usedMicrophone = this.microphoneSource === "phone";
+    const usedCamera = this.cameraSource === "phone";
+    this.microphoneSource = "computer";
+    this.cameraSource = "computer";
+    if (this.disposed) {
+      return;
+    }
+    if (usedMicrophone) {
+      this.microphone.park(translateForScreen("connect.mic.lost"));
+    }
+    if (usedCamera) {
+      void this.stopCamera();
+    }
+  }
+
+  async selectMicrophoneSource(source: CallMediaSource): Promise<boolean> {
+    const track = source === "phone" ? (this.companion?.microphoneTrack ?? null) : null;
+    if (this.disposed || (source === "phone" && !track)) {
+      return false;
+    }
+    this.microphoneSource = source;
+    // O mudo continua como estava: trocar de microfone não abre a voz de ninguém.
+    const ready = await (track ? this.microphone.useExternal(track) : this.microphone.useOwn());
+    this.emit();
+    return ready;
+  }
+
+  async selectCameraSource(source: CallMediaSource): Promise<boolean> {
+    if (this.disposed || (source === "phone" && !this.companion?.cameraTrack)) {
+      return false;
+    }
+    if (source === this.cameraSource && (this.isCameraEnabled || source === "computer")) {
+      return true;
+    }
+    const wasEnabled = this.isCameraEnabled;
+    this.cameraSource = source;
+    if (!wasEnabled) {
+      this.emit();
+      return source === "phone" ? this.startCamera() : true;
+    }
+    if (await this.replaceCamera(this.cameraFacingMode)) {
+      return true;
+    }
+    await this.stopCamera();
+    return false;
+  }
+
+  /** Câmera da fonte escolhida. A do celular só existe com o pareamento de pé. */
+  private async openCamera(facingMode: "user" | "environment"): Promise<MediaStream> {
+    if (this.cameraSource === "computer") {
+      return acquireCameraVideoStream(undefined, facingMode);
+    }
+    const track = this.companion?.cameraTrack;
+    if (!track) {
+      throw new Error(translateForScreen("connect.camera.off"));
+    }
+    return createCompanionCameraStream(track);
+  }
+
   toggleMute(): boolean {
     if (!this.hasMicrophone) {
       void this.retryMicrophone();
@@ -1362,7 +1521,7 @@ export class VoiceCallSessionManager {
     }
 
     try {
-      const cameraStream = await acquireCameraVideoStream(undefined, facingMode);
+      const cameraStream = await this.openCamera(facingMode);
       if (this.disposed) {
         stopMediaStream(cameraStream);
         return false;
@@ -1416,16 +1575,19 @@ export class VoiceCallSessionManager {
     if (this.disposed || !this.isCameraEnabled) {
       return false;
     }
+    return this.replaceCamera(
+      this.cameraFacingMode === "user" ? "environment" : "user",
+    );
+  }
 
-    const nextFacingMode: "user" | "environment" =
-      this.cameraFacingMode === "user" ? "environment" : "user";
+  /** Troca a câmera no ar: a nova assume antes de a anterior parar. */
+  private async replaceCamera(
+    nextFacingMode: "user" | "environment",
+  ): Promise<boolean> {
     const previousStream = this.localCameraStream;
 
     try {
-      const nextStream = await acquireCameraVideoStream(
-        undefined,
-        nextFacingMode,
-      );
+      const nextStream = await this.openCamera(nextFacingMode);
       if (this.disposed) {
         stopMediaStream(nextStream);
         return false;
@@ -1620,6 +1782,7 @@ export class VoiceCallSessionManager {
       });
     }
 
+    this.companion?.close();
     this.microphone.close();
     stopMediaStream(this.localCameraStream);
     stopMediaStream(this.localScreenStream);

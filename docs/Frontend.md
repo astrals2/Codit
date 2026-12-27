@@ -200,6 +200,7 @@
 
 ## Mapa das mudanças de 2026-12-26
 - Chamadas (`modules/messaging/voice-call/`): `call-room-observer.ts` (ligação em andamento), `microphone-session.ts`, `use-call-continuity.ts` (segundo plano).
+- Codit Connect (`modules/messaging/companion/`): `companion-host.ts` (computador), `companion-guest.ts` (celular), `companion-service.ts` (RPCs). Rota `/conectar`; painel na lista de aparelhos da chamada.
 - Mensagens (`components/messaging/workspace/`): `use-open-conversation`, `use-thread-messages`, `use-chat-scroll`, `use-message-jump`; a fila é enviada por `chat-outbox-sync.tsx`.
 - `dark:` segue `data-color-mode` e vale dentro de `.codit-code-surface`. Texto do Octopy usa `--octopy-accent-text`. O contraste do tema claro é medido por `tests/e2e/light-theme.spec.ts`.
 

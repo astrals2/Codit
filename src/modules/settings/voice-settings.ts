@@ -173,13 +173,15 @@ export function updateMicrophoneGain(
  * Aplica o ganho do microfone (0-200%) via Web Audio. Retorna o stream original
  * quando o ganho é 100% ou quando Web Audio não está disponível. Ao parar a faixa
  * processada, as faixas originais e o contexto de áudio são encerrados juntos.
+ * `always` mantém o grafo mesmo em 100%.
  */
 export function applyMicrophoneGain(
   source: MediaStream,
   percent: number,
+  { always = false }: { always?: boolean } = {},
 ): MediaStream {
   const Ctor = resolveAudioContextCtor();
-  if (percent === 100 || !Ctor) {
+  if ((percent === 100 && !always) || !Ctor) {
     return source;
   }
 

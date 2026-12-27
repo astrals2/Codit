@@ -301,4 +301,60 @@ describe("microfone durante a chamada", () => {
       expect(devices.opened).toEqual(["Notebook"]);
     });
   });
+
+  describe("microfone do celular (Codit Connect)", () => {
+    /** Faixa remota: parar a cópia não pode parar a original. */
+    function remoteTrack() {
+      const track = fakeAudioTrack("Celular", "remoto");
+      return Object.assign(track, { clone: () => fakeAudioTrack("Celular", "remoto") });
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        "MediaStream",
+        class {
+          constructor(private readonly tracks: MediaStreamTrack[]) {}
+          getTracks = () => this.tracks;
+          getAudioTracks = () => this.tracks;
+          getVideoTracks = () => [];
+        },
+      );
+    });
+
+    it("solta o microfone do computador e volta a ele só quando a pessoa pede", async () => {
+      await session.start();
+      const track = remoteTrack();
+      await session.useExternal(track as unknown as MediaStreamTrack);
+      expect(current()).toBe("Celular");
+      expect(devices.live()).toEqual([]);
+
+      await session.useOwn();
+      expect(current()).toBe("Notebook");
+      expect(track.readyState).toBe("live");
+    });
+
+    it("mantém o mudo ao trocar de aparelho", async () => {
+      session.setMuted(true);
+      await session.start();
+      await session.useExternal(remoteTrack() as unknown as MediaStreamTrack);
+      expect(ready.at(-1)?.getAudioTracks()[0]?.enabled).toBe(false);
+    });
+
+    it("sem o celular fica mudo: nem plugar um fone religa a captura", async () => {
+      await session.start();
+      await session.useExternal(remoteTrack() as unknown as MediaStreamTrack);
+      session.park("O celular saiu.");
+      expect(session.stream).toBeNull();
+      expect(lost).toEqual(["O celular saiu."]);
+
+      devices.plug("Fone", { asDefault: true });
+      voicePrefsStore.update({ inputDeviceId: "Mesa USB" });
+      await wait(60_000);
+      expect(session.stream).toBeNull();
+      expect(devices.live()).toEqual([]);
+
+      expect(await session.retry()).toBe(true);
+      expect(devices.live()).toEqual(["Mesa USB"]);
+    });
+  });
 });

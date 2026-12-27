@@ -77,6 +77,12 @@ export function translate(
   });
 }
 
+/** Para textos criados fora do React: usa o idioma que já está na tela. */
+export function translateForScreen(key: TranslationKey, params?: TranslationParams): string {
+  const locale = globalThis.document?.documentElement?.lang === "en" ? "en" : "pt-BR";
+  return translate(locale, key, params);
+}
+
 export function normalizeLocalePreference(raw: unknown): AppLocalePreference {
   const parsed = localePreferenceSchema.safeParse(raw);
   if (parsed.success) {

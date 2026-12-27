@@ -294,3 +294,6 @@ Tabelas `live_quizzes`, `live_quiz_players`, `live_quiz_answers` (RLS; escrita s
 
 ## Revisão de 2026-12-26 (`20261229000001`–`20261229000004`)
 Exclusão de conta com conversas, dia de estudo em Brasília (liga semanal e cota de IA seguem em UTC), regras de mensagem no servidor e desafio do dia. Detalhes no cabeçalho de cada migração.
+
+## Codit Connect (`20261230000001`, ainda não aplicada em produção)
+`companion_sessions` e `companion_claim_failures`: RLS ligada, sem policy e sem grant (acesso só por RPC). RPCs `create/claim/get/approve/end_companion_session` derivam a conta de `auth.uid()`; segredos só em hash, uso único. Canal privado `codit:companion:<id>` liberado por `can_use_companion_topic`. Decisão e limites em [[ADR-codit-connect]].

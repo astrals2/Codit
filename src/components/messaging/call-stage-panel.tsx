@@ -417,7 +417,7 @@ export function CallStagePanel({
         disabled={togglingCamera}
         onClick={() => void handleCameraClick()}
       />
-      {activeCall.isCameraEnabled ? (
+      {activeCall.isCameraEnabled && activeCall.companion?.cameraSource !== "phone" ? (
         <CallButton
           icon="flip"
           label="Virar câmera"

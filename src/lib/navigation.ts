@@ -186,6 +186,7 @@ export function resolveRouteTitleKey(
   if (normalizedPath === "/p") return "studioPlus.publicPage.routeTitle";
   if (normalizedPath === "/demo") return "nav.route.demo";
   if (normalizedPath === "/turmas") return "classroom.link";
+  if (normalizedPath === "/conectar") return "nav.route.connect";
   if (normalizedPath.startsWith("/admin")) return "nav.route.admin";
   if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
   if (normalizedPath.startsWith("/offline")) return "nav.route.offline";
@@ -208,6 +209,7 @@ export function resolveRouteTitle(pathname: string | null | undefined): string {
   if (normalizedPath === "/p") return "Projeto público";
   if (normalizedPath === "/demo") return "Demonstração";
   if (normalizedPath === "/turmas") return "Turmas";
+  if (normalizedPath === "/conectar") return "Conectar aparelho";
   if (normalizedPath.startsWith("/admin")) return "Painel Admin";
   if (normalizedPath.startsWith("/auth")) return "Entrar";
   if (normalizedPath.startsWith("/offline")) return "Offline";

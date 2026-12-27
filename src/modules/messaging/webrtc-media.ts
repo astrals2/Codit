@@ -130,6 +130,7 @@ export async function acquireVoiceMicrophoneStream(
       ) {
         throw new Error(
           "Permissão de microfone negada. Libere o acesso ao microfone nas configurações do navegador ou do sistema.",
+          { cause: error },
         );
       }
       if (
@@ -140,6 +141,7 @@ export async function acquireVoiceMicrophoneStream(
       ) {
         throw new Error(
           "Nenhum microfone conectado neste dispositivo. Você pode ouvir os amigos normalmente.",
+          { cause: error },
         );
       }
       if (
@@ -542,6 +544,7 @@ export async function acquireCameraVideoStream(
       ) {
         throw new Error(
           "Permissão de câmera negada. Libere o acesso à câmera nas configurações do navegador ou do sistema.",
+          { cause: error },
         );
       }
       if (
@@ -549,13 +552,15 @@ export async function acquireCameraVideoStream(
         error.name === "DevicesNotFoundError" ||
         error.name === "OverconstrainedError"
       ) {
-        throw new Error("Nenhuma câmera conectada neste dispositivo.");
+        throw new Error("Nenhuma câmera conectada neste dispositivo.", { cause: error });
       }
       if (
         error.name === "NotReadableError" ||
         error.name === "TrackStartError"
       ) {
-        throw new Error("Sua câmera está ocupada por outro aplicativo no momento.");
+        throw new Error("Sua câmera está ocupada por outro aplicativo no momento.", {
+          cause: error,
+        });
       }
       throw new Error("Não foi possível ativar a câmera.", { cause: error });
     }
@@ -566,6 +571,16 @@ export async function acquireCameraVideoStream(
 
     throw new Error("Não foi possível ativar a câmera.");
   }
+}
+
+/**
+ * Cópia da câmera do celular para enviar à sala: desligar o vídeo encerra a cópia e
+ * deixa a ligação com o celular de pé. Quem chama já conferiu a aprovação do pareamento.
+ */
+export function createCompanionCameraStream(source: MediaStreamTrack): MediaStream {
+  const track = source.clone();
+  authorizedCameraTracks.add(track);
+  return new MediaStream([track]);
 }
 
 export async function applyCameraVideoBitrateCap(

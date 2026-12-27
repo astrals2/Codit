@@ -3,6 +3,7 @@ import type {
   PeerMediaWindow,
 } from "@/modules/messaging/voice-call/media-window";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
+import type { CompanionHostSnapshot } from "@/modules/messaging/companion/companion-host";
 import type {
   CallLocalProtocol,
   CallRelayProtocol,
@@ -62,6 +63,15 @@ export interface CallDiagnosticsSummary {
   failureHint: string | null;
 }
 
+/** De qual aparelho sai a câmera ou o microfone desta pessoa. */
+export type CallMediaSource = "computer" | "phone";
+
+/** Celular conectado como câmera ou microfone (Codit Connect). */
+export interface CallCompanionSnapshot extends CompanionHostSnapshot {
+  cameraSource: CallMediaSource;
+  microphoneSource: CallMediaSource;
+}
+
 export interface VoiceCallSnapshot {
   callId: string;
   conversationId: string;
@@ -85,6 +95,8 @@ export interface VoiceCallSnapshot {
   isCameraEnabled: boolean;
   cameraFacingMode: "user" | "environment";
   isScreenSharing: boolean;
+  /** `null` enquanto ninguém pediu para conectar um celular nesta chamada. */
+  companion: CallCompanionSnapshot | null;
   startedAt: number;
   error: string | null;
   diagnostics?: CallDiagnosticsSummary | undefined;

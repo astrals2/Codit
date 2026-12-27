@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { CompanionControls } from "@/components/messaging/companion/companion-controls";
 import {
   listAudioDevices,
   supportsOutputDeviceSelection,
@@ -124,6 +125,7 @@ export function CallAudioDevices({
       id={id}
       className="mb-2 grid max-h-56 w-0 min-w-full touch-pan-y grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 overflow-y-auto rounded-xl border border-white/15 bg-black/35 p-1.5"
     >
+      <CompanionControls />
       <AudioDeviceList kind="input" inUse={microphoneLabel} />
       <AudioDeviceList kind="output" />
     </div>
