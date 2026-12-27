@@ -8,6 +8,7 @@ import {
   voicePrefsStore,
   type AudioDeviceOption,
 } from "@/modules/settings/voice-settings";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export type AudioDeviceKind = "input" | "output";
 
@@ -48,6 +49,7 @@ export function AudioDeviceList({
   /** Aparelho em uso agora, quando o navegador informa. */
   inUse?: string | null;
 }) {
+  const { t } = useI18n();
   const titleId = useId();
   const prefs = voicePrefsStore.useValue();
   const devices = useAudioDevices(kind);
@@ -65,16 +67,16 @@ export function AudioDeviceList({
         id={titleId}
         className="px-2 py-1 text-xs font-semibold text-[var(--text-primary)]"
       >
-        {kind === "input" ? "Microfone" : "Saída de áudio"}
+        {kind === "input" ? "Microfone" : t("audioDeviceList.soundOutput")}
       </p>
       {unsupported ? (
         <p className="px-2 py-1 text-xs text-[var(--text-muted)]">
-          Este navegador não permite escolher a saída de áudio.
+          {t("audioDeviceList.thisBrowserDoesNotLetYou")}
         </p>
       ) : (
         <ul>
           {[
-            { deviceId: "", label: "Padrão do sistema" },
+            { deviceId: "", label: t("audioDeviceList.systemDefault") },
             ...(devices ?? []),
           ].map((device) => (
             <li key={device.deviceId || "padrao"}>
@@ -98,13 +100,12 @@ export function AudioDeviceList({
       )}
       {isSelectedMissing && !unsupported ? (
         <p className="px-2 py-1 text-[11px] text-[var(--text-muted)]">
-          O aparelho escolhido está desconectado. Ele volta a ser usado quando
-          for ligado de novo.
+          {t("audioDeviceList.theDeviceYouChoseIsDisconnected")}
         </p>
       ) : null}
       {inUse ? (
         <p className="truncate px-2 py-1 text-[11px] text-[var(--text-muted)]">
-          Em uso: {inUse}
+          {t("audioDeviceList.inUse")} {inUse}
         </p>
       ) : null}
     </div>

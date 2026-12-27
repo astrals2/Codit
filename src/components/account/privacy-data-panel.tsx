@@ -133,13 +133,13 @@ export function PrivacyDataPanel({
   async function handleToggleReadReceipts(nextValue: boolean) {
     if (!isOnline) {
       setError(
-        "Conecte-se à internet para alterar preferências de privacidade.",
+        t("privacyData.connectToTheInternetToChange"),
       );
       return;
     }
     const client = getSupabaseClient();
     if (!client) {
-      setError("Cliente Supabase não configurado.");
+      setError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
     setSavingReadReceipts(true);
@@ -152,14 +152,14 @@ export function PrivacyDataPanel({
       setOptimisticReadReceipts(null);
       setFeedback(
         nextValue
-          ? "Confirmação de leitura ativada para conversas diretas."
-          : "Confirmação de leitura desativada para conversas diretas.",
+          ? t("privacyData.readReceiptsTurnedOnForDirect")
+          : t("privacyData.readReceiptsTurnedOffForDirect"),
       );
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível atualizar a preferência de leitura.",
+          : t("privacyData.couldNotUpdateTheReadReceipt"),
       );
     } finally {
       setSavingReadReceipts(false);
@@ -168,12 +168,12 @@ export function PrivacyDataPanel({
 
   async function handleExportData() {
     if (!isOnline) {
-      setError("Conecte-se à internet para exportar seus dados.");
+      setError(t("privacyData.connectToTheInternetToExport"));
       return;
     }
     const client = getSupabaseClient();
     if (!client) {
-      setError("Cliente Supabase não configurado.");
+      setError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
     setExporting(true);
@@ -185,13 +185,13 @@ export function PrivacyDataPanel({
       );
       if (rpcError || !data) {
         throw new Error(
-          rpcError?.message ?? "Não foi possível gerar a exportação JSON.",
+          rpcError?.message ?? t("privacyData.couldNotCreateTheJsonExport"),
         );
       }
       const ai = await client.rpc("export_my_ai_data");
       // PGRST202: projeto ainda sem a migração de IA, logo sem dados de IA.
       if (ai.error && ai.error.code !== "PGRST202") {
-        throw new Error("Não foi possível incluir os dados de IA na exportação.");
+        throw new Error(t("privacyData.couldNotIncludeTheAiData"));
       }
       const full = ai.data ? { ...(data as object), ai: ai.data } : data;
       const blob = new Blob([JSON.stringify(full, null, 2)], {
@@ -199,13 +199,13 @@ export function PrivacyDataPanel({
       });
       const fileName = `codit-dados-${profile.username || "conta"}.json`;
       if ((await saveFile(fileName, blob)) === "saved") {
-        setFeedback("Exportação JSON salva com sucesso.");
+        setFeedback(t("privacyData.jsonExportSaved"));
       }
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível exportar seus dados agora.",
+          : t("privacyData.couldNotExportYourDataRight"),
       );
     } finally {
       setExporting(false);
@@ -227,12 +227,12 @@ export function PrivacyDataPanel({
       setBlockedUsers((cur) =>
         cur.filter((item) => item.block.blocked_id !== targetId),
       );
-      setFeedback("Usuário desbloqueado.");
+      setFeedback(t("reportBlock.userUnblocked"));
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível desbloquear o usuário.",
+          : t("privacyData.couldNotUnblockTheUser"),
       );
     } finally {
       setUnblockingId(null);
@@ -242,12 +242,12 @@ export function PrivacyDataPanel({
   async function handleDeleteAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isOnline) {
-      setError("Conecte-se à internet para excluir sua conta.");
+      setError(t("privacyData.connectToTheInternetToDelete"));
       return;
     }
     const client = getSupabaseClient();
     if (!client) {
-      setError("Cliente Supabase não configurado.");
+      setError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
     setDeletingAccount(true);
@@ -260,7 +260,7 @@ export function PrivacyDataPanel({
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível excluir sua conta.",
+          : t("privacyConsent.deleteError"),
       );
       setDeletingAccount(false);
     }
@@ -285,18 +285,17 @@ export function PrivacyDataPanel({
             id="codit-privacy-lgpd-title"
             className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
           >
-            Privacidade, Moderação e Dados (LGPD)
+            {t("privacyData.privacyModerationAndDataLgpd")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
-            Controle seus termos, exporte todos os seus dados em JSON ou exclua
-            definitivamente sua conta.
+            {t("privacyData.manageYourTermsExportAllYour")}
           </p>
         </div>
         <Link
           href="/privacidade"
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
         >
-          Ler Política de Privacidade
+          {t("privacyConsent.readPolicy")}
         </Link>
       </div>
 
@@ -369,11 +368,10 @@ export function PrivacyDataPanel({
             htmlFor="codit-send-read-receipts-toggle"
             className="block text-xs font-semibold text-[var(--text-primary)] sm:text-sm"
           >
-            Enviar indicador &ldquo;Visto&rdquo; em conversas diretas
+            {t("privacyData.sendSeenInDirectConversations")}
           </label>
           <p className="text-xs text-[var(--text-secondary)]">
-            Quando desativado, seus amigos não verão quando você leu a última
-            mensagem em conversas diretas.
+            {t("privacyData.whenThisIsOffYourFriends")}
           </p>
         </div>
         <input
@@ -411,7 +409,7 @@ export function PrivacyDataPanel({
       {blockedUsers.length > 0 ? (
         <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
           <h3 className="text-xs font-bold text-[var(--text-primary)]">
-            Usuários bloqueados ({blockedUsers.length})
+            {t("privacyData.blockedUsers")} ({blockedUsers.length})
           </h3>
           <ul className="space-y-2">
             {blockedUsers.map(({ block, profile: blockedProfile }) => (
@@ -421,7 +419,7 @@ export function PrivacyDataPanel({
               >
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-[var(--text-primary)]">
-                    {blockedProfile?.full_name ?? "Usuário"}
+                    {blockedProfile?.full_name ?? t("classroom.csvUser")}
                   </p>
                   {blockedProfile?.username ? (
                     <p className="font-mono text-[11px] text-[var(--text-secondary)]">
@@ -465,7 +463,7 @@ export function PrivacyDataPanel({
           }}
           className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/20 disabled:opacity-60"
         >
-          Excluir minha conta definitivamente
+          {t("privacyData.permanentlyDeleteMyAccount")}
         </button>
       </div>
 
@@ -494,12 +492,10 @@ export function PrivacyDataPanel({
                 id="codit-delete-account-title"
                 className="text-base font-bold text-[var(--text-primary)]"
               >
-                Excluir conta permanentemente
+                {t("privacyConsent.deleteTitle")}
               </h3>
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                Esta ação é irreversível. Seu perfil, perfil público, projetos
-                do Sandbox, progresso nas trilhas, mensagens e dispositivos de
-                push serão removidos definitivamente.
+                {t("privacyData.thisCannotBeUndoneYourProfile")}
               </p>
             </div>
 
@@ -516,7 +512,7 @@ export function PrivacyDataPanel({
                   <code className="font-mono text-[var(--status-error)]">
                     @{profile.username}
                   </code>{" "}
-                  para confirmar
+                  {t("privacyData.toConfirm")}
                 </label>
                 <input
                   id="codit-confirm-delete-username"
@@ -535,14 +531,14 @@ export function PrivacyDataPanel({
                   onClick={() => setDeleteModalOpen(false)}
                   className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={deletingAccount || !canConfirmDelete}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--status-error)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--status-error)] disabled:opacity-50"
                 >
-                  {deletingAccount ? "Excluindo..." : "Confirmar exclusão"}
+                  {deletingAccount ? "Excluindo..." : t("privacyConsent.deleteConfirmButton")}
                 </button>
               </div>
             </form>

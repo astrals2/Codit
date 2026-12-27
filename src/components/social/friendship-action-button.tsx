@@ -9,6 +9,7 @@ import {
   sendFriendRequest,
   type SocialRelationSummary,
 } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface FriendshipActionButtonProps {
   viewerId: string | null;
@@ -27,6 +28,7 @@ export function FriendshipActionButton({
   onChanged,
   onError,
 }: FriendshipActionButtonProps) {
+  const { t } = useI18n();
   const [busyAction, setBusyAction] = useState<
     "add" | "accept" | "remove" | null
   >(null);
@@ -35,7 +37,7 @@ export function FriendshipActionButton({
   if (relation.status === "self") {
     return (
       <span className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-hover)]">
-        Seu perfil
+        {t("friendshipActionButton.yourProfile")}
       </span>
     );
   }
@@ -46,20 +48,20 @@ export function FriendshipActionButton({
         href="/auth"
         className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
       >
-        Entrar para adicionar
+        {t("friendshipActionButton.signInToAdd")}
       </Link>
     );
   }
 
   async function handleSendRequest() {
     if (!viewerId || !isOnline) {
-      onError?.("Conecte-se à internet para enviar solicitação de amizade.");
+      onError?.(t("friendshipActionButton.connectToTheInternetToSend"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      onError?.("Cliente Supabase não configurado.");
+      onError?.(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -71,7 +73,7 @@ export function FriendshipActionButton({
       onError?.(
         error instanceof Error
           ? error.message
-          : "Não foi possível enviar a solicitação de amizade.",
+          : t("friendshipActionButton.couldNotSendTheFriendRequest"),
       );
     } finally {
       setBusyAction(null);
@@ -80,13 +82,13 @@ export function FriendshipActionButton({
 
   async function handleAcceptRequest() {
     if (!viewerId || !relation.friendshipId || !isOnline) {
-      onError?.("Conecte-se à internet para aceitar esta solicitação.");
+      onError?.(t("friendships.connectToTheInternetToAccept"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      onError?.("Cliente Supabase não configurado.");
+      onError?.(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -98,7 +100,7 @@ export function FriendshipActionButton({
       onError?.(
         error instanceof Error
           ? error.message
-          : "Não foi possível aceitar a solicitação.",
+          : t("friendships.couldNotAcceptTheRequest"),
       );
     } finally {
       setBusyAction(null);
@@ -107,13 +109,13 @@ export function FriendshipActionButton({
 
   async function handleRemoveFriendship() {
     if (!viewerId || !relation.friendshipId || !isOnline) {
-      onError?.("Conecte-se à internet para atualizar esta amizade.");
+      onError?.(t("friendshipActionButton.connectToTheInternetToUpdate"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      onError?.("Cliente Supabase não configurado.");
+      onError?.(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -126,7 +128,7 @@ export function FriendshipActionButton({
       onError?.(
         error instanceof Error
           ? error.message
-          : "Não foi possível atualizar a amizade.",
+          : t("friendshipActionButton.couldNotUpdateTheFriendship"),
       );
     } finally {
       setBusyAction(null);
@@ -141,7 +143,7 @@ export function FriendshipActionButton({
         disabled={busyAction !== null || !isOnline}
         className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busyAction === "add" ? "Enviando..." : "Adicionar amigo"}
+        {busyAction === "add" ? "Enviando..." : t("friendshipActionButton.addFriend")}
       </button>
     );
   }
@@ -158,7 +160,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
         >
-          {busyAction === "remove" ? "Cancelando..." : "Cancelar"}
+          {busyAction === "remove" ? "Cancelando..." : t("common.cancel")}
         </button>
       </div>
     );
@@ -173,7 +175,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
         >
-          {busyAction === "accept" ? "Aceitando..." : "Aceitar pedido"}
+          {busyAction === "accept" ? "Aceitando..." : t("friendshipActionButton.acceptRequest")}
         </button>
         <button
           type="button"
@@ -181,7 +183,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
         >
-          Recusar
+          {t("gamePlus.pair.decline")}
         </button>
       </div>
     );
@@ -197,7 +199,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--status-error)] transition-opacity hover:opacity-85 disabled:opacity-60"
         >
-          {busyAction === "remove" ? "Removendo..." : "Confirmar remoção"}
+          {busyAction === "remove" ? "Removendo..." : t("friendshipActionButton.confirmRemoval")}
         </button>
         <button
           type="button"
@@ -214,7 +216,7 @@ export function FriendshipActionButton({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="inline-flex min-h-9 items-center rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--status-success)]">
-        Amigos
+        {t("nav.friends")}
       </span>
       <button
         type="button"

@@ -13,39 +13,42 @@ import {
   isDefaultAccessibilityPrefs,
   normalizeAccessibilityPrefs,
 } from "@/modules/settings/accessibility-settings";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
-const FONT_SCALE_LABELS: Record<FontScale, string> = {
-  90: "Compacto (90%)",
-  100: "Padrão (100%)",
-  112: "Grande (112%)",
-  125: "Maior (125%)",
-  150: "Máximo (150%)",
+const FONT_SCALE_LABELS: Record<FontScale, TranslationKey> = {
+  90: "accessibilitySettings.compact",
+  100: "accessibilitySettings.default100",
+  112: "accessibilitySettings.large",
+  125: "accessibilitySettings.larger",
+  150: "accessibilitySettings.maximum150",
 };
 
 export function AccessibilitySettingsPanel() {
+  const { t } = useI18n();
   const prefs = accessibilityPrefsStore.useValue();
 
   return (
     <SettingsPanel
-      title="Acessibilidade"
+      title={t("accessibilitySettings.title")}
       description="Ajustes aplicados a todo o aplicativo neste aparelho."
       actions={
         <SecondaryButton
           onClick={() => accessibilityPrefsStore.reset()}
           disabled={isDefaultAccessibilityPrefs(prefs)}
         >
-          Restaurar padrões
+          {t("voiceVideoSettings.restoreDefaults")}
         </SecondaryButton>
       }
     >
       <div className="grid gap-3 lg:grid-cols-2">
         <SelectRow
-          label="Tamanho do texto"
-          description="Amplia ou reduz todo o texto e os espaçamentos."
+          label={t("accessibilitySettings.textSize")}
+          description={t("accessibilitySettings.makesAllTextAndSpacingLarger")}
           value={String(prefs.fontScale)}
           options={FONT_SCALE_OPTIONS.map((size) => ({
             value: String(size),
-            label: FONT_SCALE_LABELS[size],
+            label: t(FONT_SCALE_LABELS[size]),
           }))}
           onChange={(value) =>
             accessibilityPrefsStore.write(
@@ -57,32 +60,32 @@ export function AccessibilitySettingsPanel() {
           }
         />
         <ToggleRow
-          label="Reduzir animações"
-          description="Remove transições e movimentos. Já é automático se o sistema pedir menos movimento."
+          label={t("accessibilitySettings.reduceAnimations")}
+          description={t("accessibilitySettings.removesTransitionsAndMovementAlreadyAutomatic")}
           checked={prefs.reduceMotion}
           onChange={(reduceMotion) =>
             accessibilityPrefsStore.update({ reduceMotion })
           }
         />
         <ToggleRow
-          label="Alto contraste"
-          description="Reforça bordas e escurece textos secundários."
+          label={t("accessibilitySettings.highContrast")}
+          description={t("accessibilitySettings.strongerBordersAndDarkerSecondaryText")}
           checked={prefs.highContrast}
           onChange={(highContrast) =>
             accessibilityPrefsStore.update({ highContrast })
           }
         />
         <ToggleRow
-          label="Sublinhar links"
-          description="Links ficam sempre sublinhados no texto."
+          label={t("accessibilitySettings.underline")}
+          description={t("accessibilitySettings.linksInTextAreAlwaysUnderlined")}
           checked={prefs.underlineLinks}
           onChange={(underlineLinks) =>
             accessibilityPrefsStore.update({ underlineLinks })
           }
         />
         <ToggleRow
-          label="Destaque de foco reforçado"
-          description="Contorno mais grosso ao navegar pelo teclado."
+          label={t("accessibilitySettings.strongerFocusHighlight")}
+          description={t("accessibilitySettings.thickerOutlineWhenYouNavigateBy")}
           checked={prefs.strongFocusRing}
           onChange={(strongFocusRing) =>
             accessibilityPrefsStore.update({ strongFocusRing })

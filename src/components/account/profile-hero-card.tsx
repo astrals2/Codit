@@ -29,6 +29,7 @@ import {
 } from "@/modules/profiles/profile-themes";
 import { computeLanguageBreakdown } from "@/modules/sandbox/language-catalog";
 import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface ProfileHeroCardProps {
   profile: ProfileRow;
@@ -99,6 +100,7 @@ export function ProfileHeroCard({
   completedTracks = null,
   titlesCount = null,
 }: ProfileHeroCardProps) {
+  const { t } = useI18n();
   const [failedBannerUrl, setFailedBannerUrl] = useState<string | null>(null);
   const [failedBackgroundUrl, setFailedBackgroundUrl] = useState<string | null>(
     null,
@@ -144,12 +146,12 @@ export function ProfileHeroCard({
   const hasAchievements = Boolean(recentTitles) || badges.length > 0;
 
   const stats: ReadonlyArray<{ label: string; value: string | number }> = [
-    { label: "Projetos", value: projects.length },
-    { label: "Trilhas concluídas", value: completedTracks ?? "—" },
-    { label: "Títulos", value: titlesCount ?? "—" },
-    { label: "Dias de membro", value: countMemberDays(profile.created_at, now) },
+    { label: t("nav.projects"), value: projects.length },
+    { label: t("gamePlus.badgeRule.kind.tracks_completed"), value: completedTracks ?? "—" },
+    { label: t("profileHero.titles"), value: titlesCount ?? "—" },
+    { label: t("profileHero.daysAsAMember"), value: countMemberDays(profile.created_at, now) },
     { label: "XP total", value: profile.xp_total ?? 0 },
-    { label: "Dias seguidos", value: effectiveStreak(profile.current_streak, profile.last_activity_date) },
+    { label: t("profileHero.dayStreak"), value: effectiveStreak(profile.current_streak, profile.last_activity_date) },
   ];
 
   const cardStyle = {
@@ -207,7 +209,7 @@ export function ProfileHeroCard({
                 aria-hidden="true"
                 className="h-2 w-2 rounded-full bg-[var(--status-success)]"
               />
-              Pré-visualização
+              {t("profileHero.preview")}
             </span>
           ) : null}
 
@@ -218,7 +220,7 @@ export function ProfileHeroCard({
               className="absolute right-3 top-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/25 bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm transition-[background-color,transform] hover:bg-black/75 active:scale-[0.97]"
             >
               <ProfileIcon name="camera" />
-              Editar banner
+              {t("profileHero.editBanner")}
             </button>
           ) : null}
         </div>
@@ -260,10 +262,10 @@ export function ProfileHeroCard({
                   <button
                     type="button"
                     onClick={onEditStatus}
-                    aria-label="Alterar status pela foto"
                     className="block rounded-full transition-transform active:scale-[0.97]"
                   >
-                    {avatar}
+                    <span className="sr-only">{t("profileHero.changeStatusFromThePhoto")}</span>
+                    <span aria-hidden="true" className="block">{avatar}</span>
                   </button>
                 ) : (
                   avatar
@@ -276,7 +278,7 @@ export function ProfileHeroCard({
                   className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-[border-color,transform] hover:border-[var(--profile-accent)] active:scale-[0.97]"
                 >
                   <ProfileIcon name="smile" />
-                  Definir status
+                  {t("profileHero.setStatus")}
                 </button>
               ) : null}
             </div>
@@ -306,8 +308,7 @@ export function ProfileHeroCard({
                 </p>
               ) : titleBadge ? null : (
                 <p className="text-pretty text-sm text-[var(--text-secondary)]">
-                  Adicione seu título ou objetivo na seção Personalizar perfil
-                  abaixo
+                  {t("profileHero.addYourTitleOrGoalUnder")}
                 </p>
               )}
               <div>
@@ -326,7 +327,7 @@ export function ProfileHeroCard({
                 className={`col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-[background-color,transform] active:scale-[0.97] ${accentTheme.buttonClass}`}
               >
                 <ProfileIcon name="folder" />
-                Meus Projetos ({projects.length})
+                {t("profileHero.myProjects")} ({projects.length})
               </Link>
               <Link
                 href="/trilhas"
@@ -338,11 +339,11 @@ export function ProfileHeroCard({
               {publicHref ? (
                 <Link
                   href={publicHref}
-                  aria-label="Ver perfil público"
+                  aria-label={t("profileHero.seePublicProfile")}
                   className={SECONDARY_ACTION}
                 >
                   <ProfileIcon name="eye" />
-                  Perfil público
+                  {t("profileHero.publicProfile")}
                 </Link>
               ) : null}
             </div>
@@ -362,7 +363,7 @@ export function ProfileHeroCard({
                 ) : null}
                 <span>Membro desde {formatMemberSince(profile.created_at)}</span>
                 <span className="break-all">
-                  {profile.show_email ? userEmail : "E-mail oculto no cartão"}
+                  {profile.show_email ? userEmail : t("profileHero.emailHiddenOnTheCard")}
                 </span>
               </div>
             </div>
@@ -404,7 +405,7 @@ export function ProfileHeroCard({
               onClick={onOpenTitles}
               className="inline-flex min-h-10 items-center rounded-lg px-2 text-xs font-semibold text-[color-mix(in_srgb,var(--profile-accent-text)_60%,var(--text-primary))] underline-offset-4 hover:underline"
             >
-              Meus títulos
+              {t("profileHero.myTitles")}
             </button>
           ) : null}
         </div>
@@ -426,7 +427,7 @@ export function ProfileHeroCard({
           </div>
         ) : (
           <p className="text-xs text-[var(--text-muted)]">
-            Conclua sua primeira lição para registrar a primeira conquista.
+            {t("profileHero.finishYourFirstLessonToEarn")}
           </p>
         )}
       </div>
@@ -434,7 +435,7 @@ export function ProfileHeroCard({
       {breakdown.length > 0 ? (
         <div className={`space-y-2.5 ${PANEL}`}>
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Linguagens dos seus projetos
+            {t("profileHero.languagesInYourProjects")}
           </h3>
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
             {breakdown.map((item) => (

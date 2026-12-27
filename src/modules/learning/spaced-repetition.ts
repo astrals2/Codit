@@ -1,3 +1,5 @@
+import { translateForScreen } from "@/modules/i18n/i18n-service";
+
 export interface SpacedRepetitionState {
   intervalDays: number;
   easeFactor: number;
@@ -185,20 +187,20 @@ export function formatNextReviewLabel(
 ): string {
   const targetMs = Date.parse(nextReviewIso);
   if (!Number.isFinite(targetMs)) {
-    return "Agendada";
+    return translateForScreen("review.scheduled");
   }
   const diffMs = targetMs - now.getTime();
   if (diffMs <= 0) {
     const overdueDays = Math.floor(Math.abs(diffMs) / DAY_MS);
     if (overdueDays >= 1) {
-      return `Atrasada há ${overdueDays} ${overdueDays === 1 ? "dia" : "dias"}`;
+      return translateForScreen(overdueDays === 1 ? "review.overdueOne" : "review.overdueMany", { count: overdueDays });
     }
-    return "Disponível agora";
+    return translateForScreen("review.availableNow");
   }
   const hours = Math.round(diffMs / HOUR_MS);
   if (hours < 24) {
-    return `Em ${Math.max(1, hours)}h`;
+    return translateForScreen("review.inHours", { count: Math.max(1, hours) });
   }
   const days = Math.round(diffMs / DAY_MS);
-  return `Em ${days} ${days === 1 ? "dia" : "dias"}`;
+  return translateForScreen(days === 1 ? "review.inOneDay" : "review.inDays", { count: days });
 }

@@ -45,6 +45,7 @@ import {
   togglePinSandboxProject,
   updateSandboxProject,
 } from "@/modules/sandbox/sandbox-project-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const FEATURED_STUDIO_LANGUAGES: readonly SandboxLanguage[] = [
   "html_css_js",
@@ -232,7 +233,7 @@ export function ProjectsWorkspace() {
           setProjectsError(
             error instanceof Error
               ? error.message
-              : "Não foi possível carregar seus projetos.",
+              : translateForScreen("projects.couldNotLoadYourProjects"),
           );
         }
       } finally {
@@ -269,7 +270,7 @@ export function ProjectsWorkspace() {
       setProjectsError(
         error instanceof Error
           ? error.message
-          : "Não foi possível carregar seus projetos.",
+          : t("projects.couldNotLoadYourProjects"),
       );
     } finally {
       setLoadingProjects(false);
@@ -357,14 +358,14 @@ export function ProjectsWorkspace() {
         tone: accept ? "success" : "info",
         title: accept ? "Convite aceito" : "Convite recusado",
         detail: accept
-          ? "O projeto agora aparece na sua lista de compartilhados."
-          : "Você recusou o convite de colaboração.",
+          ? t("projects.theProjectIsNowInYour")
+          : t("projects.youDeclinedTheCollaborationInvite"),
         durationMs: 2600,
       });
       await loadProjects(userId);
     } catch (error) {
       emitProblemToast(
-        buildCollabProblemDetails(error, "Não foi possível responder ao convite"),
+        buildCollabProblemDetails(error, t("projects.couldNotReplyToTheInvite")),
       );
     } finally {
       setCollabBusyId(null);
@@ -384,8 +385,8 @@ export function ProjectsWorkspace() {
       await removeProjectCollaborator(userId, projectId, userId, client);
       emitAppToast({
         tone: "info",
-        title: "Você saiu do projeto",
-        detail: "A sessão colaborativa foi encerrada.",
+        title: t("projects.youLeftTheProject"),
+        detail: t("projects.theCollaborativeSessionHasEnded"),
         durationMs: 2600,
       });
       if (editingProject?.id === projectId && isEditingCollaboratorProject) {
@@ -396,7 +397,7 @@ export function ProjectsWorkspace() {
       await loadProjects(userId);
     } catch (error) {
       emitProblemToast(
-        buildCollabProblemDetails(error, "Não foi possível sair do projeto"),
+        buildCollabProblemDetails(error, t("projects.couldNotLeaveTheProject")),
       );
     } finally {
       setCollabBusyId(null);
@@ -415,14 +416,14 @@ export function ProjectsWorkspace() {
 
     if (!isOnline) {
       setStudioError(
-        "Você está offline. Conecte-se à internet para salvar projetos.",
+        t("projects.youAreOfflineConnectToThe"),
       );
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setStudioError("Cliente Supabase não configurado.");
+      setStudioError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -467,7 +468,7 @@ export function ProjectsWorkspace() {
         );
         setEditingProject(updated);
         setStudioMessage(
-          `Projeto "${updated.title}" atualizado (v${updated.version}).`,
+          t("projects.projectTitleUpdatedVversion", { title: updated.title, version: updated.version }),
         );
       } else {
         const created = await createSandboxProject(
@@ -491,19 +492,19 @@ export function ProjectsWorkspace() {
         void recordSandboxProjectVersion(
           userId,
           created,
-          "Versão inicial",
+          t("projects.firstVersion"),
           client,
         );
 
         setProjects((current) => sortProjects([created, ...current]));
         setEditingProject(created);
-        setStudioMessage(`Projeto "${created.title}" salvo no seu estúdio!`);
-        setProjectsMessage(`Projeto "${created.title}" criado com sucesso.`);
+        setStudioMessage(t("projects.projectTitleSavedToYourStudio", { title: created.title }));
+        setProjectsMessage(t("projects.projectTitleCreated", { title: created.title }));
       }
     } catch (error) {
       const problem = buildSandboxProblemDetails(
         error,
-        "Não foi possível salvar o projeto",
+        t("projects.couldNotSaveTheProject"),
       );
       emitProblemToast(problem);
       if (error instanceof SandboxProjectConflictError) {
@@ -522,21 +523,21 @@ export function ProjectsWorkspace() {
     summary = "Auto-save",
   ): Promise<SandboxProjectRow> {
     if (!userId || !editingProject) {
-      throw new Error("Projeto ainda não inicializado para auto-save.");
+      throw new Error(t("projects.theProjectIsNotReadyFor"));
     }
     if (!isOnline) {
       const problem = createProblemDetails({
         type: "https://codit.app/problems/sandbox-offline",
-        title: "Sem conexão",
+        title: t("lesson.toast.offline"),
         status: 0,
-        detail: "Conecte-se à internet para sincronizar o auto-save.",
+        detail: t("projects.connectToTheInternetToSync"),
       });
       emitProblemToast(problem);
       throw new Error(problem.detail);
     }
     const client = getSupabaseClient();
     if (!client) {
-      throw new Error("Cliente Supabase não configurado.");
+      throw new Error(t("projects.supabaseClientIsNotConfigured"));
     }
 
     const updated = await updateSandboxProject(
@@ -600,14 +601,14 @@ export function ProjectsWorkspace() {
 
     if (!isOnline) {
       setProjectsError(
-        "Você está offline. Conecte-se à internet para fixar projetos.",
+        t("projects.youAreOfflineConnectToThe2"),
       );
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setProjectsError("Cliente Supabase não configurado.");
+      setProjectsError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -621,8 +622,8 @@ export function ProjectsWorkspace() {
       );
       setProjectsMessage(
         updated.is_pinned
-          ? `Projeto "${updated.title}" fixado no topo.`
-          : `Projeto "${updated.title}" desafixado.`,
+          ? t("projects.projectTitlePinnedToTheTop", { title: updated.title })
+          : t("projects.projectTitleUnpinned", { title: updated.title }),
       );
     } catch (error) {
       if (error instanceof SandboxProjectConflictError) {
@@ -632,7 +633,7 @@ export function ProjectsWorkspace() {
         setProjectsError(
           error instanceof Error
             ? error.message
-            : "Não foi possível atualizar a fixação do projeto.",
+            : t("projects.couldNotUpdateTheProjectPin"),
         );
       }
     } finally {
@@ -650,20 +651,20 @@ export function ProjectsWorkspace() {
 
     if (!isOnline) {
       setProjectsError(
-        "Você está offline. Conecte-se à internet para duplicar projetos.",
+        t("projects.youAreOfflineConnectToThe3"),
       );
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setProjectsError("Cliente Supabase não configurado.");
+      setProjectsError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
     setDuplicatingProjectId(project.id);
     try {
-      const copyTitle = `${project.title} (Cópia)`.slice(0, 120);
+      const copyTitle = t("projects.titleCopy", { title: project.title }).slice(0, 120);
       const created = await createSandboxProject(
         userId,
         {
@@ -682,12 +683,12 @@ export function ProjectsWorkspace() {
       );
 
       setProjects((current) => sortProjects([created, ...current]));
-      setProjectsMessage(`Cópia "${created.title}" criada.`);
+      setProjectsMessage(t("projects.copyTitleCreated", { title: created.title }));
     } catch (error) {
       setProjectsError(
         error instanceof Error
           ? error.message
-          : "Não foi possível duplicar o projeto.",
+          : t("projects.couldNotDuplicateTheProject"),
       );
     } finally {
       setDuplicatingProjectId(null);
@@ -704,14 +705,14 @@ export function ProjectsWorkspace() {
 
     if (!isOnline) {
       setProjectsError(
-        "Você está offline. Conecte-se à internet para excluir o projeto.",
+        t("projects.youAreOfflineConnectToThe4"),
       );
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setProjectsError("Cliente Supabase não configurado.");
+      setProjectsError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -730,13 +731,13 @@ export function ProjectsWorkspace() {
           setStudioOpen(false);
           setEditingProject(null);
         }
-        setProjectsMessage(`Projeto "${project.title}" removido.`);
+        setProjectsMessage(t("projects.projectTitleRemoved", { title: project.title }));
       }
     } catch (error) {
       setProjectsError(
         error instanceof Error
           ? error.message
-          : "Não foi possível remover o projeto.",
+          : t("projects.couldNotRemoveTheProject"),
       );
     } finally {
       setDeletingProjectId(null);
@@ -746,7 +747,7 @@ export function ProjectsWorkspace() {
   if (isLoading) {
     return (
       <main className="w-full space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-        <SkeletonList count={4} label="Carregando seu estúdio de projetos..." />
+        <SkeletonList count={4} label={t("projects.loadingYourProjectStudio")} />
       </main>
     );
   }
@@ -797,11 +798,10 @@ export function ProjectsWorkspace() {
             id="studio-page-title"
             className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl"
           >
-            Projetos
+            {t("nav.projects")}
           </h1>
           <p className="max-w-2xl text-sm text-[var(--text-secondary)]">
-            Estúdio multi-arquivo com Sandbox isolado (Web e Python via Pyodide
-            Worker) e versionamento por projeto.
+            {t("projects.multiFileStudioWithAnIsolated")}
           </p>
         </div>
 
@@ -820,14 +820,14 @@ export function ProjectsWorkspace() {
             disabled={!isOnline}
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-60 sm:text-sm"
           >
-            Importar do GitHub
+            {t("projects.importFromGithub")}
           </button>
           <button
             type="button"
             onClick={() => setLanguagePickerOpen(true)}
             className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
           >
-            Novo projeto
+            {t("projects.newProject")}
           </button>
         </div>
       </header>
@@ -840,7 +840,7 @@ export function ProjectsWorkspace() {
         <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
           <div className="px-3.5 py-2.5">
             <p className="font-mono text-[11px] text-[var(--text-muted)]">
-              Projetos
+              {t("nav.projects")}
             </p>
             <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {projects.length}
@@ -878,7 +878,7 @@ export function ProjectsWorkspace() {
               {publicCount + friendsCount}
             </p>
             <p className="font-mono text-[11px] text-[var(--text-secondary)]">
-              {publicCount} públicos · {friendsCount} amigos
+              {publicCount} {t("projects.public")} · {friendsCount} {t("projects.friends")}
             </p>
           </div>
 
@@ -895,7 +895,7 @@ export function ProjectsWorkspace() {
         {/* Barra de início rápido estilo h-9 */}
         <div className="flex min-h-9 flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5">
           <span className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
-            Novo em
+            {t("projects.newIn")}
           </span>
           <div className="codit-no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
             {FEATURED_STUDIO_LANGUAGES.map((lang) => {
@@ -960,7 +960,7 @@ export function ProjectsWorkspace() {
 
       {sharedItems.length > 0 ? (
         <section
-          aria-label="Projetos compartilhados comigo"
+          aria-label={t("projects.projectsSharedWithMe")}
           className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -969,8 +969,7 @@ export function ProjectsWorkspace() {
                 Compartilhados comigo
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
-                Convites de pair programming e projetos de amigos abertos para
-                edição em tempo real.
+                {t("projects.pairProgrammingInvitesAndFriendsProjects")}
               </p>
             </div>
             <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
@@ -986,7 +985,7 @@ export function ProjectsWorkspace() {
                 item.ownerProfile?.full_name?.trim() ||
                 (item.ownerProfile?.username
                   ? `@${item.ownerProfile.username}`
-                  : "Amigo");
+                  : t("today.friends.someone"));
               return (
                 <li
                   key={item.membership.id}
@@ -1001,12 +1000,12 @@ export function ProjectsWorkspace() {
                         />
                       ) : null}
                       <p className="truncate text-sm font-medium text-[var(--text-primary)]">
-                        {item.project?.title ?? "Convite de projeto"}
+                        {item.project?.title ?? t("projects.projectInvite")}
                       </p>
                     </div>
                     <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
                       Dono: {ownerLabel}
-                      {isPending ? " · Convite pendente" : " · Colaborador"}
+                      {isPending ? t("projects.pendingInvite") : " · Colaborador"}
                     </p>
                   </div>
 
@@ -1024,7 +1023,7 @@ export function ProjectsWorkspace() {
                           }
                           className="min-h-8 rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
                         >
-                          Aceitar
+                          {t("gamePlus.pair.accept")}
                         </button>
                         <button
                           type="button"
@@ -1037,7 +1036,7 @@ export function ProjectsWorkspace() {
                           }
                           className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
                         >
-                          Recusar
+                          {t("gamePlus.pair.decline")}
                         </button>
                       </>
                     ) : (
@@ -1048,7 +1047,7 @@ export function ProjectsWorkspace() {
                           onClick={() => openSharedProjectStudio(item)}
                           className="min-h-8 rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
                         >
-                          Abrir no estúdio
+                          {t("projects.openInTheStudio")}
                         </button>
                         <button
                           type="button"
@@ -1060,7 +1059,7 @@ export function ProjectsWorkspace() {
                           }
                           className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
                         >
-                          Sair
+                          {t("projects.shared.leave")}
                         </button>
                       </>
                     )}
@@ -1083,8 +1082,8 @@ export function ProjectsWorkspace() {
             openEditProjectStudio(project);
             emitAppToast({
               tone: "success",
-              title: "Repositório importado",
-              detail: "Edite no Estúdio e use Enviar ao GitHub para fazer commit.",
+              title: t("projects.repositoryImported"),
+              detail: t("projects.editItInTheStudioAnd"),
             });
           }}
         />

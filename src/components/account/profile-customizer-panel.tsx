@@ -29,6 +29,8 @@ import {
   formatDateTimePtBr,
   getUsernameChangeEligibility,
 } from "@/modules/social/social-schemas";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface ProfileDraftState {
   fullName: string;
@@ -85,11 +87,11 @@ type CustomizerTab = "identity" | "style" | "skills";
 
 const CUSTOMIZER_TABS: ReadonlyArray<{
   id: CustomizerTab;
-  label: string;
+  label: TranslationKey;
 }> = [
-  { id: "identity", label: "Identidade & Bio" },
-  { id: "style", label: "Estilo do Perfil" },
-  { id: "skills", label: "Habilidades" },
+  { id: "identity", label: "profileCustomizer.identityAndBio" },
+  { id: "style", label: "profileCustomizer.profileStyle" },
+  { id: "skills", label: "profileCustomizer.skills" },
 ];
 
 function getGoogleAvatarFromUser(user: User): string | null {
@@ -131,6 +133,7 @@ export function ProfileCustomizerPanel({
   onDiscard,
   onSave,
 }: ProfileCustomizerPanelProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<CustomizerTab>("identity");
   const [skillInput, setSkillInput] = useState("");
   const [handledBannerRequest, setHandledBannerRequest] = useState(0);
@@ -217,17 +220,16 @@ export function ProfileCustomizerPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
         <div>
           <h2 className="text-lg font-bold text-[var(--text-primary)] sm:text-xl">
-            Personalizar perfil
+            {t("profileCustomizer.customizeProfile")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
-            Veja suas mudanças em tempo real no cartão acima. Tema, notificações
-            e voz ficam nas outras categorias do menu.
+            {t("profileCustomizer.seeYourChangesLiveOnThe")}
           </p>
         </div>
 
         {hasUnsavedChanges ? (
           <span className="inline-flex items-center rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary)]">
-            Alterações não salvas
+            {t("profileCustom.unsaved")}
           </span>
         ) : null}
       </div>
@@ -235,7 +237,7 @@ export function ProfileCustomizerPanel({
       {/* Navegação por abas curtas */}
       <div
         role="tablist"
-        aria-label="Seções de personalização"
+        aria-label={t("profileCustomizer.customizationSections")}
         className="codit-no-scrollbar flex gap-1.5 overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-1"
       >
         {CUSTOMIZER_TABS.map((tab) => {
@@ -253,7 +255,7 @@ export function ProfileCustomizerPanel({
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              {tab.label}
+              {t(tab.label)}
               {tab.id === "skills" ? ` (${draft.skills.length}/12)` : ""}
             </button>
           );
@@ -267,7 +269,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-fullname"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              Nome completo
+              {t("auth.fullNameLabel")}
             </label>
             <input
               id="codit-profile-fullname"
@@ -281,7 +283,7 @@ export function ProfileCustomizerPanel({
                   fullName: event.target.value,
                 }))
               }
-              placeholder="Seu nome"
+              placeholder={t("auth.fullNamePlaceholder")}
               className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
@@ -291,7 +293,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-username"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              @usuário na Comunidade Codit
+              {t("profileCustomizer.usernameInTheCoditCommunity")}
             </label>
             <div
               data-field-shell
@@ -327,12 +329,12 @@ export function ProfileCustomizerPanel({
             usernameEligibility.nextAllowedAt &&
             usernameEligibility.lastChangedAt ? (
               <p className="rounded-xl border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--text-primary)]">
-                Última alteração em{" "}
+                {t("profileCustomizer.lastChangedOn")}{" "}
                 <strong>
                   {formatDateTimePtBr(usernameEligibility.lastChangedAt)}
                 </strong>
-                . Você poderá alterar seu{" "}
-                <code className="font-mono">@usuário</code> novamente em{" "}
+                . {t("profileCustomizer.youCanChangeYour")}{" "}
+                <code className="font-mono">{t("community.handle")}</code> {t("profileCustomizer.againOn")}{" "}
                 <strong>
                   {formatDateTimePtBr(usernameEligibility.nextAllowedAt)}
                 </strong>{" "}
@@ -341,14 +343,11 @@ export function ProfileCustomizerPanel({
               </p>
             ) : usernameEligibility.isFirstDefinition ? (
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Primeira definição liberada agora (3–30 caracteres: letras
-                minúsculas, números, ponto ou sublinhado). Após escolher seu
-                @usuário, novas alterações terão intervalo mínimo de 30 dias.
+                {t("profileCustomizer.youCanSetItNow3")}
               </p>
             ) : (
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Alteração de @usuário liberada (3–30 caracteres). Após salvar um
-                novo @, a próxima mudança será liberada em 30 dias.
+                {t("profileCustomizer.youCanChangeYourUsernameNow")}
               </p>
             )}
           </div>
@@ -358,7 +357,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-headline"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              Título / Foco atual
+              {t("profileCustomizer.titleCurrentFocus")}
             </label>
             <input
               id="codit-profile-headline"
@@ -371,7 +370,7 @@ export function ProfileCustomizerPanel({
                   headline: event.target.value,
                 }))
               }
-              placeholder="Ex.: Estudante Full-Stack | Python & IA"
+              placeholder={t("profileCustomizer.titlePlaceholder")}
               className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
@@ -381,7 +380,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-location"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              Localização (opcional)
+              {t("profileCustomizer.locationOptional")}
             </label>
             <input
               id="codit-profile-location"
@@ -394,7 +393,7 @@ export function ProfileCustomizerPanel({
                   location: event.target.value,
                 }))
               }
-              placeholder="Ex.: São Paulo, Brasil"
+              placeholder={t("profileCustomizer.eGSOPauloBrazil")}
               className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
@@ -404,7 +403,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-github"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              Usuário no GitHub (sem @)
+              {t("profileCustomizer.githubUsernameWithout")}
             </label>
             <input
               id="codit-profile-github"
@@ -427,7 +426,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-linkedin"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              URL do LinkedIn (opcional)
+              {t("profileCustomizer.linkedinUrlOptional")}
             </label>
             <input
               id="codit-profile-linkedin"
@@ -450,7 +449,7 @@ export function ProfileCustomizerPanel({
               htmlFor="codit-profile-website"
               className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              Site ou portfólio (opcional)
+              {t("profileCustomizer.websiteOrPortfolioOptional")}
             </label>
             <input
               id="codit-profile-website"
@@ -474,7 +473,7 @@ export function ProfileCustomizerPanel({
                 htmlFor="codit-profile-bio"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Bio / Objetivo de carreira
+                {t("profileCustomizer.bioCareerGoal")}
               </label>
               <span className="text-[11px] text-[var(--text-secondary)]">
                 {draft.bio.length}/500
@@ -491,7 +490,7 @@ export function ProfileCustomizerPanel({
                   bio: event.target.value,
                 }))
               }
-              placeholder="Conte o que você está construindo, suas áreas favoritas e objetivos..."
+              placeholder={t("profileCustomizer.sayWhatYouAreBuildingWhat")}
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
@@ -499,13 +498,13 @@ export function ProfileCustomizerPanel({
           <div className="sm:col-span-2">
             <fieldset className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 sm:grid-cols-3">
               <legend className="px-1 text-xs font-semibold text-[var(--text-primary)]">
-                GIF do status
+                {t("profileCustomizer.statusGif")}
               </legend>
               <p className="text-xs text-[var(--text-secondary)] sm:col-span-3">
-                Texto, emoji e presença ficam no botão Definir status, no topo.
+                {t("profileCustomizer.textEmojiAndPresenceAreUnder")}
               </p>
               <label className="space-y-1.5 text-xs font-medium text-[var(--text-primary)] sm:col-span-3">
-                GIF pequeno (link .gif do Giphy ou Tenor)
+                {t("profileCustomizer.smallGifGifLinkFromGiphy")}
                 <input
                   type="url"
                   value={draft.octopyStatusGifUrl}
@@ -535,7 +534,7 @@ export function ProfileCustomizerPanel({
                 }
                 className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
               />
-              <span>Exibir meu e-mail no cartão principal do perfil</span>
+              <span>{t("profileCustomizer.showMyEmailOnTheMain")}</span>
             </label>
           </div>
         </div>
@@ -559,8 +558,7 @@ export function ProfileCustomizerPanel({
               Habilidades &amp; Tecnologias ({draft.skills.length}/12)
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Tecnologias reconhecidas recebem automaticamente o ícone da
-              linguagem no seu perfil público.
+              {t("profileCustomizer.knownTechnologiesGetTheirLanguageIcon")}
             </p>
           </div>
 
@@ -577,7 +575,7 @@ export function ProfileCustomizerPanel({
                     <span>{skill}</span>
                     <button
                       type="button"
-                      aria-label={`Remover habilidade ${skill}`}
+                      aria-label={t("profileCustomizer.removeSkillSkill", { skill })}
                       onClick={() => removeSkill(skill)}
                       className="ml-1 rounded-full px-1 text-[var(--text-secondary)] transition-colors hover:bg-black/10 hover:text-[var(--text-primary)] dark:hover:bg-white/10"
                     >
@@ -596,7 +594,7 @@ export function ProfileCustomizerPanel({
               value={skillInput}
               onChange={(event) => setSkillInput(event.target.value)}
               onKeyDown={handleSkillKeyDown}
-              placeholder="Adicionar habilidade (ex.: Python, React, Docker)..."
+              placeholder={t("profileCustomizer.addASkillEGPython")}
               className="min-h-10 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             <button
@@ -605,7 +603,7 @@ export function ProfileCustomizerPanel({
               onClick={() => addSkill(skillInput)}
               className="min-h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-50"
             >
-              Adicionar
+              {t("profileCustomizer.add")}
             </button>
           </div>
 
@@ -663,7 +661,7 @@ export function ProfileCustomizerPanel({
             disabled={isSaving}
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
-            Descartar alterações
+            {t("profileCustomizer.discardChanges")}
           </button>
         ) : null}
 
@@ -672,7 +670,7 @@ export function ProfileCustomizerPanel({
           disabled={isSaving || !isOnline}
           className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSaving ? "Salvando alterações..." : "Salvar alterações"}
+          {isSaving ? t("profileCustomizer.savingChanges") : t("profileCustom.save")}
         </button>
       </div>
     </form>

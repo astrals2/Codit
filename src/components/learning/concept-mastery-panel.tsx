@@ -9,25 +9,28 @@ import {
   type ConceptMastery,
   type MasteryLevel,
 } from "@/modules/learning/concept-mastery";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
-const LEVEL_META: Record<MasteryLevel, { label: string; bar: string; text: string }> = {
+const LEVEL_META: Record<MasteryLevel, { label: TranslationKey; bar: string; text: string }> = {
   new: {
-    label: "Novo",
+    label: "conceptMastery.new",
     bar: "bg-[var(--border-strong)]",
     text: "text-[var(--text-muted)]",
   },
   learning: {
-    label: "Aprendendo",
+    label: "conceptMastery.learning",
     bar: "bg-[var(--status-warning)]",
     text: "text-[var(--status-warning)]",
   },
   practicing: {
-    label: "Praticando",
+    label: "conceptMastery.practicing",
     bar: "bg-[var(--accent-primary)]",
     text: "text-[var(--accent-primary)]",
   },
   mastered: {
-    label: "Dominado",
+    label: "conceptMastery.mastered",
     bar: "bg-[var(--status-success)]",
     text: "text-[var(--status-success)]",
   },
@@ -35,18 +38,22 @@ const LEVEL_META: Record<MasteryLevel, { label: string; bar: string; text: strin
 
 function focusReason(focus: ConceptMastery): string {
   if (focus.reviewsDue > 0) {
-    return `${focus.reviewsDue} ${focus.reviewsDue === 1 ? "revisão vencida" : "revisões vencidas"} em ${focus.label.toLowerCase()}. Revisar agora fixa o conteúdo antes de esquecer.`;
+    return translateForScreen(focus.reviewsDue === 1 ? "conceptMastery.dueOne" : "conceptMastery.dueMany", {
+      count: focus.reviewsDue,
+      concept: focus.label.toLowerCase(),
+    });
   }
   if (focus.level === "new") {
-    return `Você ainda não praticou ${focus.label.toLowerCase()}. Um conceito novo amplia sua base.`;
+    return translateForScreen("conceptMastery.youHaveNotPracticedConceptYet", { concept: focus.label.toLowerCase() });
   }
   const accuracy =
-    focus.accuracy === null ? "" : ` Seu acerto nas submissões está em ${Math.round(focus.accuracy * 100)}%.`;
-  return `${focus.label} é o conceito em que você está mais frágil.${accuracy}`;
+    focus.accuracy === null ? "" : translateForScreen("conceptMastery.yourSubmissionsArePercentCorrect", { percent: Math.round(focus.accuracy * 100) });
+  return translateForScreen("conceptMastery.conceptIsTheConceptWhereYou", { concept: focus.label, accuracy });
 }
 
 /** Mapa de domínio por conceito com a próxima lição sugerida. */
 export function ConceptMasteryPanel({ refreshKey = 0 }: { refreshKey?: number }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<ConceptMastery[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -82,10 +89,10 @@ export function ConceptMasteryPanel({ refreshKey = 0 }: { refreshKey?: number })
             id="codit-concept-map-title"
             className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
           >
-            Mapa de conceitos
+            {t("conceptMastery.conceptMap")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Calculado a partir das lições concluídas, do acerto nas submissões e das revisões.
+            {t("conceptMastery.workedOutFromFinishedLessonsHow")}
           </p>
         </div>
         <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
@@ -97,7 +104,7 @@ export function ConceptMasteryPanel({ refreshKey = 0 }: { refreshKey?: number })
         <div className="flex flex-wrap items-center justify-between gap-3 border-y border-[var(--border-subtle)] bg-[var(--accent-soft)] px-4 py-3 sm:px-5">
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Próximo passo: {focus.nextLessonTitle ?? focus.label}
+              {t("conceptMastery.nextStep")} {focus.nextLessonTitle ?? focus.label}
             </p>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               {focusReason(focus)}
@@ -107,7 +114,7 @@ export function ConceptMasteryPanel({ refreshKey = 0 }: { refreshKey?: number })
             href={`/trilhas/licao?slug=${encodeURIComponent(focus.nextLessonSlug)}`}
             className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
-            Praticar agora
+            {t("conceptMastery.practiceNow")}
           </Link>
         </div>
       ) : null}
@@ -122,12 +129,12 @@ export function ConceptMasteryPanel({ refreshKey = 0 }: { refreshKey?: number })
                   {item.label}
                 </span>
                 <span className={`shrink-0 font-mono text-[11px] font-medium ${meta.text}`}>
-                  {meta.label}
+                  {t(meta.label)}
                 </span>
               </div>
               <div
                 role="progressbar"
-                aria-label={`Domínio de ${item.label}`}
+                aria-label={t("conceptMastery.masteryOfConcept", { concept: item.label })}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={item.score}
@@ -139,7 +146,7 @@ export function ConceptMasteryPanel({ refreshKey = 0 }: { refreshKey?: number })
                 />
               </div>
               <p className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                {item.lessonsCompleted}/{item.lessonsTotal} lições
+                {item.lessonsCompleted}/{item.lessonsTotal} {t("wrapped.slide.lessons.label")}
                 {item.accuracy !== null ? ` · ${Math.round(item.accuracy * 100)}% acerto` : ""}
                 {item.reviewsDue > 0 ? ` · ${item.reviewsDue} a revisar` : ""}
               </p>

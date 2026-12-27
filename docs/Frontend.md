@@ -214,3 +214,6 @@
 - **Código do visitante:** `guest-lesson-code.ts` guarda a última lição rodada por 1 hora em `codit:guest-lesson:v1` e devolve uma única vez depois do login, se a conta não tiver código naquela lição.
 - **Turmas:** `ClassroomsVisitorPage` mostra `ClassroomDemoBoard` com alunos inventados e aviso na tela. O placar de cada aluno é conferido em `tests/unit/demo-classroom.test.ts`.
 - **`SignInGate`:** traduzido, volta para a página atual (com a busca da URL) depois do login.
+
+## Tradução (2026-12-27)
+Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t`, fora do React use `translateForScreen`. Parâmetros com chaves duplas (`{{nome}}`). Tabelas de módulo guardam a chave (`TranslationKey`) e traduzem no uso. `tests/unit/i18n-hardcoded-text.test.ts` limita os textos fixos: o número só pode cair. Falta traduzir admin, retorno do login e as mensagens de erro dos serviços em `src/modules`.

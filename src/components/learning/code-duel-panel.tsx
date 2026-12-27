@@ -15,6 +15,7 @@ import {
   type CodeDuel,
 } from "@/modules/learning/code-duel-service";
 import { listUserFriendships } from "@/modules/social/social-friendships-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface FriendOption {
   id: string;
@@ -46,6 +47,7 @@ function DuelRow({
   onRespond: (accept: boolean) => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const outcome = describeDuelOutcome(duel, userId);
   const remaining = duelRemainingMs(duel);
   const incoming = duel.status === "pending" && duel.role === "opponent";
@@ -53,21 +55,23 @@ function DuelRow({
   const statusText =
     duel.status === "pending"
       ? incoming
-        ? "Convite recebido"
-        : "Aguardando resposta"
+        ? t("codeDuel.invited")
+        : t("codeDuel.waitingForAReply")
       : duel.status === "active"
-        ? `Em andamento · ${duel.my_passed}/${duel.total_cases} contra ${duel.other_passed}/${duel.total_cases}`
+        ? t("codeDuel.inProgressMineTotalAgainstTheirs", { mine: duel.my_passed, total: duel.total_cases, theirs: duel.other_passed, total2: duel.total_cases })
         : outcome === "won"
-          ? `Vitória${duel.my_finished_ms !== null ? ` em ${formatDuration(duel.my_finished_ms)}` : ""}`
+          ? duel.my_finished_ms !== null
+            ? t("codeDuel.wonIn", { time: formatDuration(duel.my_finished_ms) })
+            : t("codeDuel.won")
           : outcome === "lost"
-            ? "Derrota"
+            ? t("codeDuel.lost")
             : duel.status === "declined"
-              ? "Recusado"
+              ? t("codeDuel.declined")
               : duel.status === "expired"
-                ? "Expirou"
+                ? t("codeDuel.expired")
                 : duel.status === "cancelled"
-                  ? "Cancelado"
-                  : "Empate";
+                  ? t("codeDuel.cancelled")
+                  : t("codeDuel.draw");
 
   const tone =
     outcome === "won"
@@ -91,17 +95,17 @@ function DuelRow({
         </p>
         <p className={`font-mono text-[11px] tabular-nums ${tone}`}>
           {statusText}
-          {remaining !== null && remaining > 0 ? ` · expira em ${formatDuration(remaining)}` : ""}
+          {remaining !== null && remaining > 0 ? t("codeDuel.expiresInTime", { time: formatDuration(remaining) }) : ""}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {incoming ? (
           <>
             <button type="button" disabled={busy} onClick={() => onRespond(false)} className={SECONDARY_BUTTON}>
-              Recusar
+              {t("gamePlus.pair.decline")}
             </button>
             <button type="button" disabled={busy} onClick={() => onRespond(true)} className={PRIMARY_BUTTON}>
-              Aceitar
+              {t("gamePlus.pair.accept")}
             </button>
           </>
         ) : duel.status === "active" ? (
@@ -110,12 +114,12 @@ function DuelRow({
               Desistir
             </button>
             <Link href={lessonHref(duel)} className={PRIMARY_BUTTON}>
-              Abrir lição
+              {t("learning.openLesson")}
             </Link>
           </>
         ) : duel.status === "pending" ? (
           <button type="button" disabled={busy} onClick={onCancel} className={SECONDARY_BUTTON}>
-            Cancelar convite
+            {t("gamePlus.pair.cancel")}
           </button>
         ) : null}
       </div>
@@ -131,6 +135,7 @@ export function CodeDuelPanel({
   userId: string;
   highlightId?: string | null;
 }) {
+  const { t } = useI18n();
   const [duels, setDuels] = useState<CodeDuel[]>([]);
   const [friends, setFriends] = useState<FriendOption[]>([]);
   const [opponentId, setOpponentId] = useState("");
@@ -186,7 +191,7 @@ export function CodeDuelPanel({
       emitAppToast({
         tone: "error",
         title: "Duelo",
-        detail: err instanceof Error ? err.message : "Tente de novo em instantes.",
+        detail: err instanceof Error ? err.message : t("certificateVerifier.tryAgainInAMoment"),
       });
     } finally {
       setBusyId(null);
@@ -209,10 +214,10 @@ export function CodeDuelPanel({
             id="codit-duels-title"
             className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
           >
-            Duelos de código
+            {t("codeDuel.codeDuels")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Mesma lição, mesmo relógio. Vence quem passar em todos os testes primeiro.
+            {t("codeDuel.sameLessonSameClockWhoeverPasses")}
           </p>
         </div>
         {friends.length > 0 && client ? (
@@ -220,10 +225,10 @@ export function CodeDuelPanel({
             <select
               value={opponentId}
               onChange={(event) => setOpponentId(event.target.value)}
-              aria-label="Escolha um amigo para desafiar"
+              aria-label={t("codeDuel.pickAFriendToChallenge")}
               className="min-h-8 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none sm:w-48 sm:flex-none"
             >
-              <option value="">Escolha um amigo</option>
+              <option value="">{t("codeDuel.pickAFriend")}</option>
               {friends.map((friend) => (
                 <option key={friend.id} value={friend.id}>
                   @{friend.username}
@@ -243,7 +248,7 @@ export function CodeDuelPanel({
                   },
                   {
                     title: "Desafio enviado",
-                    detail: "Seu amigo tem 24 horas para aceitar.",
+                    detail: t("codeDuel.yourFriendHas24HoursTo"),
                   },
                 )
               }
@@ -269,7 +274,7 @@ export function CodeDuelPanel({
                   duel.id,
                   () => respondCodeDuel(duel.id, accept),
                   accept
-                    ? { title: "Duelo aceito", detail: "O relógio começou. Abra a lição para competir." }
+                    ? { title: "Duelo aceito", detail: t("codeDuel.theClockHasStartedOpenThe") }
                     : undefined,
                 )
               }
@@ -279,7 +284,7 @@ export function CodeDuelPanel({
         </ul>
       ) : (
         <p className="border-t border-[var(--border-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)] sm:px-5">
-          Nenhum duelo ainda. Desafie um amigo para resolver a mesma lição contra o relógio.
+          {t("codeDuel.noDuelsYetChallengeAFriend")}
         </p>
       )}
     </section>

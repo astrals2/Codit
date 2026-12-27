@@ -73,6 +73,7 @@ import {
   type CommunityProjectCard,
   type PublicProfileBundle,
 } from "@/modules/social/social-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 function formatMemberSince(isoDate: string): string {
   const parsed = Date.parse(isoDate);
@@ -144,7 +145,7 @@ export function PublicProfileView() {
       if (!client) {
         await Promise.resolve();
         if (!cancelled) {
-          setProfileError("Cliente Supabase não configurado.");
+          setProfileError(translateForScreen("projects.supabaseClientIsNotConfigured"));
           setLoadedKey(targetKey);
         }
         return;
@@ -172,7 +173,7 @@ export function PublicProfileView() {
         setProfileError(
           error instanceof Error
             ? error.message
-            : "Não foi possível carregar este perfil.",
+            : translateForScreen("publicProfile.couldNotLoadThisProfile"),
         );
         setLoadedKey(targetKey);
       }
@@ -248,7 +249,7 @@ export function PublicProfileView() {
       setProfileError(
         error instanceof Error
           ? error.message
-          : "Não foi possível atualizar este perfil.",
+          : t("publicProfile.couldNotRefreshThisProfile"),
       );
     }
   }
@@ -259,7 +260,7 @@ export function PublicProfileView() {
       setCopiedHandle(true);
       setTimeout(() => setCopiedHandle(false), 2000);
     } catch {
-      setProfileError("Não foi possível copiar o @usuário.");
+      setProfileError(t("publicProfile.couldNotCopyTheUsername"));
     }
   }
 
@@ -352,45 +353,44 @@ export function PublicProfileView() {
           href="/comunidade"
           className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
         >
-          Voltar para comunidade
+          {t("publicProfile.backToCommunity")}
         </Link>
         <span className="font-mono text-[11px] text-[var(--text-muted)]">
-          Perfil público
+          {t("profileHero.publicProfile")}
         </span>
       </div>
 
       {!isConfigured ? (
         <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-sm text-[var(--text-primary)]">
-          <p className="font-semibold">Supabase não configurado</p>
+          <p className="font-semibold">{t("publicProfile.supabaseIsNotConfigured")}</p>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Configure <code className="font-mono text-xs">.env.local</code> para
-            visualizar perfis públicos.
+            Configure <code className="font-mono text-xs">.env.local</code> {t("publicProfile.toSeePublicProfiles")}
           </p>
         </div>
       ) : missingParams ? (
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
           <h1 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Nenhum perfil especificado
+            {t("publicProfile.noProfileSelected")}
           </h1>
           <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
-            Pesquise alguém pelo{" "}
+            {t("publicProfile.searchForSomeoneBy")}{" "}
             <code className="font-mono text-xs text-[var(--text-primary)]">
-              @usuário
+              {t("community.handle")}
             </code>{" "}
-            na Comunidade Codit para visualizar o portfólio.
+            {t("publicProfile.inTheCoditCommunityToSee")}
           </p>
           <Link
             href="/comunidade"
             className="mt-4 inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
-            Ir para a Comunidade
+            {t("publicProfile.goToTheCommunity")}
           </Link>
         </div>
       ) : isAuthLoading || (viewerId && isFetchingTarget) ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-12 text-center">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
           <p className="font-mono text-xs text-[var(--text-secondary)]">
-            Carregando perfil...
+            {t("publicProfile.loadingProfile")}
           </p>
         </div>
       ) : !viewerId ? (
@@ -417,7 +417,7 @@ export function PublicProfileView() {
               href="/comunidade"
               className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
-              Voltar para a busca
+              {t("publicProfile.backToSearch")}
             </Link>
           </div>
         </div>
@@ -428,16 +428,16 @@ export function PublicProfileView() {
         !companion ? (
         <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
           <h1 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-            Perfil não encontrado
+            {t("publicProfile.profileNotFound")}
           </h1>
           <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
-            Não encontramos nenhum usuário com esse identificador no Codit.
+            {t("publicProfile.weFoundNoOneWithThat")}
           </p>
           <Link
             href="/comunidade"
             className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
-            Buscar outro @usuário
+            {t("publicProfile.searchAnotherUsername")}
           </Link>
         </div>
       ) : (
@@ -557,7 +557,7 @@ export function PublicProfileView() {
                         }
                         className="font-mono text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
                       >
-                        {copiedHandle ? "Copiado" : "Copiar @"}
+                        {copiedHandle ? t("community.copied") : t("community.copyHandle")}
                       </button>
                     </div>
 
@@ -605,7 +605,7 @@ export function PublicProfileView() {
                       href="/conta#profile"
                       className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                     >
-                      Editar perfil
+                      {t("publicProfile.editProfile")}
                     </Link>
                   ) : (
                     <>
@@ -614,7 +614,7 @@ export function PublicProfileView() {
                           href={`/mensagens?dm=${encodeURIComponent(displayProfile.id)}`}
                           className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                         >
-                          Enviar mensagem
+                          {t("messages.sendMessage")}
                         </Link>
                       ) : null}
                       <FriendshipActionButton
@@ -703,7 +703,7 @@ export function PublicProfileView() {
                 </div>
                 <div className="px-3 py-3">
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Sequência
+                    {t("learning.stats.streak")}
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {displayProfile.current_streak ?? 0}d
@@ -711,7 +711,7 @@ export function PublicProfileView() {
                 </div>
                 <div className="px-3 py-3">
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Amigos
+                    {t("nav.friends")}
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {bundle.friendCount ?? 0}
@@ -719,7 +719,7 @@ export function PublicProfileView() {
                 </div>
                 <div className="px-3 py-3">
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Projetos
+                    {t("nav.projects")}
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {bundle.projects.length}
@@ -803,10 +803,10 @@ export function PublicProfileView() {
 
               <p className="mt-4 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
                 {bundle.relation.status === "self"
-                  ? "Este é o seu perfil público. Visitantes veem projetos em Portfólio público; amigos aceitos também veem projetos marcados como Somente amigos."
+                  ? t("publicProfile.thisIsYourPublicProfileVisitors")
                   : bundle.relation.status === "friends"
-                    ? "Vocês são amigos — você pode visualizar projetos marcados como Portfólio público e Somente amigos."
-                    : "Você está vendo apenas os projetos em Portfólio público. Adicione como amigo para liberar projetos exclusivos para amigos."}
+                    ? t("publicProfile.youAreFriendsSoYouCan")
+                    : t("publicProfile.youOnlySeeProjectsInPublic")}
               </p>
               </div>
             </div>
@@ -827,7 +827,7 @@ export function PublicProfileView() {
               id="public-profile-projects-title"
               className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]"
             >
-              Mini-Projetos{" "}
+              {t("publicProfile.miniProjects")}{" "}
               <span className="font-mono text-xs font-normal text-[var(--text-muted)]">
                 ({bundle.projects.length})
               </span>
@@ -836,11 +836,10 @@ export function PublicProfileView() {
             {bundle.projects.length === 0 ? (
               <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Nenhum projeto visível para você ainda.
+                  {t("publicProfile.noProjectsYouCanSeeYet")}
                 </p>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                  Projetos marcados como privados não aparecem aqui por
-                  segurança (<code className="font-mono text-xs">RN-204</code>).
+                  {t("publicProfile.privateProjectsDoNotShowUp")} (<code className="font-mono text-xs">RN-204</code>).
                 </p>
               </div>
             ) : (
@@ -863,7 +862,7 @@ export function PublicProfileView() {
                           </span>
                         </div>
                         <span className="font-mono text-xs text-[var(--text-muted)]">
-                          Atualizado em{" "}
+                          {t("publicProfile.updatedOn")}{" "}
                           {formatDatePtBr(item.project.updated_at)}
                         </span>
                       </div>
@@ -900,7 +899,7 @@ export function PublicProfileView() {
                         <pre className="max-h-28 overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
                           <code>
                             {item.project.source_code ||
-                              "// Projeto sem código"}
+                              t("community.noCode")}
                           </code>
                         </pre>
                       </div>
@@ -934,7 +933,7 @@ export function PublicProfileView() {
                           onClick={() => setSelectedProject(item)}
                           className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                         >
-                          <span>Clonar</span>
+                          <span>{t("publicProfile.clone")}</span>
                         </button>
                       </div>
                     </article>

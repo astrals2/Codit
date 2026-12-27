@@ -11,6 +11,7 @@ import {
   suggestBranchName,
   type ProjectGitHubLink,
 } from "@/modules/github/github-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const INPUT_CLASS =
   "min-h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
@@ -56,6 +57,7 @@ export function GitHubPushDialog({
   onClose: () => void;
   onPushed: (next: ProjectGitHubLink) => void;
 }) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +70,7 @@ export function GitHubPushDialog({
     initialFocusRef: messageRef,
   });
 
-  const [message, setMessage] = useState("Atualiza projeto pelo Codit");
+  const [message, setMessage] = useState(t("githubPushDialog.updateProjectFromCodit"));
   const [useNewBranch, setUseNewBranch] = useState(false);
   const [newBranch, setNewBranch] = useState(() => suggestBranchName());
   const [error, setError] = useState<string | null>(null);
@@ -85,8 +87,8 @@ export function GitHubPushDialog({
       if (result.status === "no_changes") {
         emitAppToast({
           tone: "info",
-          title: "Nada para enviar",
-          detail: `Os arquivos já estão iguais aos de ${result.branch}.`,
+          title: t("githubPushDialog.nothingToSend"),
+          detail: t("githubPushDialog.theFilesAlreadyMatchBranch", { branch: result.branch }),
         });
         onClose();
         return;
@@ -100,9 +102,9 @@ export function GitHubPushDialog({
       emitAppToast({
         tone: "success",
         title: "Commit enviado",
-        detail: `${result.commitSha.slice(0, 7)} em ${link.repoFullName}@${result.branch}.`,
+        detail: t("githubPushDialog.commitOnRepoBranch", { commit: result.commitSha.slice(0, 7), repo: link.repoFullName, branch: result.branch }),
         action: {
-          label: "Ver no GitHub",
+          label: t("githubPushDialog.seeOnGithub"),
           onAction: () => window.open(result.htmlUrl, "_blank", "noopener,noreferrer"),
         },
       });
@@ -111,7 +113,7 @@ export function GitHubPushDialog({
       if (err instanceof GitHubServiceError && err.code === "remote_changed") {
         setUseNewBranch(true);
       }
-      setError(err instanceof Error ? err.message : "Não foi possível enviar ao GitHub.");
+      setError(err instanceof Error ? err.message : t("githubPushDialog.couldNotSendToGithub"));
     } finally {
       setBusy(false);
     }
@@ -141,23 +143,23 @@ export function GitHubPushDialog({
       >
         <div>
           <h2 id="github-push-title" className="text-base font-semibold">
-            Enviar ao GitHub
+            {t("studio.github.push")}
           </h2>
           <p className="mt-0.5 break-all font-mono text-xs text-[var(--text-secondary)]">
             {link.repoFullName}@{link.branch}
-            {link.rootPath ? ` · ${link.rootPath}/` : ""}
+            {link.rootPath ? t("githubPushDialog.path", { path: link.rootPath }) : ""}
           </p>
         </div>
 
         {hasUnsavedChanges ? (
           <p role="status" className="text-xs text-[var(--text-secondary)]">
-            Aguarde o salvamento terminar. O commit usa a última versão salva.
+            {t("githubPushDialog.waitForTheSaveToFinish")}
           </p>
         ) : null}
 
         <div className="space-y-1">
           <label htmlFor="github-push-message" className="text-xs font-medium text-[var(--text-secondary)]">
-            Mensagem do commit
+            {t("githubPushDialog.commitMessage")}
           </label>
           <input
             ref={messageRef}
@@ -182,12 +184,12 @@ export function GitHubPushDialog({
             onChange={(event) => setUseNewBranch(event.target.checked)}
             className="size-4 accent-[var(--accent-primary)]"
           />
-          Enviar para uma branch nova
+          {t("githubPushDialog.sendToANewBranch")}
         </label>
         {useNewBranch ? (
           <div className="space-y-1">
             <label htmlFor="github-push-branch" className="sr-only">
-              Nome da branch nova
+              {t("githubPushDialog.newBranchName")}
             </label>
             <input
               id="github-push-branch"
@@ -197,8 +199,7 @@ export function GitHubPushDialog({
               className={`${INPUT_CLASS} font-mono`}
             />
             <p className="text-[11px] text-[var(--text-muted)]">
-              A branch nova parte do commit importado. Abra um pull request no GitHub
-              para juntar as mudanças.
+              {t("githubPushDialog.theNewBranchStartsFromThe")}
             </p>
           </div>
         ) : null}
@@ -216,7 +217,7 @@ export function GitHubPushDialog({
             disabled={busy}
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
           >
-            Cancelar
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -224,7 +225,7 @@ export function GitHubPushDialog({
             disabled={blocked}
             className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {busy ? "Enviando…" : "Enviar commit"}
+            {busy ? t("chatPlus.help.sending") : t("githubPushDialog.sendCommit")}
           </button>
         </div>
       </div>

@@ -118,6 +118,7 @@ import {
   listUserFriendships,
   type FriendshipListItem,
 } from "@/modules/social/social-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 /** Cada grupo observado abre um canal do Realtime. */
 const MAX_WATCHED_GROUP_CALLS = 20;
@@ -262,7 +263,7 @@ export function MessagesWorkspace() {
       showListError(
         error instanceof Error
           ? error.message
-          : "Não foi possível carregar suas mensagens.",
+          : translateForScreen("messages.couldNotLoadYourMessages"),
       );
     } finally {
       setIsInitialLoading(false);
@@ -317,7 +318,7 @@ export function MessagesWorkspace() {
         setWorkspaceError(
           error instanceof Error
             ? error.message
-            : "Não foi possível abrir a conversa com este amigo.",
+            : translateForScreen("messages.couldNotOpenTheConversationWith"),
         );
       });
   }, [
@@ -776,7 +777,7 @@ export function MessagesWorkspace() {
 
   async function handleStartDirectConversation(friendId: string) {
     if (!userId || !isOnline) {
-      setWorkspaceError("Conecte-se à internet para iniciar uma conversa.");
+      setWorkspaceError(t("messages.connectToTheInternetToStart"));
       return;
     }
 
@@ -810,7 +811,7 @@ export function MessagesWorkspace() {
       setWorkspaceError(
         error instanceof Error
           ? error.message
-          : "Não foi possível abrir a conversa com este amigo.",
+          : t("messages.couldNotOpenTheConversationWith"),
       );
     } finally {
       setCreatingDirect(false);
@@ -819,7 +820,7 @@ export function MessagesWorkspace() {
 
   async function handleCreateGroup(title: string, memberIds: string[]) {
     if (!userId || !isOnline) {
-      setWorkspaceError("Conecte-se à internet para criar um grupo.");
+      setWorkspaceError(t("messages.connectToTheInternetToCreate"));
       return;
     }
 
@@ -844,7 +845,7 @@ export function MessagesWorkspace() {
       setWorkspaceError(
         error instanceof Error
           ? error.message
-          : "Não foi possível criar o grupo.",
+          : t("messages.couldNotCreateTheGroup"),
       );
     } finally {
       setCreatingGroup(false);
@@ -945,12 +946,12 @@ export function MessagesWorkspace() {
         const reason =
           error instanceof Error
             ? error.message
-            : "Não foi possível enviar a mensagem.";
+            : t("messages.couldNotSendTheMessage");
         const stillHere = selectedIdRef.current === conversationId;
         setWorkspaceError(
           stillHere
             ? reason
-            : `Mensagem não enviada em ${conversationTitle}: ${reason}`,
+            : t("messages.messageNotSentInConversationReason", { conversation: conversationTitle, reason }),
         );
         // Devolve o texto ao composer (ou ao rascunho da conversa de origem,
         // se a pessoa já trocou de conversa) para não perder o que foi escrito.
@@ -1009,13 +1010,12 @@ export function MessagesWorkspace() {
     return (
       <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
         <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-6 text-sm text-[var(--text-primary)]">
-          <h1 className="text-lg font-bold">Mensagens indisponíveis</h1>
+          <h1 className="text-lg font-bold">{t("messages.messagesUnavailable")}</h1>
           <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
             Configure{" "}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> no{" "}
-            <code className="font-mono">.env.local</code> para habilitar o chat
-            entre amigos, grupos e chamadas de voz.
+            <code className="font-mono">.env.local</code> {t("messages.toTurnOnChatBetweenFriends")}
           </p>
         </div>
       </main>
@@ -1025,7 +1025,7 @@ export function MessagesWorkspace() {
   if (isAuthLoading || isInitialLoading) {
     return (
       <main className="mx-auto w-full max-w-5xl px-4 py-10">
-        <SkeletonList count={4} label="Carregando suas mensagens..." />
+        <SkeletonList count={4} label={t("messages.loadingYourMessages")} />
       </main>
     );
   }
@@ -1062,7 +1062,7 @@ export function MessagesWorkspace() {
             onClick={() => setWorkspaceError(null)}
             className="shrink-0 font-semibold text-[var(--accent-primary-hover)] hover:underline"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
       ) : null}
@@ -1078,7 +1078,7 @@ export function MessagesWorkspace() {
             onClick={clearCallError}
             className="shrink-0 font-semibold text-[var(--accent-primary-hover)] hover:underline"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
       ) : null}
@@ -1132,7 +1132,7 @@ export function MessagesWorkspace() {
                   {t("chat.drop.title")}
                 </p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Imagens e arquivos, até 5 por vez.
+                  {t("messages.imagesAndFilesUpTo5")}
                 </p>
               </div>
             </div>
@@ -1149,12 +1149,11 @@ export function MessagesWorkspace() {
               </div>
               <div className="space-y-1">
                 <h2 className="text-lg font-bold text-[var(--text-primary)]">
-                  Suas mensagens no Codit
+                  {t("messages.yourMessagesOnCodit")}
                 </h2>
                 <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-                  Envie mensagens diretas aos seus amigos, crie grupos de até{" "}
-                  {MAX_GROUP_MEMBERS} pessoas e faça chamadas de voz com
-                  compartilhamento de tela.
+                  {t("messages.sendDirectMessagesToFriendsCreate")}{" "}
+                  {MAX_GROUP_MEMBERS} {t("messages.peopleAndMakeVoiceCallsWith")}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -1163,14 +1162,14 @@ export function MessagesWorkspace() {
                   onClick={() => setNewDirectModalOpen(true)}
                   className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent-primary)] px-5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                 >
-                  Enviar mensagem
+                  {t("messages.sendMessage")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCreateGroupModalOpen(true)}
                   className="inline-flex min-h-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                 >
-                  Criar grupo
+                  {t("messages.createGroup")}
                 </button>
               </div>
             </div>

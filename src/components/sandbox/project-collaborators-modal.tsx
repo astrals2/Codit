@@ -18,6 +18,8 @@ import {
   listUserFriendships,
   type FriendshipListItem,
 } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface ProjectCollaboratorsModalProps {
   open: boolean;
@@ -40,6 +42,7 @@ export function ProjectCollaboratorsModal({
   onCollaboratorsChanged,
   onCollaboratorRevoked,
 }: ProjectCollaboratorsModalProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [collaborators, setCollaborators] = useState<
@@ -73,7 +76,7 @@ export function ProjectCollaboratorsModal({
       emitProblemToast(
         buildCollabProblemDetails(
           error,
-          "Não foi possível carregar colaboradores",
+          translateForScreen("projectCollaborators.couldNotLoadCollaborators"),
         ),
       );
     } finally {
@@ -130,13 +133,13 @@ export function ProjectCollaboratorsModal({
       emitAppToast({
         tone: "success",
         title: "Convite enviado",
-        detail: `Convite enviado para ${label}.`,
+        detail: t("projectCollaborators.inviteSentToName", { name: label }),
         durationMs: 2600,
       });
       await loadData();
     } catch (error) {
       emitProblemToast(
-        buildCollabProblemDetails(error, "Não foi possível enviar convite"),
+        buildCollabProblemDetails(error, t("projectCollaborators.couldNotSendTheInvite")),
       );
     } finally {
       setBusyUserId(null);
@@ -155,13 +158,13 @@ export function ProjectCollaboratorsModal({
       emitAppToast({
         tone: "info",
         title: "Acesso removido",
-        detail: `${label} não participa mais da edição deste projeto.`,
+        detail: t("projectCollaborators.nameCanNoLongerEditThis", { name: label }),
         durationMs: 2600,
       });
       await loadData();
     } catch (error) {
       emitProblemToast(
-        buildCollabProblemDetails(error, "Não foi possível remover colaborador"),
+        buildCollabProblemDetails(error, t("projectCollaborators.couldNotRemoveTheCollaborator")),
       );
     } finally {
       setBusyUserId(null);
@@ -195,21 +198,20 @@ export function ProjectCollaboratorsModal({
               id="codit-collab-modal-title"
               className="truncate text-base font-semibold text-[var(--text-primary)]"
             >
-              Colaboração em tempo real
+              {t("projectCollaborators.liveCollaboration")}
             </h2>
             <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-              {projectTitle || "Projeto sem título"} · Até{" "}
-              {MAX_COLLABORATORS_PER_PROJECT} amigos convidados (somente você
-              salva no banco).
+              {projectTitle || t("projectCollaborators.untitledProject")} · {t("projectCollaborators.upTo")}{" "}
+              {MAX_COLLABORATORS_PER_PROJECT} {t("projectCollaborators.invitedFriendsOnlyYouSaveTo")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar gerenciamento de colaboradores"
+            aria-label={t("projectCollaborators.closeCollaboratorSettings")}
             className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -224,12 +226,11 @@ export function ProjectCollaboratorsModal({
 
             {loading ? (
               <p className="text-xs text-[var(--text-muted)]">
-                Carregando colaboradores...
+                {t("projectCollaborators.loadingCollaborators")}
               </p>
             ) : collaborators.length === 0 ? (
               <p className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-3 text-xs text-[var(--text-muted)]">
-                Nenhum amigo convidado ainda. Convide um amigo aceito abaixo para
-                programarem juntos em tempo real.
+                {t("projectCollaborators.noFriendsInvitedYetInviteAn")}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -251,7 +252,7 @@ export function ProjectCollaboratorsModal({
                           {profile?.username ? `@${profile.username} · ` : ""}
                           {membership.status === "accepted"
                             ? "Aceito"
-                            : "Convite pendente"}
+                            : t("projectCollaborators.pendingInvite")}
                         </p>
                       </div>
                       <button
@@ -265,7 +266,7 @@ export function ProjectCollaboratorsModal({
                         }
                         className="min-h-8 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--danger)] transition-colors hover:border-[var(--danger)] disabled:opacity-50"
                       >
-                        {isBusy ? "Removendo..." : "Remover"}
+                        {isBusy ? "Removendo..." : t("classroom.remove")}
                       </button>
                     </li>
                   );
@@ -277,7 +278,7 @@ export function ProjectCollaboratorsModal({
           <section className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                Convidar amigos aceitos
+                {t("projectCollaborators.inviteAcceptedFriends")}
               </h3>
               {limitReached ? (
                 <span className="font-mono text-[11px] text-[var(--accent-primary)]">
@@ -290,16 +291,16 @@ export function ProjectCollaboratorsModal({
               type="search"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
-              placeholder="Filtrar por nome ou @usuario"
-              aria-label="Filtrar amigos para convidar"
+              placeholder={t("projectCollaborators.filterByNameOrUsername")}
+              aria-label={t("projectCollaborators.filterFriendsToInvite")}
               className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
 
             {availableFriends.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
                 {friends.length === 0
-                  ? "Você ainda não tem amigos aceitos na Comunidade."
-                  : "Nenhum amigo disponível para convidar."}
+                  ? t("projectCollaborators.youHaveNoAcceptedFriendsIn")
+                  : t("projectCollaborators.noFriendsAvailableToInvite")}
               </p>
             ) : (
               <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1">

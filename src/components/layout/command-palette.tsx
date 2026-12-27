@@ -22,11 +22,13 @@ import {
 import { getLanguageMeta } from "@/modules/sandbox/language-catalog";
 import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
 import { searchCommunityUsers } from "@/modules/social/social-service";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { translate, translateForScreen } from "@/modules/i18n/i18n-service";
 
 export interface CommandRouteItem {
   id: string;
-  label: string;
-  description: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
   href: string;
   keywords: readonly string[];
   /** Destino que só funciona com conta: some da paleta para visitante (UX-10). */
@@ -38,8 +40,8 @@ const AUTH_ONLY_HREFS = new Set(["/mensagens", "/conta#security"]);
 /** Retrospectiva anual: só entra na paleta de 1/dez a 31/jan, com conta. */
 const WRAPPED_ROUTE_ITEM: CommandRouteItem = {
   id: "route:/retrospectiva",
-  label: "Seu ano no Codit",
-  description: "Retrospectiva de estudos do ano",
+  labelKey: "commandPalette.yourYearOnCodit",
+  descriptionKey: "commandPalette.aLookBackAtYourYear",
   href: "/retrospectiva",
   keywords: ["retrospectiva", "ano", "wrapped", "resumo", "estatisticas"],
   requiresAuth: true,
@@ -48,37 +50,37 @@ const WRAPPED_ROUTE_ITEM: CommandRouteItem = {
 export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
   ...PRIMARY_NAV_ITEMS.map((item) => ({
     id: `route:${item.href}`,
-    label: item.label,
-    description: item.description,
+    labelKey: item.labelKey,
+    descriptionKey: item.descriptionKey,
     href: item.href,
-    keywords: [item.label, item.shortLabel, item.description],
+    keywords: [],
     requiresAuth: AUTH_ONLY_HREFS.has(item.href),
   })),
   {
     id: "route:/demo",
-    label: "Demonstração do estúdio",
-    description: "Escreva e rode código sem criar conta",
+    labelKey: "commandPalette.studioDemo",
+    descriptionKey: "commandPalette.writeAndRunCodeWithoutAn",
     href: "/demo",
     keywords: ["demo", "demonstracao", "experimentar", "testar", "exemplo", "try"],
   },
   {
     id: "route:/privacidade",
-    label: "Política de Privacidade",
-    description: "Política de privacidade e direitos da conta",
+    labelKey: "auth.termsLink",
+    descriptionKey: "commandPalette.privacyPolicyAndAccountRights",
     href: "/privacidade",
     keywords: ["privacidade", "lgpd", "dados"],
   },
   {
     id: "route:/termos",
-    label: "Termos de Uso",
-    description: "Regras de uso, conduta e conteúdo publicado",
+    labelKey: "nav.route.terms",
+    descriptionKey: "commandPalette.rulesOfUseConductAndPublished",
     href: "/termos",
     keywords: ["termos", "regras", "uso", "conduta"],
   },
   {
     id: "route:/advento",
-    label: "Advento do Codit",
-    description: "Um desafio por dia, de 1 a 24 de dezembro",
+    labelKey: "today.advent.title",
+    descriptionKey: "commandPalette.oneChallengeADayDecember1",
     href: "/advento",
     keywords: ["advento", "natal", "dezembro", "desafio", "calendario", "advent"],
   },
@@ -86,75 +88,75 @@ export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
 
 export interface ShortcutHelpEntry {
   keys: readonly string[];
-  description: string;
+  description: TranslationKey;
 }
 
 export interface ShortcutHelpGroup {
   id: string;
-  title: string;
+  title: TranslationKey;
   items: readonly ShortcutHelpEntry[];
 }
 
 export const KEYBOARD_SHORTCUT_GROUPS: readonly ShortcutHelpGroup[] = [
   {
     id: "general",
-    title: "Geral",
+    title: "commandPalette.general",
     items: [
       {
         keys: ["Ctrl", "K"],
-        description: "Abrir ou fechar a paleta de comandos",
+        description: "commandPalette.openOrCloseTheCommandPalette",
       },
-      { keys: ["?"], description: "Abrir ajuda de atalhos de teclado" },
+      { keys: ["?"], description: "commandPalette.openKeyboardShortcutHelp" },
       {
         keys: ["Ctrl", "/"],
-        description: "Alternar ajuda de atalhos de teclado",
+        description: "commandPalette.toggleKeyboardShortcutHelp",
       },
-      { keys: ["Esc"], description: "Fechar paleta, modal ou gaveta ativa" },
+      { keys: ["Esc"], description: "commandPalette.closeTheOpenPaletteDialogOr" },
     ],
   },
   {
     id: "palette",
-    title: "Paleta de comandos",
+    title: "commandPalette.commandPalette",
     items: [
-      { keys: ["↑", "↓"], description: "Mover seleção entre resultados" },
+      { keys: ["↑", "↓"], description: "commandPalette.moveSelectionBetweenResults" },
       {
         keys: ["Enter"],
-        description: "Abrir rota, usuário ou projeto selecionado",
+        description: "commandPalette.openTheSelectedRoutePersonOr",
       },
-      { keys: ["@"], description: "Buscar usuários da comunidade por @handle" },
+      { keys: ["@"], description: "commandPalette.searchCommunityMembersByHandle" },
       {
         keys: ["Tab"],
-        description: "Navegar entre controles dentro do diálogo",
+        description: "commandPalette.moveBetweenControlsInsideTheDialog",
       },
     ],
   },
   {
     id: "studio",
-    title: "Estúdio de projetos",
+    title: "commandPalette.projectStudio",
     items: [
-      { keys: ["Ctrl", "Enter"], description: "Executar código no Sandbox" },
+      { keys: ["Ctrl", "Enter"], description: "commandPalette.runCodeInTheSandbox" },
       {
         keys: ["Shift", "Alt", "F"],
-        description: "Formatar arquivo com Prettier",
+        description: "commandPalette.formatFileWithPrettier",
       },
-      { keys: ["Ctrl", "S"], description: "Salvar projeto" },
-      { keys: ["Ctrl", "P"], description: "Buscar arquivo" },
-      { keys: ["Ctrl", "F"], description: "Buscar no arquivo" },
-      { keys: ["F5"], description: "Executar código" },
+      { keys: ["Ctrl", "S"], description: "studio.save.create" },
+      { keys: ["Ctrl", "P"], description: "commandPalette.findFile" },
+      { keys: ["Ctrl", "F"], description: "commandPalette.findInFile" },
+      { keys: ["F5"], description: "commandPalette.runCode" },
       {
         keys: ["Ctrl", "B"],
-        description: "Mostrar ou ocultar a barra lateral",
+        description: "commandPalette.showOrHideTheSidebar",
       },
-      { keys: ["Ctrl", "J"], description: "Mostrar ou ocultar o painel Saída" },
-      { keys: ["Ctrl", "W"], description: "Fechar aba" },
+      { keys: ["Ctrl", "J"], description: "commandPalette.showOrHideTheOutputPanel" },
+      { keys: ["Ctrl", "W"], description: "commandPalette.closeTab" },
       {
         keys: ["Ctrl", "/"],
-        description: "Comentar linha (com o cursor no editor)",
+        description: "commandPalette.commentLineWithTheCursorIn",
       },
-      { keys: ["Alt", "↑/↓"], description: "Mover linha" },
-      { keys: ["Ctrl", "D"], description: "Selecionar próxima ocorrência" },
-      { keys: ["F11"], description: "Tela cheia (também Ctrl+Shift+F)" },
-      { keys: ["F6"], description: "Sair do terminal (desktop)" },
+      { keys: ["Alt", "↑/↓"], description: "commandPalette.moveLine" },
+      { keys: ["Ctrl", "D"], description: "commandPalette.selectNextOccurrence" },
+      { keys: ["F11"], description: "commandPalette.fullScreenAlsoCtrlShiftF" },
+      { keys: ["F6"], description: "commandPalette.leaveTheTerminalDesktop" },
     ],
   },
 ];
@@ -187,7 +189,15 @@ export function filterCommandRoutes(
   }
   return routes.filter((route) => {
     const haystack = normalizeSearchText(
-      [route.label, route.description, route.href, ...route.keywords].join(" "),
+      [
+        // Quem usa em inglês também acha pelo nome em português, e vice-versa.
+        ...(["pt-BR", "en"] as const).flatMap((locale) => [
+          translate(locale, route.labelKey),
+          translate(locale, route.descriptionKey),
+        ]),
+        route.href,
+        ...route.keywords,
+      ].join(" "),
     );
     return haystack.includes(normalized);
   });
@@ -221,7 +231,7 @@ export function filterLearningEntries(
         id: `track:${track.id}`,
         kind: "track",
         label: track.title,
-        subtitle: `Trilha · ${lessons.length} lições`,
+        subtitle: translateForScreen("commandPalette.trackCountLessons", { count: lessons.length }),
         href: `/trilhas?trilha=${encodeURIComponent(track.slug)}`,
       });
     }
@@ -236,7 +246,7 @@ export function filterLearningEntries(
           id: `lesson:${lesson.id}`,
           kind: "lesson",
           label: lesson.title,
-          subtitle: `Lição · ${track.title}`,
+          subtitle: translateForScreen("commandPalette.lessonTrack", { track: track.title }),
           href: `/trilhas/licao?slug=${encodeURIComponent(lesson.slug)}`,
         });
       }
@@ -429,7 +439,7 @@ export function CommandPalette({
         }
       } catch {
         if (!cancelled) {
-          setUsersError("Não foi possível buscar usuários agora.");
+          setUsersError(translateForScreen("commandPalette.couldNotSearchForPeopleRight"));
           setUserResults([]);
         }
       } finally {
@@ -477,8 +487,8 @@ export function CommandPalette({
           id: `user:${profile.id}`,
           group: "users",
           label: `@${profile.username}`,
-          subtitle: profile.full_name?.trim() || "Perfil na comunidade",
-          badge: "Usuário",
+          subtitle: profile.full_name?.trim() || translateForScreen("commandPalette.communityProfile"),
+          badge: translateForScreen("classroom.csvUser"),
           onSelect: () =>
             navigateTo(
               `/comunidade/perfil?u=${encodeURIComponent(profile.username)}`,
@@ -510,8 +520,8 @@ export function CommandPalette({
           ...visibleRoutes,
           {
             id: "route:/admin",
-            label: "Painel Administrador",
-            description: "Emblemas e administradores",
+            labelKey: "nav.admin",
+            descriptionKey: "nav.adminDesc",
             href: "/admin",
             keywords: ["admin", "painel", "emblemas", "badges", "fundador"],
           },
@@ -522,8 +532,8 @@ export function CommandPalette({
       list.push({
         id: route.id,
         group: "routes",
-        label: route.label,
-        subtitle: route.description,
+        label: t(route.labelKey),
+        subtitle: t(route.descriptionKey),
         onSelect: () => navigateTo(route.href),
       });
     }
@@ -538,7 +548,7 @@ export function CommandPalette({
           group: "projects",
           label: project.title,
           subtitle:
-            project.description?.trim() || `Projeto em ${langMeta.label}`,
+            project.description?.trim() || t("commandPalette.projectInLanguage", { language: langMeta.label }),
           badge: langMeta.label,
           onSelect: () =>
             navigateTo(`/projetos?projeto=${encodeURIComponent(project.id)}`),
@@ -553,8 +563,8 @@ export function CommandPalette({
           id: `user:${profile.id}`,
           group: "users",
           label: `@${profile.username}`,
-          subtitle: profile.full_name?.trim() || "Perfil na comunidade",
-          badge: "Usuário",
+          subtitle: profile.full_name?.trim() || translateForScreen("commandPalette.communityProfile"),
+          badge: translateForScreen("classroom.csvUser"),
           onSelect: () =>
             navigateTo(
               `/comunidade/perfil?u=${encodeURIComponent(profile.username)}`,
@@ -578,9 +588,9 @@ export function CommandPalette({
           ? [
               {
                 id: "action:friends",
-          label: "Abrir amizades",
-          subtitle: "Ver amigos e solicitações pendentes",
-          badge: "Ação",
+          label: translateForScreen("commandPalette.openFriends"),
+          subtitle: translateForScreen("commandPalette.seeFriendsAndPendingRequests"),
+          badge: translateForScreen("commandPalette.action"),
           keywords: "amigos amizades solicitacoes contatos",
                 onSelect: () => {
                   onOpenChange(false);
@@ -592,7 +602,7 @@ export function CommandPalette({
                 id: "action:chat-wallpaper",
                 label: t("chat.wallpaper.titleGlobal"),
                 subtitle: t("chat.wallpaper.settingsHint"),
-                badge: "Ação",
+                badge: translateForScreen("commandPalette.action"),
                 keywords: "papel de parede fundo plano conversas chat mensagens wallpaper",
                 onSelect: () => {
                   onOpenChange(false);
@@ -604,8 +614,8 @@ export function CommandPalette({
           : []),
         {
           id: "action:shortcuts",
-          label: "Atalhos de teclado",
-          subtitle: "Ver todos os atalhos disponíveis no Codit",
+          label: translateForScreen("command.shortcutsTitle"),
+          subtitle: translateForScreen("commandPalette.seeEveryShortcutAvailableInCodit"),
           badge: "?",
           keywords: "atalhos teclado ajuda comandos shortcuts",
           onSelect: openShortcutsFromPalette,
@@ -730,7 +740,7 @@ export function CommandPalette({
             className="flex max-h-[72dvh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl"
           >
             <h2 id="command-palette-title" className="sr-only">
-              Paleta de comandos
+              {t("commandPalette.commandPalette")}
             </h2>
 
             <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-3.5 py-2.5">
@@ -771,13 +781,13 @@ export function CommandPalette({
                   onClick={() => handleQueryChange("")}
                   className="rounded-md px-1.5 py-0.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 >
-                  Limpar
+                  {t("community.search.clear")}
                 </button>
               ) : null}
               <button
                 type="button"
                 onClick={closePalette}
-                aria-label="Fechar paleta de comandos"
+                aria-label={t("commandPalette.closeCommandPalette")}
                 className="rounded-md border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
                 Esc
@@ -787,20 +797,20 @@ export function CommandPalette({
             <div
               id="command-palette-list"
               role="listbox"
-              aria-label="Resultados da paleta de comandos"
+              aria-label={t("commandPalette.commandPaletteResults")}
               className="flex-1 overflow-y-auto p-2"
             >
               {isHandleQuery && !isOnline ? (
                 <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
-                  Busca por @usuário indisponível offline.
+                  {t("commandPalette.searchingByUsernameIsUnavailableOffline")}
                 </p>
               ) : isHandleQuery && handleTerm.length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
-                  Digite o @usuário ou nome para buscar perfis na comunidade.
+                  {t("commandPalette.typeAnUsernameOrNameTo")}
                 </p>
               ) : effectiveLoadingUsers && isHandleQuery ? (
                 <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
-                  Buscando usuários...
+                  {t("commandPalette.searchingPeople")}
                 </p>
               ) : effectiveUsersError && isHandleQuery ? (
                 <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
@@ -808,7 +818,7 @@ export function CommandPalette({
                 </p>
               ) : groupedSections.length === 0 ? (
                 <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
-                  Nenhum resultado encontrado para &ldquo;{trimmedQuery}&rdquo;.
+                  {t("commandPalette.noResultsFoundFor")}{trimmedQuery}&rdquo;.
                 </p>
               ) : (
                 <div className="space-y-2.5">
@@ -875,7 +885,7 @@ export function CommandPalette({
               )}
               {loadingProjects && !isHandleQuery && userId ? (
                 <p className="px-2.5 pt-2 text-xs text-[var(--text-muted)]">
-                  Carregando projetos recentes...
+                  {t("commandPalette.loadingRecentProjects")}
                 </p>
               ) : null}
             </div>
@@ -898,7 +908,7 @@ export function CommandPalette({
                   <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono">
                     @
                   </kbd>{" "}
-                  usuários
+                  {t("commandPalette.people")}
                 </span>
               </div>
               <button
@@ -935,16 +945,16 @@ export function CommandPalette({
                   id="keyboard-shortcuts-title"
                   className="font-display text-base font-semibold text-[var(--text-primary)]"
                 >
-                  Atalhos de teclado
+                  {t("command.shortcutsTitle")}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Navegue pelo Codit sem tirar as mãos do teclado.
+                  {t("commandPalette.getAroundCoditWithoutLeavingThe")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeShortcuts}
-                aria-label="Fechar ajuda de atalhos"
+                aria-label={t("commandPalette.closeShortcutHelp")}
                 className="rounded-md border border-[var(--border-subtle)] px-2 py-1 font-mono text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
                 Esc
@@ -953,18 +963,18 @@ export function CommandPalette({
 
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
               {KEYBOARD_SHORTCUT_GROUPS.map((group) => (
-                <section key={group.id} aria-label={group.title}>
+                <section key={group.id} aria-label={t(group.title)}>
                   <h3 className="mb-2 text-xs font-medium text-[var(--text-muted)]">
-                    {group.title}
+                    {t(group.title)}
                   </h3>
                   <ul className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40">
                     {group.items.map((item) => (
                       <li
-                        key={item.description}
+                        key={t(item.description)}
                         className="flex items-center justify-between gap-4 px-3 py-2.5 text-sm"
                       >
                         <span className="text-[var(--text-primary)]">
-                          {item.description}
+                          {t(item.description)}
                         </span>
                         <span className="flex shrink-0 items-center gap-1">
                           {item.keys.map((keyLabel) => (
@@ -992,14 +1002,14 @@ export function CommandPalette({
                 }}
                 className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
-                Abrir paleta (Ctrl+K)
+                {t("commandPalette.openPaletteCtrlK")}
               </button>
               <button
                 type="button"
                 onClick={closeShortcuts}
                 className="rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-[var(--accent-primary-fg)] hover:opacity-95"
               >
-                Fechar
+                {t("common.close")}
               </button>
             </div>
           </div>

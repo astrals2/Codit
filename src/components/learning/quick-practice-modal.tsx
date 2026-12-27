@@ -128,10 +128,10 @@ function QuickPracticeModalContent({
       if (summary.timedOut) {
         emitAppToast({
           tone: "warning",
-          title: "Execução interrompida por tempo limite",
+          title: t("lesson.toast.timeout"),
           detail: isPython
-            ? "Seu código Python excedeu 5 segundos e o Worker foi encerrado."
-            : `Seu código excedeu ${languageMeta.timeoutLabel}. Verifique possíveis loops infinitos.`,
+            ? t("quickPractice.yourPythonCodeWentOver5")
+            : t("quickPractice.yourCodeWentOverLimitCheck", { limit: languageMeta.timeoutLabel }),
         });
       }
 
@@ -167,23 +167,19 @@ function QuickPracticeModalContent({
             if (result.already_claimed) {
               emitAppToast({
                 tone: "info",
-                title: "Desafio diário já concluído hoje",
+                title: t("quickPractice.dailyChallengeAlreadyDoneToday"),
                 detail:
-                  "Seus testes passaram e a revisão foi reagendada (bônus diário mantido).",
+                  t("quickPractice.yourTestsPassedAndTheReview"),
               });
             } else {
               const badgeText =
                 result.newly_unlocked_badges.length > 0
-                  ? ` Nova conquista: ${result.newly_unlocked_badges
-                      .map((id) => getBadgeMeta(id).label)
-                      .join(", ")}.`
+                  ? ` ${t("quickPractice.newBadges", { names: result.newly_unlocked_badges.map((id) => getBadgeMeta(id).label).join(", ") })}`
                   : "";
               emitAppToast({
                 tone: "success",
-                title: `Desafio diário concluído (+${result.xp_earned} XP)`,
-                detail: `Sequência atual: ${result.current_streak} ${
-                  result.current_streak === 1 ? "dia" : "dias"
-                }.${badgeText}`,
+                title: t("quickPractice.dailyChallengeDoneXpXp", { xp: result.xp_earned }),
+                detail: `${t(result.current_streak === 1 ? "quickPractice.streakOne" : "quickPractice.streakMany", { count: result.current_streak })}${badgeText}`,
               });
             }
             await onCompleted();
@@ -203,25 +199,19 @@ function QuickPracticeModalContent({
             const badgeText =
               review.newly_unlocked_badges &&
               review.newly_unlocked_badges.length > 0
-                ? ` Nova conquista: ${review.newly_unlocked_badges
-                    .map((id) => getBadgeMeta(id).label)
-                    .join(", ")}.`
+                ? ` ${t("quickPractice.newBadges", { names: review.newly_unlocked_badges.map((id) => getBadgeMeta(id).label).join(", ") })}`
                 : "";
             emitAppToast({
               tone: "success",
-              title: "Revisão concluída",
-              detail: `Próxima revisão: ${formatNextReviewLabel(
-                review.next_review_at,
-              )}.${badgeText}`,
+              title: t("quickPractice.reviewDone"),
+              detail: `${t("quickPractice.nextReview", { when: formatNextReviewLabel(review.next_review_at) })}${badgeText}`,
             });
             await onCompleted();
           } else {
             emitAppToast({
               tone: "warning",
-              title: "Revisão precisa de reforço",
-              detail: `Reagendada mais cedo (${formatNextReviewLabel(
-                review.next_review_at,
-              )}).`,
+              title: t("quickPractice.thisReviewNeedsMorePractice"),
+              detail: t("quickPractice.earlier", { when: formatNextReviewLabel(review.next_review_at) }),
             });
           }
         }
@@ -233,12 +223,12 @@ function QuickPracticeModalContent({
               : "https://codit.app/problems/lesson-review-save-failed",
             status: 500,
             title: isDaily
-              ? "Não foi possível salvar o desafio diário"
-              : "Não foi possível agendar a revisão",
+              ? t("quickPractice.couldNotSaveTheDailyChallenge")
+              : t("quickPractice.couldNotScheduleTheReview"),
             detail:
               err instanceof Error
                 ? err.message
-                : "Os testes foram executados, mas houve falha ao persistir.",
+                : t("quickPractice.theTestsRanButSavingFailed"),
           }),
         );
       } finally {
@@ -247,8 +237,8 @@ function QuickPracticeModalContent({
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível executar o código",
-        detail: err instanceof Error ? err.message : "Erro inesperado.",
+        title: t("lesson.toast.runFailed"),
+        detail: err instanceof Error ? err.message : t("lesson.unexpectedError"),
       });
     } finally {
       setRunning(false);
@@ -329,7 +319,7 @@ function QuickPracticeModalContent({
           ) : null}
 
           <section
-            aria-label="Editor rápido de código"
+            aria-label={t("quickPractice.quickCodeEditor")}
             className={`overflow-hidden rounded-lg border border-[var(--border-subtle)] ${
               interaction?.mode === "blocks" || interaction?.mode === "order"
                 ? "bg-[var(--bg-surface)]"
@@ -364,7 +354,7 @@ function QuickPracticeModalContent({
                     ? t("lesson.running")
                     : saving
                       ? t("common.saving")
-                      : "Validar solução"}
+                      : t("quickPractice.checkSolution")}
                 </button>
               </div>
             </div>
@@ -392,7 +382,7 @@ function QuickPracticeModalContent({
               />
             ) : (
               <textarea
-                aria-label="Código da revisão rápida"
+                aria-label={t("quickPractice.quickReviewCode")}
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 spellCheck={false}
@@ -417,7 +407,7 @@ function QuickPracticeModalContent({
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-2.5 font-mono text-xs"
             >
               <span className="text-[var(--text-secondary)]">
-                Próxima revisão agendada:{" "}
+                {t("quickPractice.nextReviewScheduled")}{" "}
                 <strong className="text-[var(--text-primary)]">
                   {formatNextReviewLabel(scheduledReview.next_review_at)}
                 </strong>
@@ -438,9 +428,9 @@ function QuickPracticeModalContent({
             </div>
           ) : null}
 
-          <section aria-label="Casos de teste" className="space-y-2">
+          <section aria-label={t("lesson.section.cases")} className="space-y-2">
             <div className="flex items-center justify-between font-mono text-xs text-[var(--text-muted)]">
-              <span>Casos de teste ({target.lesson.test_cases.length})</span>
+              <span>{t("lesson.section.cases")} ({target.lesson.test_cases.length})</span>
               {runSummary ? (
                 <span
                   className={
@@ -482,11 +472,11 @@ function QuickPracticeModalContent({
                       }`}
                     >
                       {!res
-                        ? "Pendente"
+                        ? t("firstSteps.toDo")
                         : res.passed
                           ? "Aprovado"
                           : res.errorMessage
-                            ? `Erro: ${res.errorMessage}`
+                            ? t("quickPractice.errorMessage", { message: res.errorMessage })
                             : `Esperado ${res.expectedFormatted}, obtido ${res.actualFormatted}`}
                     </span>
                   </li>

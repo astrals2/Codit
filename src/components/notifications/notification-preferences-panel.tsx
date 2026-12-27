@@ -93,16 +93,15 @@ export function NotificationPreferencesPanel({
       >
         <div className="min-w-0 space-y-0.5">
           <p className="text-xs font-bold text-[var(--text-primary)] sm:text-sm">
-            Modo silencioso (mutar tudo)
+            {t("notificationPreferences.quietModeMuteEverything")}
           </p>
           <p className="text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
-            Silencia alertas na tela, sons, contadores e evita salvar novas
-            notificações enquanto estiver ativo.
+            {t("notificationPreferences.mutesOnScreenAlertsSoundsAnd")}
           </p>
         </div>
         <ToggleSwitch
           checked={prefs.muteAll}
-          label="Ativar ou desativar modo silencioso global"
+          label={t("notificationPreferences.turnGlobalQuietModeOnOr")}
           onChange={toggleMuteAll}
         />
       </div>
@@ -114,7 +113,7 @@ export function NotificationPreferencesPanel({
             Como exibir alertas
           </span>
           {isSyncingPrefs ? (
-            <span className="text-[11px] text-[var(--text-secondary)]">Salvando...</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">{t("notificationPreferences.saving")}</span>
           ) : null}
         </div>
 
@@ -122,16 +121,16 @@ export function NotificationPreferencesPanel({
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Pop-ups na tela
+                {t("notificationPreferences.onScreenPopUps")}
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Cartões rápidos ao receber atividades com o app aberto.
+                {t("notificationPreferences.quickCardsWhenSomethingHappensWhile")}
               </p>
             </div>
             <ToggleSwitch
               checked={prefs.toastEnabled && !prefs.muteAll}
               disabled={prefs.muteAll}
-              label="Mostrar pop-ups na tela"
+              label={t("notificationPreferences.showOnScreenPopUps")}
               onChange={() =>
                 updatePrefs({ toastEnabled: !prefs.toastEnabled })
               }
@@ -141,16 +140,16 @@ export function NotificationPreferencesPanel({
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Sons de alerta
+                {t("notificationPreferences.alertSounds")}
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Toque curto para novas notificações e toque de ligação de voz.
+                {t("notificationPreferences.aShortSoundForNewNotifications")}
               </p>
             </div>
             <ToggleSwitch
               checked={prefs.soundEnabled && !prefs.muteAll}
               disabled={prefs.muteAll}
-              label="Tocar sons de notificação"
+              label={t("notificationPreferences.playNotificationSounds")}
               onChange={() =>
                 updatePrefs({ soundEnabled: !prefs.soundEnabled })
               }
@@ -161,15 +160,15 @@ export function NotificationPreferencesPanel({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Notificações do sistema
+                  {t("notificationPreferences.systemNotifications")}
                 </p>
                 {webPushActive && !prefs.muteAll ? (
                   <span className="rounded-md bg-[var(--accent-primary)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)]">
-                    Web Push ativo
+                    {t("notificationPreferences.webPushOn")}
                   </span>
                 ) : webPushConfigStatus === "missing_vapid" ? (
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
-                    Web Push não configurado
+                    {t("notificationPreferences.webPushNotSetUp")}
                   </span>
                 ) : webPushSupported &&
                   prefs.browserPushEnabled &&
@@ -177,24 +176,24 @@ export function NotificationPreferencesPanel({
                   browserPermission === "granted" &&
                   webPushLastError ? (
                   <span className="rounded-md bg-[var(--status-warning)]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-warning)] dark:text-[var(--status-warning)]">
-                    Inscrição Web Push pendente
+                    {t("notificationPreferences.webPushSubscriptionPending")}
                   </span>
                 ) : null}
               </div>
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {browserPermission === "unsupported"
-                  ? "Indisponível neste ambiente."
+                  ? t("notificationPreferences.unavailableInThisEnvironment")
                   : browserPermission === "denied"
-                    ? "Permissão bloqueada nas configurações do sistema."
+                    ? t("notificationPreferences.permissionBlockedInTheSystemSettings")
                     : webPushConfigStatus === "missing_vapid"
-                      ? "Alertas locais funcionam enquanto o Codit estiver aberto. Push com a aba fechada (Web Push) não está configurado neste ambiente."
+                      ? t("notificationPreferences.localAlertsWorkWhileCoditIs")
                       : webPushSupported
                         ? webPushLastError &&
                           prefs.browserPushEnabled &&
                           !prefs.muteAll
-                          ? "Não foi possível concluir a inscrição de Web Push agora. Os alertas locais continuam ativos com o app aberto."
-                          : "Receba mensagens, chamadas e avisos mesmo com a aba do navegador fechada."
-                        : "Mostra avisos fora do Codit quando o app estiver em segundo plano."}
+                          ? t("notificationPreferences.couldNotFinishTheWebPush")
+                          : t("notificationPreferences.getMessagesCallsAndAlertsEven")
+                        : t("notificationPreferences.showsAlertsOutsideCoditWhileThe")}
               </p>
             </div>
             {browserPermission === "default" ? (
@@ -218,7 +217,7 @@ export function NotificationPreferencesPanel({
                   browserPermission === "unsupported" ||
                   browserPermission === "denied"
                 }
-                label="Ativar notificações do sistema"
+                label={t("notificationPreferences.turnOnSystemNotifications")}
                 onChange={handleBrowserToggle}
               />
             )}
@@ -230,17 +229,16 @@ export function NotificationPreferencesPanel({
           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Ocultar conteúdo nas notificações push
+                {t("notificationPreferences.hideContentInPushNotifications")}
               </p>
               <p className="text-[11px] text-[var(--text-secondary)]">
-                Exibe apenas um aviso genérico sem prévia da mensagem ou nome do
-                remetente.
+                {t("notificationPreferences.showsAGenericAlertWithNo")}
               </p>
             </div>
             <ToggleSwitch
               checked={prefs.hidePushPreview}
               disabled={prefs.muteAll || !prefs.browserPushEnabled}
-              label="Ocultar conteúdo nas notificações push"
+              label={t("notificationPreferences.hideContentInPushNotifications")}
               onChange={() =>
                 updatePrefs({ hidePushPreview: !prefs.hidePushPreview })
               }
@@ -251,11 +249,10 @@ export function NotificationPreferencesPanel({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Lembrete diário de estudo e sequência
+                  {t("notificationPreferences.dailyStudyAndStreakReminder")}
                 </p>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Notificação local opcional no horário escolhido. Some
-                  automaticamente quando você já estudou no dia.
+                  {t("notificationPreferences.optionalLocalNotificationAtTheTime")}
                 </p>
               </div>
               <ToggleSwitch
@@ -265,7 +262,7 @@ export function NotificationPreferencesPanel({
                   browserPermission === "unsupported" ||
                   browserPermission === "denied"
                 }
-                label="Ativar lembrete diário de estudo e sequência"
+                label={t("notificationPreferences.turnOnTheDailyStudyAnd")}
                 onChange={handleDailyReminderToggle}
               />
             </div>
@@ -276,7 +273,7 @@ export function NotificationPreferencesPanel({
                   htmlFor="codit-daily-reminder-time"
                   className="text-xs font-medium text-[var(--text-primary)]"
                 >
-                  Horário do lembrete
+                  {t("notificationPreferences.reminderTime")}
                 </label>
                 <input
                   id="codit-daily-reminder-time"
@@ -317,12 +314,12 @@ export function NotificationPreferencesPanel({
                     })
                   }
                 />
-                Horário de silêncio (push); chamadas de voz continuam tocando
+                {t("notificationPreferences.quietHoursPushVoiceCallsStill")}
               </label>
               {prefs.quietHoursEnabled && !prefs.muteAll ? (
                 <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)]">
                   <label htmlFor="codit-quiet-hours-start" className="sr-only">
-                    Início do horário de silêncio
+                    {t("notificationPreferences.startOfQuietHours")}
                   </label>
                   <input
                     id="codit-quiet-hours-start"
@@ -335,9 +332,9 @@ export function NotificationPreferencesPanel({
                     }}
                     className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 focus:border-[var(--accent-primary)] focus:outline-none"
                   />
-                  <span aria-hidden="true">até</span>
+                  <span aria-hidden="true">{t("notificationPreferences.to")}</span>
                   <label htmlFor="codit-quiet-hours-end" className="sr-only">
-                    Fim do horário de silêncio
+                    {t("notificationPreferences.endOfQuietHours")}
                   </label>
                   <input
                     id="codit-quiet-hours-end"
@@ -361,7 +358,7 @@ export function NotificationPreferencesPanel({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Escolha o que aparece ou fica mutado
+            {t("notificationPreferences.chooseWhatShowsUpAndWhat")}
           </span>
         </div>
 
@@ -376,17 +373,17 @@ export function NotificationPreferencesPanel({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      {item.label}
+                      {t(item.label)}
                     </p>
                     {prefs.muteAll || !enabled ? (
                       <span className="rounded-md bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
-                        Mutado
+                        {t("notificationPreferences.muted")}
                       </span>
                     ) : null}
                   </div>
                   {!compact ? (
                     <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                      {item.description}
+                      {t(item.description)}
                     </p>
                   ) : null}
                 </div>
@@ -394,7 +391,7 @@ export function NotificationPreferencesPanel({
                 <ToggleSwitch
                   checked={enabled && !prefs.muteAll}
                   disabled={prefs.muteAll}
-                  label={`${enabled ? "Mutar" : "Ativar"} notificações de ${item.label}`}
+                  label={t(enabled ? "notificationPreferences.muteItem" : "notificationPreferences.enableItem", { item: t(item.label) })}
                   onChange={() => setCategoryEnabled(item.key, !enabled)}
                 />
               </div>
@@ -407,13 +404,13 @@ export function NotificationPreferencesPanel({
       {prefs.mutedConversationIds.length > 0 ? (
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-[var(--text-primary)]">
-            Conversas silenciadas ({prefs.mutedConversationIds.length})
+            {t("notificationPreferences.mutedConversations")} ({prefs.mutedConversationIds.length})
           </span>
           <div className="space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-2.5">
             {prefs.mutedConversationIds.map((conversationId) => {
               const title =
                 conversationTitlesById[conversationId] ??
-                `Conversa ${conversationId.slice(0, 8)}`;
+                t("notificationPreferences.conversationId", { id: conversationId.slice(0, 8) });
               return (
                 <div
                   key={conversationId}
@@ -438,7 +435,7 @@ export function NotificationPreferencesPanel({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
         <span className="text-[11px] text-[var(--text-secondary)]">
-          Salvo automaticamente no dispositivo e na conta.
+          {t("appearance.savedAutomaticallyOnThisDeviceAnd")}
         </span>
         <button
           type="button"
@@ -446,7 +443,7 @@ export function NotificationPreferencesPanel({
           disabled={isDefault}
           className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Restaurar padrão
+          {t("appearance.reset")}
         </button>
       </div>
     </div>

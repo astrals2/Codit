@@ -132,8 +132,8 @@ export function ProfileStyleSections({
     const client = getSupabaseClient();
     if (!client) {
       notifyMediaError(
-        "Supabase não configurado",
-        "Cliente Supabase indisponível.",
+        t("publicProfile.supabaseIsNotConfigured"),
+        t("profileStyleSections.supabaseClientUnavailable"),
         500,
       );
       return;
@@ -179,10 +179,10 @@ export function ProfileStyleSections({
       });
     } catch (error) {
       notifyMediaError(
-        "Falha no envio da imagem",
+        t("profileStyleSections.imageUploadFailed"),
         error instanceof Error
           ? error.message
-          : "Não foi possível enviar a imagem.",
+          : t("profileStyleSections.couldNotUploadTheImage"),
         400,
       );
     } finally {
@@ -216,10 +216,10 @@ export function ProfileStyleSections({
       stableFile = await snapshotProfileImageFile(file, slot);
     } catch (error) {
       notifyMediaError(
-        "Imagem inválida",
+        t("profileStyleSections.invalidImage"),
         error instanceof Error
           ? error.message
-          : "Formato ou tamanho de imagem inválido.",
+          : t("profileStyleSections.invalidImageFormatOrSize"),
         400,
       );
       return;
@@ -241,12 +241,12 @@ export function ProfileStyleSections({
       await uploadProcessedToSlot(slot, processed);
     } catch (error) {
       notifyMediaError(
-        "Imagem inválida",
+        t("profileStyleSections.invalidImage"),
         error instanceof Error
           ? error.message
           : slot === "nameplate"
-            ? "Não foi possível processar a imagem do nameplate."
-            : "Não foi possível processar a imagem de fundo.",
+            ? t("profileStyleSections.couldNotProcessTheNameplateImage")
+            : t("profileStyleSections.couldNotProcessTheBackgroundImage"),
         400,
       );
       setUploadingSlot(null);
@@ -653,7 +653,7 @@ export function ProfileStyleSections({
                     />
                     <div className="bg-[var(--bg-canvas)]/50 px-2.5 py-1.5">
                       <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                        {wp.label}
+                        {t(wp.label)}
                       </p>
                     </div>
                   </button>
@@ -670,11 +670,10 @@ export function ProfileStyleSections({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-0.5">
               <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                Nameplate de conversas e comunidade
+                {t("profileStyleSections.nameplateInConversationsAndCommunity")}
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
-                Fundo estilizado exibido atrás do seu card na lista de conversas
-                e no diretório da Comunidade.
+                {t("profileStyleSections.styledBackgroundBehindYourCardIn")}
               </p>
             </div>
             {draft.nameplateType !== "none" ? (
@@ -691,7 +690,7 @@ export function ProfileStyleSections({
                 }
                 className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
-                Remover nameplate
+                {t("profileStyleSections.removeNameplate")}
               </button>
             ) : null}
           </div>
@@ -699,7 +698,7 @@ export function ProfileStyleSections({
           {/* Pré-visualização ao vivo */}
           <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-3">
             <p className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
-              Pré-visualização no chat e comunidade
+              {t("profileStyleSections.previewInChatAndCommunity")}
             </p>
             <UserNameplateCard
               name={draft.fullName.trim() || "Estudante Codit"}
@@ -721,7 +720,7 @@ export function ProfileStyleSections({
                 draft.headline.trim() ||
                 (draft.username.trim()
                   ? `@${draft.username.trim().replace(/^@+/, "")} · Estudando no Codit`
-                  : "Pronto para codar no Codit")
+                  : t("profileStyleSections.readyToCodeOnCodit"))
               }
               metaRight={
                 <span className="font-mono text-[11px] text-[var(--text-muted)]">
@@ -735,7 +734,7 @@ export function ProfileStyleSections({
           {/* Presets padrão do Codit */}
           <div className="space-y-2">
             <p className="text-xs font-semibold text-[var(--text-primary)]">
-              Presets do Codit
+              {t("profileStyleSections.coditPresets")}
             </p>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {PROFILE_NAMEPLATE_PRESET_IDS.filter((id) => id !== "none").map(
@@ -800,10 +799,10 @@ export function ProfileStyleSections({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Imagem personalizada (até 3 MB)
+                  {t("profileStyleSections.customImageUpTo3Mb")}
                 </p>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Envie PNG, JPEG, WebP ou GIF horizontal (900×240 recomendado).
+                  {t("profileStyleSections.uploadAHorizontalPngJpegWebp")}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -822,7 +821,7 @@ export function ProfileStyleSections({
                 >
                   {uploadingSlot === "nameplate"
                     ? "Enviando..."
-                    : "Enviar imagem"}
+                    : t("profileStyleSections.uploadImage")}
                 </button>
               </div>
             </div>

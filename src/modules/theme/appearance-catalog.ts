@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import type {
   AppColorMode,
   AppThemeId,
@@ -9,30 +10,30 @@ export type WallpaperCategory = "original" | "tech" | "ambient" | "minimal";
 
 export interface AppColorModeMeta {
   id: AppColorMode;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
 }
 
 export interface AppThemeMeta {
   id: AppThemeId;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
   swatchHex: string;
   secondaryHex: string;
 }
 
 export interface WallpaperPresetMeta {
   id: WallpaperPresetId;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
   category: WallpaperCategory;
   previewClass: string;
 }
 
 export interface WallpaperIntensityMeta {
   id: WallpaperIntensity;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
 }
 
 export interface AppAppearancePrefs {
@@ -86,25 +87,25 @@ export const DEFAULT_APPEARANCE_PREFS: AppAppearancePrefs = {
 export const APP_COLOR_MODES: readonly AppColorModeMeta[] = [
   {
     id: "system",
-    label: "Sistema",
-    description: "Segue a preferência clara ou escura do aparelho.",
+    label: "appearanceCatalog.system",
+    description: "appearanceCatalog.systemDesc",
   },
   {
     id: "light",
-    label: "Claro",
-    description: "Superfícies claras e nítidas para ambientes iluminados.",
+    label: "appearanceCatalog.light",
+    description: "appearanceCatalog.lightDesc",
   },
   {
     id: "dark",
-    label: "Escuro",
-    description: "Conforto visual noturno com ardósia profunda.",
+    label: "appearanceCatalog.dark",
+    description: "appearanceCatalog.darkDesc",
   },
 ] as const;
 
 const DEFAULT_APP_THEME: AppThemeMeta = {
   id: "original",
-  label: "Original Codit",
-  description: "Íris elétrico e turquesa com equilíbrio clássico.",
+  label: "appearanceCatalog.coditOriginal",
+  description: "appearanceCatalog.coditOriginalDesc",
   swatchHex: "#6338F0",
   secondaryHex: "#0D9488",
 };
@@ -113,36 +114,36 @@ export const APP_THEMES: readonly AppThemeMeta[] = [
   DEFAULT_APP_THEME,
   {
     id: "ocean_circuit",
-    label: "Oceano Circuito",
-    description: "Ciano técnico sobre azul abissal limpo.",
+    label: "appearanceCatalog.circuitOcean",
+    description: "appearanceCatalog.circuitOceanDesc",
     swatchHex: "#0284C7",
     secondaryHex: "#06B6D4",
   },
   {
     id: "amber_terminal",
-    label: "Âmbar Engenharia",
-    description: "Cobre quente e grafite confortável para leitura.",
+    label: "appearanceCatalog.engineeringAmber",
+    description: "appearanceCatalog.engineeringAmberDesc",
     swatchHex: "#D97706",
     secondaryHex: "#EA580C",
   },
   {
     id: "forest_syntax",
-    label: "Floresta Sintaxe",
-    description: "Esmeralda suave em base de ardósia botânica.",
+    label: "appearanceCatalog.syntaxForest",
+    description: "appearanceCatalog.syntaxForestDesc",
     swatchHex: "#059669",
     secondaryHex: "#10B981",
   },
   {
     id: "nordic_frost",
-    label: "Gelo Nórdico",
-    description: "Azul polar limpo para longas sessões de código.",
+    label: "appearanceCatalog.nordicIce",
+    description: "appearanceCatalog.nordicIceDesc",
     swatchHex: "#3B82F6",
     secondaryHex: "#60A5FA",
   },
   {
     id: "mono_graphite",
-    label: "Grafite Editorial",
-    description: "Monocromático neutro focado em tipografia.",
+    label: "appearanceCatalog.editorialGraphite",
+    description: "appearanceCatalog.editorialGraphiteDesc",
     swatchHex: "#3F475B",
     secondaryHex: "#64748B",
   },
@@ -150,8 +151,8 @@ export const APP_THEMES: readonly AppThemeMeta[] = [
 
 const DEFAULT_WALLPAPER_PRESET: WallpaperPresetMeta = {
   id: "original",
-  label: "Padrão Original",
-  description: "Luz atmosférica suave original do Codit.",
+  label: "appearanceCatalog.originalDefault",
+  description: "appearanceCatalog.originalDefaultDesc",
   category: "original",
   previewClass: "codit-wp-preview-original",
 };
@@ -160,50 +161,50 @@ export const WALLPAPER_PRESETS: readonly WallpaperPresetMeta[] = [
   DEFAULT_WALLPAPER_PRESET,
   {
     id: "blueprint_grid",
-    label: "Planta Técnica",
-    description: "Grade milimetrada leve inspirada em engenharia.",
+    label: "appearanceCatalog.blueprint",
+    description: "appearanceCatalog.blueprintDesc",
     category: "tech",
     previewClass: "codit-wp-preview-blueprint",
   },
   {
     id: "circuit_traces",
-    label: "Trilhas de Circuito",
-    description: "Traços ortogonais discretos estilo placa lógica.",
+    label: "appearanceCatalog.circuitTraces",
+    description: "appearanceCatalog.circuitTracesDesc",
     category: "tech",
     previewClass: "codit-wp-preview-circuit",
   },
   {
     id: "topographic_flow",
-    label: "Mapa Topográfico",
-    description: "Curvas orgânicas contínuas de baixa opacidade.",
+    label: "appearanceCatalog.topographicMap",
+    description: "appearanceCatalog.topographicMapDesc",
     category: "ambient",
     previewClass: "codit-wp-preview-topographic",
   },
   {
     id: "constellation_nodes",
-    label: "Rede de Nós",
-    description: "Pontos e conexões inspirados em grafos de dados.",
+    label: "appearanceCatalog.nodeNetwork",
+    description: "appearanceCatalog.nodeNetworkDesc",
     category: "tech",
     previewClass: "codit-wp-preview-constellation",
   },
   {
     id: "isometric_matrix",
-    label: "Grade Isométrica",
-    description: "Malha geométrica em 60 graus com ritmo suave.",
+    label: "appearanceCatalog.isometricGrid",
+    description: "appearanceCatalog.isometricGridDesc",
     category: "tech",
     previewClass: "codit-wp-preview-isometric",
   },
   {
     id: "aurora_mesh",
-    label: "Nebulosa Boreal",
-    description: "Gradientes difusos sem linhas geométricas.",
+    label: "appearanceCatalog.borealNebula",
+    description: "appearanceCatalog.borealNebulaDesc",
     category: "ambient",
     previewClass: "codit-wp-preview-aurora",
   },
   {
     id: "minimal_paper",
-    label: "Liso Puro",
-    description: "Fundo sólido sem textura para foco total.",
+    label: "appearanceCatalog.plain",
+    description: "appearanceCatalog.plainDesc",
     category: "minimal",
     previewClass: "codit-wp-preview-minimal",
   },
@@ -212,18 +213,18 @@ export const WALLPAPER_PRESETS: readonly WallpaperPresetMeta[] = [
 export const WALLPAPER_INTENSITIES: readonly WallpaperIntensityMeta[] = [
   {
     id: "subtle",
-    label: "Suave",
-    description: "Textura quase imperceptível",
+    label: "appearanceCatalog.soft",
+    description: "appearanceCatalog.softDesc",
   },
   {
     id: "balanced",
-    label: "Equilibrado",
-    description: "Presença leve sem cansar",
+    label: "appearanceCatalog.balanced",
+    description: "appearanceCatalog.balancedDesc",
   },
   {
     id: "vivid",
-    label: "Marcante",
-    description: "Mais visível sob os painéis",
+    label: "appearanceCatalog.bold",
+    description: "appearanceCatalog.boldDesc",
   },
 ] as const;
 

@@ -73,7 +73,7 @@ export function ConversationListSidebar({
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
         <div className="flex min-w-0 items-center gap-2">
           <h1 className="truncate text-base font-extrabold tracking-tight text-[var(--text-primary)] sm:text-lg">
-            {username ? `@${username}` : "Mensagens"}
+            {username ? `@${username}` : t("nav.messages")}
           </h1>
           {totalUnreadCount > 0 ? (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1.5 text-[11px] font-bold text-[var(--accent-primary-fg)]">
@@ -139,8 +139,8 @@ export function ConversationListSidebar({
           <button
             type="button"
             onClick={onOpenCreateGroup}
-            title={`Criar grupo (até ${MAX_GROUP_MEMBERS} pessoas)`}
-            aria-label="Criar grupo"
+            title={t("conversationListSidebar.createGroupUpToMaxPeople", { max: MAX_GROUP_MEMBERS })}
+            aria-label={t("messages.createGroup")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)]"
           >
             <svg
@@ -163,8 +163,8 @@ export function ConversationListSidebar({
           <button
             type="button"
             onClick={onOpenNewDirect}
-            title="Nova conversa com amigo"
-            aria-label="Nova conversa"
+            title={t("conversationListSidebar.newConversationWithAFriend")}
+            aria-label={t("conversationListSidebar.newConversation")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
           >
             <svg
@@ -207,8 +207,8 @@ export function ConversationListSidebar({
             type="search"
             value={conversationFilter}
             onChange={(event) => onConversationFilterChange(event.target.value)}
-            placeholder="Pesquisar conversas ou @amigos..."
-            aria-label="Pesquisar conversas"
+            placeholder={t("conversationListSidebar.searchConversationsOrFriends")}
+            aria-label={t("conversationListSidebar.searchConversations")}
             className="min-h-9 w-full rounded-full border border-[var(--border-subtle)]/80 bg-[var(--bg-elevated)]/65 py-1.5 pl-9 pr-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:bg-[var(--bg-canvas)] focus:outline-none"
           />
         </div>
@@ -219,15 +219,14 @@ export function ConversationListSidebar({
         {friends.length === 0 ? (
           <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-elevated)]/60 px-3 py-2">
             <p className="text-[11px] text-[var(--text-secondary)]">
-              Adicione amigos por <code className="font-mono">@</code> para
-              conversar aqui.
+              {t("conversationListSidebar.addFriendsBy")} <code className="font-mono">@</code> {t("conversationListSidebar.toChatHere")}
             </p>
             <button
               type="button"
               onClick={() => emitOpenFriendshipsDrawer("find")}
               className="shrink-0 rounded-full bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
             >
-              Buscar
+              {t("nav.search")}
             </button>
           </div>
         ) : (
@@ -241,7 +240,7 @@ export function ConversationListSidebar({
                 +G
               </span>
               <span className="w-full truncate text-[11px] font-medium text-[var(--text-secondary)]">
-                Grupo
+                {t("notificationsBell.group")}
               </span>
             </button>
 
@@ -279,15 +278,15 @@ export function ConversationListSidebar({
       <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)]/60 px-4 py-2">
         {(
           [
-            { id: "all", label: "Tudo" },
+            { id: "all", label: t("conversationListSidebar.all") },
             {
               id: "unread",
               label:
                 totalUnreadCount > 0
-                  ? `Não lidas (${totalUnreadCount})`
-                  : "Não lidas",
+                  ? t("conversationListSidebar.unreadCount", { count: totalUnreadCount })
+                  : t("notificationsBell.unread"),
             },
-            { id: "groups", label: "Grupos" },
+            { id: "groups", label: t("conversationListSidebar.groups") },
           ] as const
         ).map((tab) => {
           const active = inboxFilter === tab.id;
@@ -317,14 +316,14 @@ export function ConversationListSidebar({
               compact
               title={
                 inboxFilter === "unread"
-                  ? "Nenhuma mensagem não lida"
+                  ? t("conversationListSidebar.noUnreadMessages")
                   : inboxFilter === "groups"
-                    ? "Você ainda não está em nenhum grupo"
-                    : "Sua caixa de entrada está vazia"
+                    ? t("conversationListSidebar.youAreNotInAnyGroup")
+                    : t("conversationListSidebar.yourInboxIsEmpty")
               }
-              description={`Toque em um amigo acima ou crie um grupo com até ${MAX_GROUP_MEMBERS} pessoas.`}
+              description={t("conversationListSidebar.tapAFriendAboveOrCreate", { max: MAX_GROUP_MEMBERS })}
               action={{
-                label: "Nova mensagem",
+                label: t("conversationListSidebar.newMessage"),
                 onClick: onOpenNewDirect,
               }}
             />

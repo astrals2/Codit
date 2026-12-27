@@ -47,6 +47,8 @@ import {
   hasConfiguredRunner,
 } from "@/modules/sandbox/language-catalog";
 import { SANDBOX_FILE_LIMITS } from "@/modules/sandbox/sandbox-files-config";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 type CollabBindingValue = NonNullable<
   ComponentProps<typeof SandboxCodeEditor>["collabBinding"]
@@ -59,6 +61,7 @@ function MobileOctopySheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
   useDialogA11y({ open: true, containerRef: ref, onClose });
   return (
@@ -84,7 +87,7 @@ function MobileOctopySheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar o Octopy"
+            aria-label={t("projectStudioEditorPane.closeOctopy")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
           >
             ✕
@@ -164,7 +167,7 @@ function getFileLanguageLabel(filePath: string, fallbackLabel: string): string {
   if (lower.endsWith(".json")) return "JSON";
   if (lower.endsWith(".sql")) return "SQL";
   if (lower.endsWith(".md")) return "Markdown";
-  if (lower.endsWith(".txt")) return "Texto";
+  if (lower.endsWith(".txt")) return translateForScreen("status.text");
   return fallbackLabel;
 }
 
@@ -216,6 +219,7 @@ export function ProjectStudioEditorPane({
   onSaveNow,
   onToggleOctopyDock,
 }: ProjectStudioEditorPaneProps) {
+  const { t } = useI18n();
   const localToolsEnabled = useFeatureFlag("localTools");
   const editorRef = useRef<SandboxCodeEditorHandle | null>(null);
   const [cursorPos, setCursorPos] = useState<EditorCursorPosition>({
@@ -414,11 +418,11 @@ export function ProjectStudioEditorPane({
       : autoSaveStatus === "conflict"
         ? "conflito"
         : autoSaveStatus === "error"
-          ? "erro ao salvar"
+          ? t("projectStudioEditorPane.saveError")
           : projectVersion
             ? autoSaveStatus === "dirty"
-              ? `v${projectVersion} · pendente`
-              : `v${projectVersion} · salvo`
+              ? t("projectStudioEditorPane.vversionPending", { version: projectVersion })
+              : t("projectStudioEditorPane.vversionSaved", { version: projectVersion })
             : "novo";
 
   function handleTabDragStart(event: DragEvent<HTMLDivElement>, path: string) {
@@ -445,10 +449,10 @@ export function ProjectStudioEditorPane({
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
-          aria-label="Abrir lista de arquivos"
+          aria-label={t("projectStudioEditorPane.openFileList")}
           className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2.5 font-mono text-xs font-medium text-[var(--text-primary)] active:bg-[var(--bg-surface)]"
         >
-          <span>Arquivos</span>
+          <span>{t("studio.files.title")}</span>
           <span className="rounded bg-[var(--bg-surface)] px-1 text-[11px] text-[var(--text-muted)]">
             {fileCount}
           </span>
@@ -456,7 +460,7 @@ export function ProjectStudioEditorPane({
 
         <div
           role="tablist"
-          aria-label="Navegação móvel do editor"
+          aria-label={t("projectStudioEditorPane.mobileEditorNavigation")}
           className="flex min-w-0 flex-1 items-center justify-center gap-1"
         >
           <button
@@ -483,7 +487,7 @@ export function ProjectStudioEditorPane({
                 : "border-transparent text-[var(--text-secondary)]"
             }`}
           >
-            {meta.supportsLivePreview ? "Preview" : "Saída"}
+            {meta.supportsLivePreview ? "Preview" : t("studio.mobile.output")}
           </button>
         </div>
 
@@ -491,7 +495,7 @@ export function ProjectStudioEditorPane({
           <button
             type="button"
             onClick={handleMobileRun}
-            aria-label="Executar código"
+            aria-label={t("commandPalette.runCode")}
             className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] active:bg-[var(--accent-primary-hover)]"
           >
             Executar
@@ -504,7 +508,7 @@ export function ProjectStudioEditorPane({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Explorador de arquivos do projeto"
+          aria-label={t("projectStudioEditorPane.projectFileExplorer")}
           className="fixed inset-0 z-[65] flex bg-black/60 lg:hidden"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
@@ -520,7 +524,7 @@ export function ProjectStudioEditorPane({
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                aria-label="Fechar lista de arquivos"
+                aria-label={t("projectStudioEditorPane.closeFileList")}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md font-mono text-sm text-[var(--text-secondary)]"
               >
                 ✕
@@ -558,7 +562,7 @@ export function ProjectStudioEditorPane({
         {/* Região 1: Barra Lateral Esquerda (Explorador de Arquivos - Desktop) */}
         {ideLayout.sidebarOpen ? (
           <aside
-            aria-label="Explorador de arquivos"
+            aria-label={t("projectStudioEditorPane.fileExplorer")}
             style={{ width: `${ideLayout.sidebarWidth}px` }}
             className="hidden min-h-0 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-elevated)] lg:flex"
           >
@@ -587,7 +591,7 @@ export function ProjectStudioEditorPane({
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label="Redimensionar barra lateral de arquivos"
+            aria-label={t("projectStudioEditorPane.resizeTheFileSidebar")}
             onMouseDown={handleStartSidebarResize}
             className="hidden w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-[var(--accent-primary)]/50 lg:block"
           />
@@ -609,7 +613,7 @@ export function ProjectStudioEditorPane({
             <div className="hidden h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 lg:flex">
               <div
                 role="group"
-                aria-label="Arquivos abertos"
+                aria-label={t("projectStudioEditorPane.openFiles")}
                 className="codit-no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
               >
                 <button
@@ -620,8 +624,8 @@ export function ProjectStudioEditorPane({
                       sidebarOpen: !prev.sidebarOpen,
                     }))
                   }
-                  title="Alternar explorador de arquivos (Ctrl+B)"
-                  aria-label="Alternar explorador de arquivos"
+                  title={t("projectStudioEditorPane.toggleFileExplorerCtrlB")}
+                  aria-label={t("projectStudioEditorPane.toggleFileExplorer")}
                   aria-pressed={ideLayout.sidebarOpen}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-mono text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
@@ -655,7 +659,7 @@ export function ProjectStudioEditorPane({
                         <span>{getShortFileName(tabPath)}</span>
                         {isEntry ? (
                           <span
-                            title="Arquivo principal"
+                            title={t("projectStudioEditorPane.mainFile")}
                             className="text-[11px] text-[var(--accent-primary)]"
                           >
                             ★
@@ -663,7 +667,7 @@ export function ProjectStudioEditorPane({
                         ) : null}
                         {isDirty ? (
                           <span
-                            aria-label="Alterações não salvas"
+                            aria-label={t("profileCustom.unsaved")}
                             className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"
                           />
                         ) : null}
@@ -671,7 +675,7 @@ export function ProjectStudioEditorPane({
                       {openTabs.length > 1 ? (
                         <button
                           type="button"
-                          aria-label={`Fechar aba ${tabPath}`}
+                          aria-label={t("projectStudioEditorPane.closeTabPath", { path: tabPath })}
                           onClick={(e) => {
                             e.stopPropagation();
                             onCloseTab(tabPath);
@@ -695,7 +699,7 @@ export function ProjectStudioEditorPane({
                   items={[
                     {
                       label: "Octopy",
-                      hint: "Assistente de IA no painel lateral",
+                      hint: t("projectStudioEditorPane.aiAssistantInTheSidePanel"),
                       active: octopyDockOpen,
                       onSelect: onToggleOctopyDock,
                       wide: true,
@@ -711,7 +715,7 @@ export function ProjectStudioEditorPane({
                         ]
                       : []),
                     {
-                      label: "Painel Saída",
+                      label: t("projectStudioEditorPane.outputPanel"),
                       hint: "Ctrl+J",
                       active: ideLayout.bottomOpen,
                       onSelect: () =>
@@ -721,16 +725,16 @@ export function ProjectStudioEditorPane({
                         })),
                     },
                     {
-                      label: "Novo console",
-                      hint: "Em janela própria",
+                      label: t("projectStudioEditorPane.newConsole"),
+                      hint: t("projectStudioEditorPane.inItsOwnWindow"),
                       onSelect: () => onOpenWindow("console"),
                       wide: true,
                     },
                     ...(meta.supportsLivePreview
                       ? [
                           {
-                            label: "Novo preview",
-                            hint: "Em janela própria",
+                            label: t("projectStudioEditorPane.newPreview"),
+                            hint: t("projectStudioEditorPane.inItsOwnWindow"),
                             onSelect: () => onOpenWindow("preview"),
                             wide: true,
                           },
@@ -740,13 +744,13 @@ export function ProjectStudioEditorPane({
                       ? [
                           {
                             label: "Terminal",
-                            hint: "Shell do seu computador",
+                            hint: t("projectStudioEditorPane.yourComputerSShell"),
                             onSelect: () => onOpenWindow("terminal"),
                             wide: true,
                           },
                           {
                             label: "Agente local",
-                            hint: "Codex ou Claude",
+                            hint: t("projectStudioEditorPane.codexOrClaude"),
                             onSelect: () => onOpenWindow("agent"),
                             wide: true,
                           },
@@ -758,7 +762,7 @@ export function ProjectStudioEditorPane({
                 {hasConfiguredRunner(language) ? (
                   <button
                     type="button"
-                    title="Executar agora (Ctrl+Enter ou F5)"
+                    title={t("projectStudioEditorPane.runNowCtrlEnterOrF5")}
                     onClick={onRunPreview}
                     className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                   >
@@ -782,7 +786,7 @@ export function ProjectStudioEditorPane({
                 key={activeFile}
                 value={activeContent}
                 language={mapFilePathToEditorLanguage(activeFile, language)}
-                ariaLabel={`Editor de código ${activeFile}`}
+                ariaLabel={t("projectStudioEditorPane.codeEditorFile", { file: activeFile })}
                 minHeight="0px"
                 collabBinding={activeCollabBinding}
                 onChange={(nextVal) => onUpdateFileContent(activeFile, nextVal)}
@@ -823,7 +827,7 @@ export function ProjectStudioEditorPane({
             <div
               role="separator"
               aria-orientation="horizontal"
-              aria-label="Redimensionar painel de saída"
+              aria-label={t("projectStudioEditorPane.resizeTheOutputPanel")}
               onMouseDown={handleStartBottomResize}
               className="hidden h-1 shrink-0 cursor-row-resize bg-[var(--border-subtle)] transition-colors hover:bg-[var(--accent-primary)]/60 lg:block"
             />
@@ -861,12 +865,12 @@ export function ProjectStudioEditorPane({
                 placement === "floating" ? "cursor-move select-none" : ""
               }`}
             >
-              <span className="truncate">Saída e console</span>
+              <span className="truncate">{t("projectStudioEditorPane.outputAndConsole")}</span>
               <div className="flex shrink-0 items-center gap-1">
                 {(
                   [
                     ["bottom", "Embaixo"],
-                    ["right", "Ao lado"],
+                    ["right", t("projectStudioEditorPane.sideBySide")],
                     ["floating", "Janela"],
                   ] as const
                 ).map(([dock, label]) => (
@@ -886,7 +890,7 @@ export function ProjectStudioEditorPane({
                 ))}
                 <button
                   type="button"
-                  aria-label="Ocultar painel de saída"
+                  aria-label={t("projectStudioEditorPane.hideTheOutputPanel")}
                   onClick={() =>
                     onUpdateIdeLayout((prev) => ({
                       ...prev,
@@ -915,7 +919,7 @@ export function ProjectStudioEditorPane({
             {placement === "floating" ? (
               <div
                 role="separator"
-                aria-label="Redimensionar janela de saída"
+                aria-label={t("projectStudioEditorPane.resizeTheOutputWindow")}
                 onMouseDown={handleStartFloatResize}
                 className="absolute bottom-0 right-0 hidden h-4 w-4 cursor-nwse-resize lg:block"
               />
@@ -925,7 +929,7 @@ export function ProjectStudioEditorPane({
         {/* Painel lateral direito recolhível do Octopy (Desktop, nunca tapa o editor) */}
         {octopyDockOpen || octopyWasOpen ? (
           <aside
-            aria-label="Painel do Octopy"
+            aria-label={t("projectStudioEditorPane.octopyPanel")}
             className={`hidden w-80 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] ${
               octopyDockOpen ? "lg:flex" : ""
             }`}
@@ -944,7 +948,7 @@ export function ProjectStudioEditorPane({
               <button
                 type="button"
                 onClick={onToggleOctopyDock}
-                aria-label="Recolher painel do Octopy"
+                aria-label={t("projectStudioEditorPane.collapseTheOctopyPanel")}
                 className="rounded px-1.5 py-0.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
                 ✕
@@ -959,7 +963,7 @@ export function ProjectStudioEditorPane({
       {!keyboardOpen ? (
         <button
           type="button"
-          aria-label="Abrir o Octopy"
+          aria-label={t("projectStudioEditorPane.openOctopy")}
           aria-haspopup="dialog"
           onClick={() => setMobileOctopyOpen(true)}
           className="flex h-10 shrink-0 items-center justify-between gap-2 border-t border-[var(--border-subtle)] border-l-2 border-l-[var(--octopy-accent)] bg-[var(--bg-surface)] px-2.5 text-left lg:hidden"
@@ -987,7 +991,7 @@ export function ProjectStudioEditorPane({
 
       {/* Região 4: Barra de status no rodapé (Desktop estilo VS Code) */}
       <footer
-        aria-label="Barra de status do editor"
+        aria-label={t("projectStudioEditorPane.editorStatusBar")}
         className="hidden h-6 shrink-0 items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-mono text-[11px] text-[var(--text-muted)] lg:flex"
       >
         <div className="flex items-center gap-3">
@@ -995,13 +999,13 @@ export function ProjectStudioEditorPane({
           <span>
             Ln {cursorPos.line}, Col {cursorPos.col}
           </span>
-          <span>Espaços: {tabSize}</span>
+          <span>{t("projectStudioEditorPane.spaces")} {tabSize}</span>
           <span>
             {fileCount}/{SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span title="Arquivo principal de execução">★ {entryFile}</span>
+          <span title={t("projectStudioEditorPane.mainFileToRun")}>★ {entryFile}</span>
           <span>{saveStatusText}</span>
         </div>
       </footer>

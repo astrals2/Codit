@@ -4,8 +4,17 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { MessageComposer } from "@/components/messaging/workspace/message-composer";
+import { PT_BR_DICTIONARY } from "@/modules/i18n/dictionaries/pt-br";
 import { MessageThreadPanel } from "@/components/messaging/workspace/message-thread-panel";
 import type { ConversationSummary } from "@/modules/messaging/messaging-service";
+
+/** Código do componente com cada chave trocada pelo texto que a pessoa lê. */
+function readWithCopy(file: string): string {
+  const dictionary: Record<string, string> = PT_BR_DICTIONARY;
+  return fs
+    .readFileSync(path.resolve(process.cwd(), file), "utf8")
+    .replace(/\bt\("([^"]+)"\)/g, (call, key: string) => (dictionary[key] ? JSON.stringify(dictionary[key]) : call));
+}
 
 function createDirectSummary(): ConversationSummary {
   return {
@@ -132,13 +141,7 @@ describe("D1: Menu único de anexos na barra de envio (MessageComposer)", () => 
   });
 
   it("usa useDialogA11y, posicionamento acima da barra (bottom-full) e agrupa todas as opções no menu", () => {
-    const source = fs.readFileSync(
-      path.resolve(
-        process.cwd(),
-        "src/components/messaging/workspace/message-composer.tsx",
-      ),
-      "utf8",
-    );
+    const source = readWithCopy("src/components/messaging/workspace/message-composer.tsx");
 
     expect(source).toContain("useDialogA11y({");
     expect(source).toContain('addEventListener("pointerdown"');
@@ -284,13 +287,7 @@ describe("D3: Cabeçalho da conversa limpo com menu de três pontos e alvos >= 4
   });
 
   it("agrupa Buscar, Silenciar, Perfil/Membros e Moderar no menu acessível com useDialogA11y", () => {
-    const source = fs.readFileSync(
-      path.resolve(
-        process.cwd(),
-        "src/components/messaging/workspace/message-thread-panel.tsx",
-      ),
-      "utf8",
-    );
+    const source = readWithCopy("src/components/messaging/workspace/message-thread-panel.tsx");
 
     expect(source).toContain("useDialogA11y({");
     expect(source).toContain('id="codit-thread-header-menu"');

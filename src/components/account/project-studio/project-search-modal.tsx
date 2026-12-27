@@ -7,6 +7,7 @@ import {
   searchProjectFiles,
 } from "@/modules/sandbox/sandbox-search";
 import type { SandboxProjectFiles } from "@/modules/sandbox/sandbox-files";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface ProjectSearchModalProps {
   open: boolean;
@@ -33,6 +34,7 @@ export function ProjectSearchModal({
   onReplaceAll,
   onClose,
 }: ProjectSearchModalProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState("");
   const [caseSensitive, setCaseSensitive] = useState(false);
@@ -75,7 +77,7 @@ export function ProjectSearchModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Buscar e substituir no projeto"
+      aria-label={t("projectSearch.findAndReplaceInTheProject")}
       className="fixed inset-0 z-[70] flex items-start justify-center bg-black/55 px-4 pt-16"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -94,14 +96,14 @@ export function ProjectSearchModal({
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar em todos os arquivos"
-              aria-label="Texto a buscar no projeto"
+              placeholder={t("projectSearch.findInEveryFile")}
+              aria-label={t("projectSearch.textToFindInTheProject")}
               className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             <button
               type="button"
               aria-pressed={caseSensitive}
-              title="Diferenciar maiúsculas e minúsculas"
+              title={t("projectSearch.matchCase")}
               onClick={() => setCaseSensitive((value) => !value)}
               className={optionButtonClass(caseSensitive)}
             >
@@ -110,7 +112,7 @@ export function ProjectSearchModal({
             <button
               type="button"
               aria-pressed={useRegex}
-              title="Usar expressão regular"
+              title={t("projectSearch.useRegularExpression")}
               onClick={() => setUseRegex((value) => !value)}
               className={optionButtonClass(useRegex)}
             >
@@ -122,8 +124,8 @@ export function ProjectSearchModal({
               type="text"
               value={replacement}
               onChange={(event) => setReplacement(event.target.value)}
-              placeholder="Substituir por"
-              aria-label="Texto de substituição"
+              placeholder={t("projectSearch.replaceWith")}
+              aria-label={t("projectSearch.replacementText")}
               className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             <button
@@ -132,12 +134,12 @@ export function ProjectSearchModal({
               title={
                 canReplace
                   ? undefined
-                  : "Indisponível durante a colaboração em tempo real"
+                  : t("projectSearch.unavailableDuringLiveCollaboration")
               }
               onClick={handleReplaceAll}
               className="min-h-9 rounded-md bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Substituir tudo
+              {t("projectSearch.replaceAll")}
             </button>
           </div>
           <p
@@ -152,13 +154,16 @@ export function ProjectSearchModal({
             {result.error
               ? result.error
               : query
-                ? `${result.matches.length}${result.truncated ? "+" : ""} resultado(s) em ${grouped.length} arquivo(s)`
-                : "Digite para buscar."}
+                ? t("projectSearch.results", {
+                    count: `${result.matches.length}${result.truncated ? "+" : ""}`,
+                    files: grouped.length,
+                  })
+                : t("projectSearch.typeToSearch")}
           </p>
         </div>
 
         <ul
-          aria-label="Resultados da busca"
+          aria-label={t("projectSearch.searchResults")}
           className="max-h-72 overflow-y-auto p-1"
         >
           {grouped.map(([path, matches]) => (

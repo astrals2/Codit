@@ -11,6 +11,7 @@ import {
 } from "@/modules/messaging/messaging-schemas";
 import type { ConversationSummary } from "@/modules/messaging/messaging-service";
 import type { FriendshipListItem } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface GroupMembersModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ export function GroupMembersModal({
   onRemoveMember,
   onLeaveGroup,
 }: GroupMembersModalProps) {
+  const { t } = useI18n();
   const [titleInput, setTitleInput] = useState(
     summary.conversation.title ?? summary.displayTitle,
   );
@@ -88,7 +90,7 @@ export function GroupMembersModal({
       }
       if (current.length >= remainingSlots) {
         setModalError(
-          `Este grupo só possui ${remainingSlots} vaga(s) restante(s) até o limite de ${MAX_GROUP_MEMBERS} pessoas.`,
+          t("groupMembers.thisGroupOnlyHasSlotsSpot", { slots: remainingSlots, max: MAX_GROUP_MEMBERS }),
         );
         return current;
       }
@@ -99,13 +101,13 @@ export function GroupMembersModal({
   async function handleRenameSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isOnline) {
-      setModalError("Conecte-se à internet para renomear o grupo.");
+      setModalError(t("groupMembers.connectToTheInternetToRename"));
       return;
     }
 
     const trimmed = titleInput.trim();
     if (!trimmed) {
-      setModalError("Informe um nome válido para o grupo.");
+      setModalError(t("groupMembers.enterAValidNameForThe"));
       return;
     }
 
@@ -114,12 +116,12 @@ export function GroupMembersModal({
     setModalNotice(null);
     try {
       await onRenameGroup(trimmed);
-      setModalNotice("Nome do grupo atualizado.");
+      setModalNotice(t("groupMembers.groupNameUpdated"));
     } catch (error) {
       setModalError(
         error instanceof Error
           ? error.message
-          : "Não foi possível renomear o grupo.",
+          : t("groupMembers.couldNotRenameTheGroup"),
       );
     } finally {
       setBusyAction(null);
@@ -128,11 +130,11 @@ export function GroupMembersModal({
 
   async function handleAddSubmit() {
     if (!isOnline) {
-      setModalError("Conecte-se à internet para adicionar membros.");
+      setModalError(t("groupMembers.connectToTheInternetToAdd"));
       return;
     }
     if (selectedNewIds.length === 0) {
-      setModalError("Selecione pelo menos 1 amigo para adicionar.");
+      setModalError(t("groupMembers.pickAtLeast1FriendTo"));
       return;
     }
 
@@ -142,12 +144,12 @@ export function GroupMembersModal({
     try {
       await onAddMembers(selectedNewIds);
       setSelectedNewIds([]);
-      setModalNotice("Amigos adicionados ao grupo!");
+      setModalNotice(t("groupMembers.friendsAddedToTheGroup"));
     } catch (error) {
       setModalError(
         error instanceof Error
           ? error.message
-          : "Não foi possível adicionar membros ao grupo.",
+          : t("groupMembers.couldNotAddMembersToThe"),
       );
     } finally {
       setBusyAction(null);
@@ -156,7 +158,7 @@ export function GroupMembersModal({
 
   async function handleRemove(targetUserId: string) {
     if (!isOnline) {
-      setModalError("Conecte-se à internet para remover participantes.");
+      setModalError(t("groupMembers.connectToTheInternetToRemove"));
       return;
     }
 
@@ -165,12 +167,12 @@ export function GroupMembersModal({
     setModalNotice(null);
     try {
       await onRemoveMember(targetUserId);
-      setModalNotice("Participante removido do grupo.");
+      setModalNotice(t("groupMembers.personRemovedFromTheGroup"));
     } catch (error) {
       setModalError(
         error instanceof Error
           ? error.message
-          : "Não foi possível remover este participante.",
+          : t("groupMembers.couldNotRemoveThisPerson"),
       );
     } finally {
       setBusyAction(null);
@@ -179,7 +181,7 @@ export function GroupMembersModal({
 
   async function handleLeave() {
     if (!isOnline) {
-      setModalError("Conecte-se à internet para sair do grupo.");
+      setModalError(t("groupMembers.connectToTheInternetToLeave"));
       return;
     }
 
@@ -191,7 +193,7 @@ export function GroupMembersModal({
       setModalError(
         error instanceof Error
           ? error.message
-          : "Não foi possível sair do grupo.",
+          : t("groupMembers.couldNotLeaveTheGroup"),
       );
       setBusyAction(null);
     }
@@ -216,10 +218,10 @@ export function GroupMembersModal({
               id="codit-group-members-title"
               className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
             >
-              Participantes do grupo
+              {t("groupMembers.peopleInTheGroup")}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              {summary.activeMemberCount} de {MAX_GROUP_MEMBERS} pessoas ativas
+              {summary.activeMemberCount} de {MAX_GROUP_MEMBERS} {t("groupMembers.activePeople")}
             </p>
           </div>
           <button
@@ -227,7 +229,7 @@ export function GroupMembersModal({
             onClick={onClose}
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -259,7 +261,7 @@ export function GroupMembersModal({
                 htmlFor="codit-group-rename-input"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Renomear grupo
+                {t("groupMembers.renameGroup")}
               </label>
               <div className="flex gap-2">
                 <input
@@ -275,7 +277,7 @@ export function GroupMembersModal({
                   disabled={busyAction !== null || !isOnline}
                   className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                 >
-                  {busyAction === "rename" ? "..." : "Salvar"}
+                  {busyAction === "rename" ? "..." : t("chat.action.save")}
                 </button>
               </div>
             </form>
@@ -318,7 +320,7 @@ export function GroupMembersModal({
                           ) : null}
                           {isSelf ? (
                             <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
-                              Você
+                              {t("gamePlus.pair.you")}
                             </span>
                           ) : null}
                         </div>
@@ -338,7 +340,7 @@ export function GroupMembersModal({
                       >
                         {busyAction === `remove:${member.user_id}`
                           ? "..."
-                          : "Remover"}
+                          : t("classroom.remove")}
                       </button>
                     ) : null}
                   </li>
@@ -350,7 +352,7 @@ export function GroupMembersModal({
           <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-[var(--text-primary)]">
-                Adicionar amigos
+                {t("groupMembers.addFriends")}
               </h3>
               <span className="text-[11px] text-[var(--text-secondary)]">
                 Vagas: {remainingSlots}
@@ -359,13 +361,12 @@ export function GroupMembersModal({
 
             {remainingSlots === 0 ? (
               <p className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
-                Este grupo atingiu o limite máximo de {MAX_GROUP_MEMBERS}{" "}
+                {t("groupMembers.thisGroupReachedTheLimitOf")} {MAX_GROUP_MEMBERS}{" "}
                 pessoas.
               </p>
             ) : availableFriends.length === 0 ? (
               <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-3.5 text-center text-xs text-[var(--text-secondary)]">
-                Todos os seus amigos aceitos já estão neste grupo (ou adicione
-                novos amigos pelo menu Amigos).
+                {t("groupMembers.allYourAcceptedFriendsAreAlready")}
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -426,7 +427,7 @@ export function GroupMembersModal({
                 >
                   {busyAction === "add"
                     ? "Adicionando..."
-                    : `Adicionar selecionados (${selectedNewIds.length})`}
+                    : t("groupMembers.addSelectedCount", { count: selectedNewIds.length })}
                 </button>
               </div>
             )}
@@ -437,7 +438,7 @@ export function GroupMembersModal({
           {confirmLeave ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-[var(--text-primary)]">
-                Sair deste grupo?
+                {t("groupMembers.leaveThisGroup")}
               </span>
               <button
                 type="button"
@@ -445,14 +446,14 @@ export function GroupMembersModal({
                 onClick={() => void handleLeave()}
                 className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--status-error)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--status-error)] disabled:opacity-60"
               >
-                {busyAction === "leave" ? "Saindo..." : "Confirmar saída"}
+                {busyAction === "leave" ? "Saindo..." : t("account.confirmSignOut")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmLeave(false)}
                 className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
             </div>
           ) : (
@@ -461,7 +462,7 @@ export function GroupMembersModal({
               onClick={() => setConfirmLeave(true)}
               className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--status-error)]/20"
             >
-              Sair do grupo
+              {t("groupMembers.leaveGroup")}
             </button>
           )}
 
@@ -470,7 +471,7 @@ export function GroupMembersModal({
             onClick={onClose}
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
-            Concluir
+            {t("groupMembers.done")}
           </button>
         </div>
       </div>

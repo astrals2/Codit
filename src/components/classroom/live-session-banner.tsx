@@ -3,9 +3,11 @@
 import { useState } from "react";
 import type { ClassroomLiveReporter } from "@/components/classroom/use-classroom-live-reporter";
 import { LIVE_HELP_MESSAGE_MAX } from "@/modules/classroom/classroom-live-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 /** Aviso da aula ao vivo na lição: transparência sobre o que o professor vê e pedido de ajuda. */
 export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
+  const { t } = useI18n();
   const [message, setMessage] = useState("");
   const { session } = live;
   if (!session) return null;
@@ -25,12 +27,11 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
               <span className="absolute inline-flex size-full rounded-full bg-[var(--status-error)] opacity-60 motion-safe:animate-ping" />
               <span className="relative inline-flex size-2 rounded-full bg-[var(--status-error)]" />
             </span>
-            Aula ao vivo em {session.classroom_name}
+            {t("liveSessionBanner.liveLessonIn")} {session.classroom_name}
           </h2>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            Seu professor vê seu status e o resultado dos testes
-            {live.shareCode ? ", e também o código desta lição" : ""}. Nada é enviado
-            fora da aula.
+            {t("liveSessionBanner.yourTeacherSeesYourStatusAnd")}
+            {live.shareCode ? t("liveSessionBanner.andAlsoTheCodeOfThis") : ""}. {t("liveSessionBanner.nothingIsSentOutsideTheLesson")}
           </p>
         </div>
         <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
@@ -40,7 +41,7 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
             onChange={(event) => live.setShareCode(event.target.checked)}
             className="size-4 accent-[var(--accent-primary)]"
           />
-          Compartilhar meu código
+          {t("liveSessionBanner.shareMyCode")}
         </label>
       </div>
 
@@ -51,7 +52,7 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
         >
           <div className="min-w-0 space-y-0.5">
             <p className="text-xs font-semibold text-[var(--text-primary)]">
-              Orientação do professor
+              {t("liveSessionBanner.noteFromYourTeacher")}
             </p>
             <p className="whitespace-pre-wrap text-sm text-[var(--text-primary)]">
               {live.teacherNote.text}
@@ -70,14 +71,14 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
       {live.helpRequested ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-medium text-[var(--text-primary)]">
-            Pedido de ajuda enviado. O professor vai responder por aqui.
+            {t("liveSessionBanner.helpRequestSentYourTeacherWill")}
           </p>
           <button
             type="button"
             onClick={live.cancelHelp}
             className="min-h-8 rounded-md border border-[var(--border-strong)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            Cancelar pedido
+            {t("liveSessionBanner.cancelRequest")}
           </button>
         </div>
       ) : (
@@ -94,8 +95,8 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
                 setMessage("");
               }
             }}
-            placeholder="Onde você travou? (opcional)"
-            aria-label="Mensagem para o professor"
+            placeholder={t("liveSessionBanner.whereDidYouGetStuckOptional")}
+            aria-label={t("liveSessionBanner.messageToYourTeacher")}
             className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
           <button

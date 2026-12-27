@@ -15,6 +15,7 @@ import {
   type VoiceRecordingResult,
 } from "@/modules/messaging/voice-recorder";
 import { ChatAudioAttachment } from "@/components/messaging/chat-audio-attachment";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface VoiceNoteRecorderProps {
   disabled?: boolean;
@@ -29,6 +30,7 @@ export function VoiceNoteRecorder({
   onCancel,
   onSend,
 }: VoiceNoteRecorderProps) {
+  const { t } = useI18n();
   const activeRef = useRef<ActiveVoiceRecording | null>(null);
   const [phase, setPhase] = useState<
     "starting" | "recording" | "preview" | "error"
@@ -57,7 +59,7 @@ export function VoiceNoteRecorder({
       emitProblemToast(
         createProblemDetails({
           type: "https://codit.dev/problems/invalid-audio",
-          title: "Áudio inválido",
+          title: t("voiceNoteRecorder.invalidAudio"),
           status: 400,
           detail: check.message,
         }),
@@ -75,7 +77,7 @@ export function VoiceNoteRecorder({
   const launchRecording = async (isCancelled?: () => boolean) => {
     if (!canRecordVoiceMessage()) {
       const msg =
-        "Seu navegador ou dispositivo não oferece suporte para gravação de áudio.";
+        t("voiceNoteRecorder.yourBrowserOrDeviceDoesNot");
       if (!isCancelled?.()) {
         setErrorMessage(msg);
         setPhase("error");
@@ -113,13 +115,13 @@ export function VoiceNoteRecorder({
       const detail =
         error instanceof Error
           ? error.message
-          : "Não foi possível acessar o microfone.";
+          : t("voiceNoteRecorder.couldNotAccessTheMicrophone");
       setErrorMessage(detail);
       setPhase("error");
       emitProblemToast(
         createProblemDetails({
           type: "https://codit.dev/problems/microphone-permission",
-          title: "Permissão de microfone",
+          title: t("voiceNoteRecorder.microphonePermission"),
           status: 403,
           detail,
         }),
@@ -176,7 +178,7 @@ export function VoiceNoteRecorder({
       const detail =
         error instanceof Error
           ? error.message
-          : "Não foi possível finalizar a gravação.";
+          : t("voiceNoteRecorder.couldNotFinishTheRecording");
       setErrorMessage(detail);
       setPhase("error");
     }
@@ -230,7 +232,7 @@ export function VoiceNoteRecorder({
               onClick={handleCancelAll}
               className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              Cancelar
+              {t("common.cancel")}
             </button>
             <button
               type="button"
@@ -257,7 +259,7 @@ export function VoiceNoteRecorder({
                 onClick={handleCancelAll}
                 className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -273,7 +275,7 @@ export function VoiceNoteRecorder({
                 onClick={() => void handleSendClick()}
                 className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
               >
-                {sending ? "Enviando..." : "Enviar áudio"}
+                {sending ? "Enviando..." : t("voiceNoteRecorder.sendAudio")}
               </button>
             </div>
           </div>
@@ -281,7 +283,7 @@ export function VoiceNoteRecorder({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <p className="text-danger">
-            {errorMessage ?? "Não foi possível gravar."}
+            {errorMessage ?? t("voiceNoteRecorder.couldNotRecord")}
           </p>
           <div className="flex items-center gap-1.5">
             <button
@@ -289,7 +291,7 @@ export function VoiceNoteRecorder({
               onClick={handleCancelAll}
               className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              Fechar
+              {t("common.close")}
             </button>
             <button
               type="button"

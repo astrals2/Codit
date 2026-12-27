@@ -11,6 +11,7 @@ import {
 } from "@/modules/sandbox/language-catalog";
 import { VISIBILITY_OPTIONS } from "@/components/account/project-studio/project-studio-types";
 import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface ProjectStudioMetadataBarProps {
   title: string;
@@ -80,25 +81,26 @@ export function ProjectStudioMetadataBar({
   onApplyTemplate,
   onCancelTemplateSwap,
 }: ProjectStudioMetadataBarProps) {
+  const { t } = useI18n();
   return (
     <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 sm:px-4">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_170px_160px_auto] sm:items-center">
         <input
           id="codit-studio-title"
-          aria-label="Título do projeto"
+          aria-label={t("projectStudioMetadataBar.projectTitle")}
           type="text"
           required
           maxLength={120}
           readOnly={isCollaboratorMode}
           value={title}
           onChange={(event) => onTitleChange(event.target.value)}
-          placeholder="Título do projeto (ex.: Calculadora de IMC)"
+          placeholder={t("projectStudioMetadataBar.projectTitleEGBmiCalculator")}
           className="min-h-9 w-full min-w-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none read-only:opacity-80"
         />
 
         <select
           id="codit-studio-language"
-          aria-label="Linguagem do projeto"
+          aria-label={t("projectStudioMetadataBar.projectLanguage")}
           disabled={isCollaboratorMode}
           value={language}
           onChange={(event) =>
@@ -118,7 +120,7 @@ export function ProjectStudioMetadataBar({
 
         <select
           id="codit-studio-visibility"
-          aria-label="Visibilidade do projeto"
+          aria-label={t("projectStudioMetadataBar.projectVisibility")}
           disabled={isCollaboratorMode}
           value={visibility}
           onChange={(event) =>
@@ -167,7 +169,7 @@ export function ProjectStudioMetadataBar({
                 htmlFor="codit-studio-description"
                 className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
-                Descrição curta
+                {t("projectStudioMetadataBar.shortDescription")}
               </label>
               <input
                 id="codit-studio-description"
@@ -175,7 +177,7 @@ export function ProjectStudioMetadataBar({
                 maxLength={500}
                 value={description}
                 onChange={(event) => onDescriptionChange(event.target.value)}
-                placeholder="O que este projeto faz e o que você praticou?"
+                placeholder={t("projectStudioMetadataBar.whatDoesThisProjectDoAnd")}
                 className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>
@@ -217,7 +219,7 @@ export function ProjectStudioMetadataBar({
                       <span>#{tag}</span>
                       <button
                         type="button"
-                        aria-label={`Remover tag ${tag}`}
+                        aria-label={t("projectStudioMetadataBar.removeTagTag", { tag })}
                         onClick={() => onRemoveTag(tag)}
                         className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       >
@@ -236,7 +238,7 @@ export function ProjectStudioMetadataBar({
                 htmlFor="codit-studio-repo"
                 className="block font-mono text-[11px] text-[var(--text-muted)]"
               >
-                Repositório GitHub
+                {t("projectStudioMetadataBar.githubRepository")}
               </label>
               <input
                 id="codit-studio-repo"
@@ -275,13 +277,13 @@ export function ProjectStudioMetadataBar({
                 onChange={(event) => onPinnedChange(event.target.checked)}
                 className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
               />
-              <span>Fixar projeto no topo da lista</span>
+              <span>{t("projectStudioMetadataBar.pinProjectToTheTopOf")}</span>
             </label>
 
             {confirmTemplateSwap ? (
               <div className="flex items-center gap-1.5 font-mono text-[11px]">
                 <span className="text-[var(--accent-primary)]">
-                  Substituir código pelo modelo?
+                  {t("projectStudioMetadataBar.replaceTheCodeWithTheTemplate")}
                 </span>
                 <button
                   type="button"
@@ -295,7 +297,7 @@ export function ProjectStudioMetadataBar({
                   onClick={onCancelTemplateSwap}
                   className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[var(--text-secondary)]"
                 >
-                  Não
+                  {t("projectStudioMetadataBar.no")}
                 </button>
               </div>
             ) : (

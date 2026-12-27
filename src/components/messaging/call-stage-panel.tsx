@@ -13,6 +13,7 @@ import {
 } from "@/components/messaging/call-diagnostics-panel";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const DEVICES_ID = "codit-call-stage-devices";
 
@@ -95,6 +96,7 @@ function PrimaryVideoCard({
   compact?: boolean;
   onPin?: () => void;
 }) {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   // Prévia da própria tela dentro do app captura a si mesma (efeito túnel/corrompido).
   const hideLivePreview = feed.isLocal && feed.kind === "screen";
@@ -122,9 +124,9 @@ function PrimaryVideoCard({
         {hideLivePreview ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center text-white/80">
             <CallIcon name="screen" size={28} />
-            <p className="text-sm font-semibold">Você está compartilhando sua tela</p>
+            <p className="text-sm font-semibold">{t("callStage.youAreSharingYourScreen")}</p>
             <p className="text-[11px] text-white/60">
-              A prévia fica oculta para evitar o efeito de espelho infinito.
+              {t("callStage.thePreviewIsHiddenToAvoid")}
             </p>
           </div>
         ) : (
@@ -215,6 +217,7 @@ export function CallStagePanel({
   onDismissError,
   extras = null,
 }: CallStagePanelProps) {
+  const { t } = useI18n();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pinnedFeedKey, setPinnedFeedKey] = useState<string | null>(null);
   const [stageCollapsed, setStageCollapsed] = useState(false);
@@ -249,7 +252,7 @@ export function CallStagePanel({
       isLocal: false,
       userId: remoteUserId,
       label: participant
-        ? `Tela de ${participant.fullName}`
+        ? t("callStage.nameSScreen", { name: participant.fullName })
         : "Tela compartilhada",
       stream,
       mirror: false,
@@ -262,7 +265,7 @@ export function CallStagePanel({
       kind: "screen",
       isLocal: true,
       userId: currentUserId,
-      label: "Sua tela",
+      label: t("callStage.yourScreen"),
       stream: activeCall.localScreenStream,
       mirror: false,
     });
@@ -280,7 +283,7 @@ export function CallStagePanel({
       kind: "camera",
       isLocal: false,
       userId: remoteUserId,
-      label: participant ? participant.fullName : "Câmera remota",
+      label: participant ? participant.fullName : t("callStage.remoteCamera"),
       stream,
       mirror: false,
     });
@@ -292,7 +295,7 @@ export function CallStagePanel({
         kind: "camera",
         isLocal: true,
         userId: currentUserId,
-        label: "Sua câmera",
+        label: t("callStage.yourCamera"),
         stream: activeCall.localCameraStream,
         mirror: activeCall.cameraFacingMode === "user",
       }
@@ -332,8 +335,8 @@ export function CallStagePanel({
     activeCall.isScreenSharing || activeCall.remoteScreenStreams.size > 0
       ? "Tela ativa"
       : activeCall.isCameraEnabled || activeCall.remoteCameraStreams.size > 0
-        ? "Chamada de vídeo"
-        : "Chamada de voz";
+        ? t("callStage.videoCall")
+        : t("callStage.voiceCall");
 
   function cyclePipCorner() {
     setPipCorner((current) =>
@@ -383,15 +386,15 @@ export function CallStagePanel({
           ? "Chamando..."
           : "Aguardando participante"
         : activeCall.mediaStatus === "failed"
-          ? "Falha de rede. Tentando de novo..."
+          ? t("callStage.networkFailureTryingAgain")
           : activeCall.mediaStatus !== "connected"
-            ? "Conectando áudio..."
+            ? t("callStage.connectingAudio")
             : callModeLabel;
 
   const controls = (
     <div
       role="toolbar"
-      aria-label="Controles da chamada"
+      aria-label={t("callStage.callControls")}
       className="mx-auto flex max-w-full flex-wrap items-center justify-center gap-2"
     >
       <MicrophoneControl
@@ -406,21 +409,21 @@ export function CallStagePanel({
         icon={activeCall.isDeafened ? "headphonesOff" : "headphones"}
         tone={activeCall.isDeafened ? "off" : "idle"}
         label={
-          activeCall.isDeafened ? "Voltar a ouvir" : "Silenciar áudio recebido"
+          activeCall.isDeafened ? t("callStage.hearOthersAgain") : t("callStage.muteIncomingSound")
         }
         onClick={onToggleDeafen}
       />
       <CallButton
         icon={activeCall.isCameraEnabled ? "camera" : "cameraOff"}
         tone={activeCall.isCameraEnabled ? "on" : "idle"}
-        label={activeCall.isCameraEnabled ? "Desligar vídeo" : "Ligar vídeo"}
+        label={activeCall.isCameraEnabled ? t("callStage.turnCameraOff") : t("callStage.turnCameraOn")}
         disabled={togglingCamera}
         onClick={() => void handleCameraClick()}
       />
       {activeCall.isCameraEnabled && activeCall.companion?.cameraSource !== "phone" ? (
         <CallButton
           icon="flip"
-          label="Virar câmera"
+          label={t("connect.phone.flip")}
           disabled={switchingCamera}
           onClick={() => void handleSwitchCameraClick()}
         />
@@ -437,8 +440,8 @@ export function CallStagePanel({
         wide
         label={
           isWaitingForPeers && isOutgoingRinging
-            ? "Cancelar chamada"
-            : "Encerrar chamada"
+            ? t("callStage.cancelCall")
+            : t("callStage.endCall")
         }
         onClick={() => void onLeaveCall()}
       />
@@ -447,7 +450,7 @@ export function CallStagePanel({
 
   return (
     <section
-      aria-label="Painel de chamada de voz, vídeo e tela"
+      aria-label={t("callStage.voiceVideoAndScreenCallPanel")}
       className="mx-3 mt-2 flex max-h-[66vh] shrink-0 flex-col gap-2 overflow-y-auto codit-code-surface rounded-xl p-2.5 sm:mx-4"
     >
       <div className="flex items-center justify-between gap-2">
@@ -482,9 +485,9 @@ export function CallStagePanel({
           <button
             type="button"
             aria-label={
-              stageCollapsed ? "Expandir chamada" : "Minimizar chamada"
+              stageCollapsed ? t("callStage.expandCall") : t("callStage.minimizeCall")
             }
-            title={stageCollapsed ? "Expandir chamada" : "Minimizar chamada"}
+            title={stageCollapsed ? t("callStage.expandCall") : t("callStage.minimizeCall")}
             aria-expanded={!stageCollapsed}
             onClick={() => setStageCollapsed((prev) => !prev)}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/15"
@@ -501,7 +504,7 @@ export function CallStagePanel({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--accent-primary)]"
         >
           <span className="min-w-0 flex-1">
-            <strong>Modo escuta:</strong> {activeCall.micWarning}
+            <strong>{t("callStage.listenMode")}</strong> {activeCall.micWarning}
           </span>
           <button
             type="button"
@@ -552,7 +555,7 @@ export function CallStagePanel({
                       : "border-white/15 bg-white/10 text-[var(--text-primary)] hover:bg-white/20"
                   }`}
                 >
-                  Automático
+                  {t("common.languageSystem")}
                 </button>
               )}
               {videoFeeds.map((feed) => (
@@ -613,14 +616,14 @@ export function CallStagePanel({
 
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[var(--bg-canvas)]/80 px-1.5 py-1">
                     <span className="truncate text-[11px] font-semibold text-white">
-                      Você
+                      {t("gamePlus.pair.you")}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={cyclePipCorner}
-                        title="Mover posição da câmera"
-                        aria-label="Mover posição da câmera"
+                        title={t("callStage.moveCameraPosition")}
+                        aria-label={t("callStage.moveCameraPosition")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         Pos
@@ -637,8 +640,8 @@ export function CallStagePanel({
                       <button
                         type="button"
                         onClick={() => setPinnedFeedKey("camera:local")}
-                        title="Ampliar sua câmera no palco principal"
-                        aria-label="Ampliar sua câmera no palco principal"
+                        title={t("callStage.showYourCameraOnTheMain")}
+                        aria-label={t("callStage.showYourCameraOnTheMain")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         Foco
@@ -654,7 +657,7 @@ export function CallStagePanel({
 
       {stageCollapsed ? null : (
         <ul
-          aria-label="Participantes na chamada"
+          aria-label={t("callStage.peopleInTheCall")}
           className="codit-no-scrollbar flex shrink-0 justify-center gap-3 overflow-x-auto px-1 py-1"
         >
           {isWaitingForPeers && isOutgoingRinging ? (
@@ -680,9 +683,9 @@ export function CallStagePanel({
           {activeCall.participants.map((participant) => {
             const speaking = speakingSet.has(participant.userId);
             const isLocal = participant.userId === currentUserId;
-            const name = isLocal ? "Você" : participant.fullName;
+            const name = isLocal ? t("gamePlus.pair.you") : participant.fullName;
             const states = [
-              participant.muted ? "sem microfone" : "",
+              participant.muted ? t("callStage.noMicrophone") : "",
               participant.screenSharing ? "compartilhando tela" : "",
               speaking ? "falando" : "",
             ].filter(Boolean);

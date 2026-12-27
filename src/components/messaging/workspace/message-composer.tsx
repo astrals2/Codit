@@ -268,15 +268,14 @@ export function MessageComposer({
       {!selectedSummary.canSendMessages ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
           <p>
-            Apenas <strong>amigos aceitos</strong> podem enviar mensagens ou
-            iniciar chamadas de voz entre si.
+            Apenas <strong>{t("messageComposer.acceptedFriends")}</strong> {t("messageComposer.canSendMessagesOrStartVoice")}
           </p>
           {selectedSummary.directPeer ? (
             <Link
               href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
               className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-semibold text-[var(--accent-primary-hover)] hover:border-[var(--accent-primary)]"
             >
-              Abrir perfil de @{selectedSummary.directPeer.username}
+              {t("messageComposer.openTheProfileOf")}{selectedSummary.directPeer.username}
             </Link>
           ) : null}
         </div>
@@ -304,7 +303,7 @@ export function MessageComposer({
             >
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Linguagem do código"
+                  aria-label={t("messageComposer.codeLanguage")}
                   value={codeLanguage}
                   onChange={(event) => onCodeLanguageChange(event.target.value)}
                   className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
@@ -325,7 +324,7 @@ export function MessageComposer({
                   value={codeFilename}
                   onChange={(event) => onCodeFilenameChange(event.target.value)}
                   maxLength={80}
-                  placeholder="Arquivo (opcional, ex.: app.ts)"
+                  placeholder={t("messageComposer.fileOptionalEGAppTs")}
                   className="min-h-8 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
                 <button
@@ -333,7 +332,7 @@ export function MessageComposer({
                   onClick={onCloseCodeComposer}
                   className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  Fechar
+                  {t("common.close")}
                 </button>
               </div>
               <textarea
@@ -341,7 +340,7 @@ export function MessageComposer({
                 maxLength={MAX_CODE_MESSAGE_LENGTH}
                 value={codeContent}
                 onChange={(event) => onCodeContentChange(event.target.value)}
-                placeholder="Cole ou escreva seu trecho de código aqui..."
+                placeholder={t("messageComposer.pasteOrWriteYourCodeSnippet")}
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
               <div className="flex items-center justify-between">
@@ -353,7 +352,7 @@ export function MessageComposer({
                   disabled={!isOnline || sendingMessage || !codeContent.trim()}
                   className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
                 >
-                  {sendingMessage ? "Enviando..." : "Enviar código"}
+                  {sendingMessage ? "Enviando..." : t("messageComposer.sendCode")}
                 </button>
               </div>
             </form>
@@ -363,23 +362,23 @@ export function MessageComposer({
             <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/75 p-3">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Compartilhar mini-projeto do Sandbox
+                  {t("messageComposer.shareASandboxMiniProject")}
                 </p>
                 <button
                   type="button"
                   onClick={onCloseProjectPicker}
                   className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  Fechar
+                  {t("common.close")}
                 </button>
               </div>
               {loadingMyProjects ? (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Carregando seus projetos...
+                  {t("callPlus.code.loading")}
                 </p>
               ) : myProjects.length === 0 ? (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Você ainda não possui mini-projetos salvos.
+                  {t("messageComposer.youHaveNoSavedMiniProjects")}
                 </p>
               ) : (
                 <ul className="max-h-44 space-y-1.5 overflow-y-auto">
@@ -429,10 +428,10 @@ export function MessageComposer({
               <button
                 type="button"
                 onClick={onCancelReply}
-                aria-label="Cancelar resposta"
+                aria-label={t("messageComposer.cancelReply")}
                 className="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
             </div>
           ) : null}
@@ -462,7 +461,7 @@ export function MessageComposer({
                 ref={attachmentMenuRef}
                 id="codit-composer-attachments-menu"
                 role="menu"
-                aria-label="Opções de anexo"
+                aria-label={t("messageComposer.attachmentOptions")}
                 onKeyDown={handleAttachmentMenuKeyDown}
                 className="absolute bottom-full left-0 z-30 mb-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg"
               >
@@ -496,7 +495,7 @@ export function MessageComposer({
                     <line x1="9" x2="9.01" y1="9" y2="9" />
                     <line x1="15" x2="15.01" y1="9" y2="9" />
                   </svg>
-                  <span>Emojis rápidos</span>
+                  <span>{t("messageComposer.quickEmojis")}</span>
                 </button>
 
                 <button
@@ -528,7 +527,7 @@ export function MessageComposer({
                     <path d="m6 8-4 4 4 4" />
                     <path d="m14.5 4-5 16" />
                   </svg>
-                  <span>Bloco de código</span>
+                  <span>{t("messageComposer.codeBlock")}</span>
                 </button>
 
                 <button
@@ -562,7 +561,7 @@ export function MessageComposer({
                     </svg>
                   )}
                   <span>
-                    {uploadingImage ? "Enviando imagem..." : "Imagem"}
+                    {uploadingImage ? t("messageComposer.sendingImage") : "Imagem"}
                   </span>
                 </button>
 
@@ -595,7 +594,7 @@ export function MessageComposer({
                     </svg>
                   )}
                   <span>
-                    {uploadingFile ? "Enviando arquivo..." : "Arquivo"}
+                    {uploadingFile ? t("messageComposer.sendingFile") : t("chat.saved.type.file")}
                   </span>
                 </button>
 
@@ -628,7 +627,7 @@ export function MessageComposer({
                     <path d="m3.3 7 8.7 5 8.7-5" />
                     <path d="M12 22V12" />
                   </svg>
-                  <span>Compartilhar projeto</span>
+                  <span>{t("messageComposer.shareProject")}</span>
                 </button>
               </div>
             ) : null}
@@ -680,7 +679,7 @@ export function MessageComposer({
               <ul
                 id="codit-mention-list"
                 role="listbox"
-                aria-label="Mencionar participante"
+                aria-label={t("messageComposer.mention")}
                 className="mb-1.5 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-lg"
               >
                 {mentionCandidates.map((item, index) => (
@@ -719,11 +718,11 @@ export function MessageComposer({
                 ref={attachmentTriggerRef}
                 type="button"
                 onClick={() => setAttachmentMenuOpen((prev) => !prev)}
-                aria-label="Abrir menu de anexos"
+                aria-label={t("messageComposer.openAttachmentMenu")}
                 aria-haspopup="menu"
                 aria-expanded={attachmentMenuOpen}
                 aria-controls="codit-composer-attachments-menu"
-                title="Anexar código, imagem, arquivo ou projeto"
+                title={t("messageComposer.attachCodeImageFileOrProject")}
                 className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
                   attachmentMenuOpen
                     ? "bg-accent-soft text-[var(--accent-primary-hover)]"
@@ -754,7 +753,7 @@ export function MessageComposer({
               </button>
 
               <label htmlFor="codit-message-composer" className="sr-only">
-                Escrever mensagem
+                {t("messageComposer.writeAMessage")}
               </label>
               <textarea
                 ref={composerRef}
@@ -854,18 +853,18 @@ export function MessageComposer({
                   }}
                   className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 text-xs font-bold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
-                  {sendingMessage ? "..." : "Enviar"}
+                  {sendingMessage ? "..." : t("messageComposer.send")}
                 </button>
               ) : (
                 <button
                   type="button"
                   disabled={!isOnline || sendingMessage || uploadingAudio}
                   onClick={onToggleVoiceRecorder}
-                  title="Gravar mensagem de voz"
+                  title={t("messageComposer.recordVoiceMessage")}
                   aria-label={
                     voiceRecorderOpen
-                      ? "Fechar gravador de voz"
-                      : "Gravar mensagem de voz"
+                      ? t("messageComposer.closeVoiceRecorder")
+                      : t("messageComposer.recordVoiceMessage")
                   }
                   aria-pressed={voiceRecorderOpen}
                   className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-55 ${

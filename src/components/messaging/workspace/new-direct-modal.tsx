@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/social/user-avatar";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { emitOpenFriendshipsDrawer } from "@/lib/social-events";
 import type { FriendshipListItem } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface NewDirectModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export function NewDirectModal({
   onSearchChange,
   onStartDirectConversation,
 }: NewDirectModalProps) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useDialogA11y({
@@ -61,10 +63,10 @@ export function NewDirectModal({
               id="codit-new-direct-title"
               className="text-base font-bold text-[var(--text-primary)]"
             >
-              Nova mensagem
+              {t("conversationListSidebar.newMessage")}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Somente amigos aceitos podem trocar mensagens diretas.
+              {t("newDirect.onlyAcceptedFriendsCanExchangeDirect")}
             </p>
           </div>
           <button
@@ -72,7 +74,7 @@ export function NewDirectModal({
             onClick={onClose}
             className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -80,11 +82,11 @@ export function NewDirectModal({
           {friends.length === 0 ? (
             <div className="space-y-3 rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-5 text-center">
               <p className="text-sm font-semibold text-[var(--text-primary)]">
-                Você ainda não possui amigos aceitos.
+                {t("newDirect.youHaveNoAcceptedFriendsYet")}
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Adicione pessoas por <code className="font-mono">@usuário</code>{" "}
-                para liberar mensagens e chamadas de voz.
+                {t("newDirect.addPeopleBy")} <code className="font-mono">{t("community.handle")}</code>{" "}
+                {t("newDirect.toUnlockMessagesAndVoiceCalls")}
               </p>
               <button
                 type="button"
@@ -94,7 +96,7 @@ export function NewDirectModal({
                 }}
                 className="inline-flex min-h-10 items-center justify-center rounded-full bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
               >
-                Buscar pessoas por @
+                {t("newDirect.searchPeopleBy")}
               </button>
             </div>
           ) : (
@@ -103,8 +105,8 @@ export function NewDirectModal({
                 type="search"
                 value={newDirectSearch}
                 onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="Filtrar amigos por @usuário ou nome..."
-                aria-label="Filtrar amigos"
+                placeholder={t("newDirect.filterFriendsByUsernameOrName")}
+                aria-label={t("createGroup.filterFriends")}
                 className="min-h-9 w-full rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
               <ul className="space-y-2">

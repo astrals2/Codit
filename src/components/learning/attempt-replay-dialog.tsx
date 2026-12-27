@@ -15,6 +15,7 @@ import {
   type AttemptTimelineDetail,
   type AttemptTimelineSummary,
 } from "@/modules/learning/attempt-timeline-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const SPEEDS = [1, 4, 16] as const;
 const TICK_MS = 100;
@@ -23,6 +24,7 @@ const BUTTON =
   "inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] px-2.5 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40";
 
 function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
+  const { t } = useI18n();
   const cursor = useMemo(() => createReplayCursor(detail.events), [detail.events]);
   const insights = useMemo(() => summarizeTimeline(detail.events), [detail.events]);
   const duration = Math.max(cursor.durationMs, 1);
@@ -61,7 +63,7 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
         <button type="button" onClick={togglePlay} className={BUTTON} aria-pressed={playing}>
           {playing ? "Pausar" : timeMs >= duration ? "Rever" : "Reproduzir"}
         </button>
-        <div role="group" aria-label="Velocidade" className="flex items-center gap-1">
+        <div role="group" aria-label={t("attemptReplay.speed")} className="flex items-center gap-1">
           {SPEEDS.map((value) => (
             <button
               key={value}
@@ -109,7 +111,7 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
             setPlaying(false);
             setTimeMs(Number(event.target.value));
           }}
-          aria-label="Posição na linha do tempo"
+          aria-label={t("attemptReplayDialog.positionOnTheTimeline")}
           aria-valuetext={formatDuration(timeMs)}
           className="w-full accent-[var(--accent-primary)]"
         />
@@ -117,9 +119,9 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
         <span>
-          Execução atual:{" "}
+          {t("attemptReplayDialog.currentRun")}{" "}
           <strong className="font-mono font-medium text-[var(--text-primary)]">
-            {lastRun ? `${lastRun[2]}/${lastRun[3]} testes` : "nenhuma ainda"}
+            {lastRun ? `${lastRun[2]}/${lastRun[3]} testes` : t("attemptReplayDialog.noneYet")}
           </strong>
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -137,7 +139,7 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
       </div>
 
       <ol
-        aria-label="Código neste momento da tentativa"
+        aria-label={t("attemptReplayDialog.codeAtThisPointOfThe")}
         className="max-h-[22rem] overflow-auto rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] py-2 font-mono text-xs leading-6"
       >
         {lines.map((text, lineIndex) => (
@@ -152,23 +154,23 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
 
       <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
         <div>
-          <dt className="text-[var(--text-muted)]">Execuções</dt>
+          <dt className="text-[var(--text-muted)]">{t("attemptReplayDialog.runs")}</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">{detail.runCount}</dd>
         </div>
         <div>
-          <dt className="text-[var(--text-muted)]">Primeira aprovação</dt>
+          <dt className="text-[var(--text-muted)]">{t("attemptReplayDialog.firstPass")}</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
-            {insights.firstPassMs === null ? "não passou" : formatDuration(insights.firstPassMs)}
+            {insights.firstPassMs === null ? t("attemptReplayDialog.didNotPass") : formatDuration(insights.firstPassMs)}
           </dd>
         </div>
         <div>
-          <dt className="text-[var(--text-muted)]">Maior pausa</dt>
+          <dt className="text-[var(--text-muted)]">{t("attemptReplay.longestPause")}</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
             {formatDuration(insights.longestPauseMs)}
           </dd>
         </div>
         <div>
-          <dt className="text-[var(--text-muted)]">Texto colado</dt>
+          <dt className="text-[var(--text-muted)]">{t("attemptReplayDialog.pastedText")}</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
             {detail.pastedChars > 0 ? `${detail.pastedChars} caracteres` : "nenhum"}
           </dd>
@@ -193,7 +195,7 @@ export function AttemptReplayDialog({
   lessonId,
   title,
 }: AttemptReplayDialogProps) {
-  const { formatDate } = useI18n();
+  const { t, formatDate } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [items, setItems] = useState<AttemptTimelineSummary[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -214,7 +216,7 @@ export function AttemptReplayDialog({
         setSelectedId(rows[0]?.id ?? null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Erro ao carregar.");
+        if (!cancelled) setError(err instanceof Error ? err.message : translateForScreen("attemptReplayDialog.couldNotLoad"));
       });
     return () => {
       cancelled = true;
@@ -231,7 +233,7 @@ export function AttemptReplayDialog({
         if (!cancelled) setDetail(value);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Erro ao carregar.");
+        if (!cancelled) setError(err instanceof Error ? err.message : translateForScreen("attemptReplayDialog.couldNotLoad"));
       });
     return () => {
       cancelled = true;
@@ -260,11 +262,11 @@ export function AttemptReplayDialog({
               {title}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Reveja como o código mudou do primeiro rascunho até a última execução.
+              {t("attemptReplayDialog.seeHowTheCodeChangedFrom")}
             </p>
           </div>
           <button type="button" onClick={onClose} className={BUTTON}>
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -273,10 +275,10 @@ export function AttemptReplayDialog({
             {error}
           </p>
         ) : items === null ? (
-          <p className="px-4 py-6 text-sm text-[var(--text-secondary)]">Carregando tentativas…</p>
+          <p className="px-4 py-6 text-sm text-[var(--text-secondary)]">{t("attemptReplayDialog.loadingAttempts")}</p>
         ) : items.length === 0 ? (
           <p className="px-4 py-6 text-sm text-[var(--text-secondary)]">
-            Nenhuma tentativa gravada ainda. Cada execução de testes passa a ficar registrada aqui.
+            {t("attemptReplayDialog.noAttemptsRecordedYetFromNow")}
           </p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-[14rem_minmax(0,1fr)]">
@@ -325,7 +327,7 @@ export function AttemptReplayDialog({
               {detail ? (
                 <ReplayPlayer key={detail.id} detail={detail} />
               ) : (
-                <p className="text-sm text-[var(--text-secondary)]">Abrindo tentativa…</p>
+                <p className="text-sm text-[var(--text-secondary)]">{t("attemptReplay.opening")}</p>
               )}
             </div>
           </div>

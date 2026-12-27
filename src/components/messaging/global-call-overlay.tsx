@@ -17,6 +17,8 @@ import { emitAppToast } from "@/lib/app-toast";
 import { normalizePathname } from "@/lib/navigation";
 import { CALL_RINGING_TIMEOUT_SECONDS } from "@/modules/messaging/messaging-schemas";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const DEVICES_ID = "codit-floating-call-devices";
 
@@ -28,6 +30,7 @@ function formatCallDuration(startedAt: number, nowMs: number): string {
 }
 
 export function GlobalCallOverlay() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const {
     activeCall,
@@ -51,7 +54,7 @@ export function GlobalCallOverlay() {
   // Em /mensagens o aviso aparece na própria tela; no resto do app sumia.
   useEffect(() => {
     if (callError && !isMessagesRoute) {
-      emitAppToast({ tone: "warning", title: "Chamada", detail: callError });
+      emitAppToast({ tone: "warning", title: translateForScreen("globalCallOverlay.call"), detail: callError });
       clearCallError();
     }
   }, [callError, clearCallError, isMessagesRoute]);
@@ -105,7 +108,7 @@ export function GlobalCallOverlay() {
       {showIncomingBanner && incomingCall ? (
         <DraggableCallPanel
           storageKey="codit:incoming-call-position"
-          label="Chamada recebida. Arraste ou use as setas para mover."
+          label={t("globalCallOverlay.incomingCallDragItOrUse")}
           className="fixed inset-x-3 top-16 z-50 mx-auto w-auto max-w-xs sm:left-auto sm:right-4 sm:top-20 sm:w-full"
         >
           <div
@@ -140,10 +143,10 @@ export function GlobalCallOverlay() {
               className="max-w-full truncate text-xs text-white/70"
             >
               {incomingCall.hasVideo
-                ? "Chamada de vídeo recebida"
-                : "Chamada de voz recebida"}
+                ? t("globalCallOverlay.incomingVideoCall")
+                : t("globalCallOverlay.incomingVoiceCall")}
               {incomingCall.isGroup
-                ? ` de @${incomingCall.callerUsername}`
+                ? t("globalCallOverlay.fromUsername", { username: incomingCall.callerUsername })
                 : ""}
               {incomingRemainingSeconds !== null
                 ? ` · ${incomingRemainingSeconds}s`
@@ -153,20 +156,20 @@ export function GlobalCallOverlay() {
               <CallButton
                 icon="hangup"
                 tone="danger"
-                label="Recusar"
-                caption="Recusar"
+                label={t("gamePlus.pair.decline")}
+                caption={t("gamePlus.pair.decline")}
                 onClick={dismissIncomingCall}
               />
               <CallButton
                 icon="camera"
-                label="Atender com vídeo"
-                caption="Vídeo"
+                label={t("globalCallOverlay.answerWithVideo")}
+                caption={t("globalCallOverlay.video")}
                 onClick={() => void acceptIncomingCall({ withVideo: true })}
               />
               <CallButton
                 icon="phone"
                 tone="accept"
-                label="Atender"
+                label={t("globalCallOverlay.answer")}
                 caption="Atender"
                 onClick={() => void acceptIncomingCall({ withVideo: false })}
               />
@@ -213,7 +216,7 @@ export function GlobalCallOverlay() {
             ) : null}
             <div
               role="toolbar"
-              aria-label="Controles da chamada"
+              aria-label={t("callStage.callControls")}
               className="flex items-center justify-center gap-2"
             >
               <MicrophoneControl
@@ -229,8 +232,8 @@ export function GlobalCallOverlay() {
                 tone={activeCall.isDeafened ? "off" : "idle"}
                 label={
                   activeCall.isDeafened
-                    ? "Voltar a ouvir"
-                    : "Silenciar áudio recebido"
+                    ? t("callStage.hearOthersAgain")
+                    : t("callStage.muteIncomingSound")
                 }
                 onClick={toggleDeafen}
               />
@@ -238,7 +241,7 @@ export function GlobalCallOverlay() {
                 icon={activeCall.isCameraEnabled ? "camera" : "cameraOff"}
                 tone={activeCall.isCameraEnabled ? "on" : "idle"}
                 label={
-                  activeCall.isCameraEnabled ? "Desligar vídeo" : "Ligar vídeo"
+                  activeCall.isCameraEnabled ? t("callStage.turnCameraOff") : t("callStage.turnCameraOn")
                 }
                 onClick={() => void toggleCamera()}
               />
@@ -246,14 +249,14 @@ export function GlobalCallOverlay() {
                 <CallButton
                   icon="screen"
                   tone="on"
-                  label="Parar tela"
+                  label={t("globalCallOverlay.stopScreen")}
                   onClick={() => void toggleScreenShare()}
                 />
               ) : null}
               <Link
                 href={`/mensagens?c=${encodeURIComponent(activeCall.conversationId)}`}
-                aria-label="Voltar para a conversa"
-                title="Voltar para a conversa"
+                aria-label={t("globalCallOverlay.backToTheConversation")}
+                title={t("globalCallOverlay.backToTheConversation")}
                 className={callButtonClass("idle")}
               >
                 <CallIcon name="back" />
@@ -262,7 +265,7 @@ export function GlobalCallOverlay() {
                 icon="hangup"
                 tone="danger"
                 wide
-                label="Encerrar chamada"
+                label={t("callStage.endCall")}
                 onClick={() => void leaveVoiceCall()}
               />
             </div>

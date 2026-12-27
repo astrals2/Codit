@@ -23,13 +23,13 @@ import {
   voicePrefsStore,
   type AudioDeviceOption,
 } from "@/modules/settings/voice-settings";
-
-const DEFAULT_OPTION = { value: "", label: "Padrão do sistema" } as const;
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 type MicTestState = "idle" | "starting" | "running";
 
 export function VoiceVideoSettingsPanel() {
   const { t } = useI18n();
+  const defaultOption = { value: "", label: t("audioDeviceList.systemDefault") };
   const canConnect = useFeatureFlag("coditConnect");
   const prefs = voicePrefsStore.useValue();
   const [inputs, setInputs] = useState<AudioDeviceOption[]>([]);
@@ -48,7 +48,7 @@ export function VoiceVideoSettingsPanel() {
       setOutputs(devices.outputs);
       setLabelsHidden(devices.labelsHidden);
     } catch {
-      setDeviceError("Não foi possível listar os dispositivos de áudio.");
+      setDeviceError(translateForScreen("voiceVideoSettings.couldNotListTheAudioDevices"));
     }
   }, []);
 
@@ -76,7 +76,7 @@ export function VoiceVideoSettingsPanel() {
   async function startMicTest() {
     setDeviceError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setDeviceError("Este navegador não permite acessar o microfone.");
+      setDeviceError(t("voiceVideoSettings.thisBrowserDoesNotAllowMicrophone"));
       return;
     }
 
@@ -120,7 +120,7 @@ export function VoiceVideoSettingsPanel() {
     } catch {
       stopMicTest();
       setDeviceError(
-        "Não foi possível usar o microfone. Verifique a permissão do navegador ou do sistema.",
+        t("voiceVideoSettings.couldNotUseTheMicrophoneCheck"),
       );
     }
   }
@@ -145,25 +145,25 @@ export function VoiceVideoSettingsPanel() {
       oscillator.stop(context.currentTime + 0.6);
       oscillator.onended = () => void context.close().catch(() => undefined);
     } catch {
-      setDeviceError("Não foi possível reproduzir o som de teste.");
+      setDeviceError(t("voiceVideoSettings.couldNotPlayTheTestSound"));
     }
   }
 
   return (
     <div className="space-y-5">
       <SettingsPanel
-        title="Voz e vídeo"
-        description="Ajustes valem para este aparelho e mudam na hora, inclusive durante uma chamada."
+        title={t("settingsCatalog.voiceAndVideo")}
+        description={t("voiceVideoSettings.settingsApplyToThisDeviceAnd")}
         actions={
           <SecondaryButton
             onClick={() => voicePrefsStore.reset()}
             disabled={isDefaultVoicePrefs(prefs)}
           >
-            Restaurar padrões
+            {t("voiceVideoSettings.restoreDefaults")}
           </SecondaryButton>
         }
       >
-        <SettingsGroupTitle>Dispositivos</SettingsGroupTitle>
+        <SettingsGroupTitle>{t("voiceVideoSettings.devices")}</SettingsGroupTitle>
         {canConnect ? (
           <ButtonLink href="/conectar" variant="secondary" className="self-start">
             {t("connect.phone.settingsLink")}
@@ -171,10 +171,10 @@ export function VoiceVideoSettingsPanel() {
         ) : null}
         <div className="grid gap-3 lg:grid-cols-2">
           <SelectRow
-            label="Microfone"
+            label={t("voiceVideoSettings.microphone")}
             value={prefs.inputDeviceId}
             options={[
-              DEFAULT_OPTION,
+              defaultOption,
               ...inputs
                 .filter((device) => device.deviceId !== "default")
                 .map((device) => ({
@@ -187,16 +187,16 @@ export function VoiceVideoSettingsPanel() {
             }
           />
           <SelectRow
-            label="Saída de áudio"
+            label={t("audioDeviceList.soundOutput")}
             value={prefs.outputDeviceId}
             disabled={!outputSelectable}
             description={
               outputSelectable
                 ? undefined
-                : "Este navegador não permite escolher a saída. Use o seletor do sistema."
+                : t("voiceVideoSettings.thisBrowserDoesNotLetYou")
             }
             options={[
-              DEFAULT_OPTION,
+              defaultOption,
               ...outputs
                 .filter((device) => device.deviceId !== "default")
                 .map((device) => ({
@@ -211,24 +211,23 @@ export function VoiceVideoSettingsPanel() {
         </div>
         {labelsHidden ? (
           <p className="text-xs text-[var(--text-secondary)]">
-            Os nomes dos dispositivos só aparecem depois de liberar o microfone.
-            Use &quot;Testar microfone&quot; para conceder acesso.
+            {t("voiceVideoSettings.deviceNamesOnlyShowUpAfter")}
           </p>
         ) : null}
 
-        <SettingsGroupTitle>Volume</SettingsGroupTitle>
+        <SettingsGroupTitle>{t("voiceVideoSettings.volume")}</SettingsGroupTitle>
         <div className="grid gap-3 lg:grid-cols-2">
           <SliderRow
-            label="Volume do microfone"
-            description="Acima de 100% amplifica sua voz para os outros participantes."
+            label={t("voiceVideoSettings.microphoneVolume")}
+            description={t("voiceVideoSettings.above100MakesYourVoiceLouder")}
             value={prefs.inputVolume}
             min={VOICE_VOLUME_MIN}
             max={VOICE_VOLUME_MAX}
             onChange={(inputVolume) => voicePrefsStore.update({ inputVolume })}
           />
           <SliderRow
-            label="Volume das chamadas"
-            description="Acima de 100% amplifica a voz dos outros participantes."
+            label={t("voiceVideoSettings.callVolume")}
+            description={t("voiceVideoSettings.above100MakesTheOthersLouder")}
             value={prefs.outputVolume}
             min={VOICE_VOLUME_MIN}
             max={VOICE_VOLUME_MAX}
@@ -253,12 +252,12 @@ export function VoiceVideoSettingsPanel() {
               </SecondaryButton>
             )}
             <SecondaryButton onClick={() => void playOutputTest()}>
-              Testar saída
+              {t("voiceVideoSettings.testOutput")}
             </SecondaryButton>
           </div>
           <div
             role="meter"
-            aria-label="Nível do microfone"
+            aria-label={t("connect.phone.level")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={micLevel}
@@ -281,37 +280,37 @@ export function VoiceVideoSettingsPanel() {
       </SettingsPanel>
 
       <SettingsPanel
-        title="Processamento de áudio"
-        description="Melhore a qualidade da sua voz. Desative se usar um microfone profissional."
+        title={t("voiceVideoSettings.soundProcessing")}
+        description={t("voiceVideoSettings.improvesHowYourVoiceSoundsTurn")}
       >
         <div className="grid gap-3 lg:grid-cols-2">
           <ToggleRow
-            label="Cancelamento de eco"
-            description="Evita que sua voz volte pelos alto-falantes."
+            label={t("voiceVideoSettings.echoCancellation")}
+            description={t("voiceVideoSettings.keepsYourVoiceFromComingBack")}
             checked={prefs.echoCancellation}
             onChange={(echoCancellation) =>
               voicePrefsStore.update({ echoCancellation })
             }
           />
           <ToggleRow
-            label="Supressão de ruído"
-            description="Reduz teclado, ventilador e barulho de fundo."
+            label={t("voiceVideoSettings.noiseSuppression")}
+            description={t("voiceVideoSettings.reducesKeyboardFanAndBackgroundNoise")}
             checked={prefs.noiseSuppression}
             onChange={(noiseSuppression) =>
               voicePrefsStore.update({ noiseSuppression })
             }
           />
           <ToggleRow
-            label="Controle automático de ganho"
-            description="Mantém o volume da sua voz estável. Desative para ajustar o volume manualmente."
+            label={t("voiceVideoSettings.automaticGainControl")}
+            description={t("voiceVideoSettings.keepsYourVoiceAtASteady")}
             checked={prefs.autoGainControl}
             onChange={(autoGainControl) =>
               voicePrefsStore.update({ autoGainControl })
             }
           />
           <ToggleRow
-            label="Entrar em chamadas com o microfone mudo"
-            description="Você ativa o microfone quando quiser falar."
+            label={t("voiceVideoSettings.joinCallsWithTheMicrophoneMuted")}
+            description={t("voiceVideoSettings.youUnmuteWhenYouWantTo")}
             checked={prefs.joinMuted}
             onChange={(joinMuted) => voicePrefsStore.update({ joinMuted })}
           />

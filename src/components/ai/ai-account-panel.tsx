@@ -11,22 +11,26 @@ import {
   type AiCredential,
 } from "@/modules/ai/ai-account-service";
 import { PROVIDERS, type ProviderId } from "@/modules/ai/ai-schemas";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const BYOK_PROVIDERS = (Object.keys(PROVIDERS) as ProviderId[]).filter(
   (id) => PROVIDERS[id].byok,
 );
 
-const TRAINING: Record<string, string> = {
-  yes: "usa os dados para treinamento",
-  no: "informa não usar os dados para treinamento",
-  opt_out: "permite desativar o uso em treinamento",
-  unconfirmed: "treinamento não confirmado pelo provedor",
-};
+const TRAINING = {
+  yes: "aiAccount.usesTheDataForTraining",
+  no: "aiAccount.saysItDoesNotUseThe",
+  opt_out: "aiAccount.letsYouOptOutOfTraining",
+  unconfirmed: "aiAccount.trainingUseNotConfirmedByThe",
+} as const satisfies Record<string, TranslationKey>;
 
 const FIELD =
   "rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-sm text-[var(--text-primary)]";
 
 export function AiAccountPanel() {
+  const { t } = useI18n();
   const [credentials, setCredentials] = useState<AiCredential[]>([]);
   const [usage, setUsage] = useState<Awaited<
     ReturnType<typeof countMyAiUsage>
@@ -49,7 +53,7 @@ export function AiAccountPanel() {
       setAssessments(reviews.filter((item) => item.status === "approved"));
       setError(null);
     } catch {
-      setError("Os recursos de IA ainda não estão disponíveis nesta conta.");
+      setError(translateForScreen("aiAccount.aiFeaturesAreNotAvailableOn"));
     }
   }, []);
 
@@ -64,7 +68,7 @@ export function AiAccountPanel() {
       await action();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao salvar.");
+      setError(err instanceof Error ? err.message : t("aiAccount.couldNotSave"));
     } finally {
       setBusy(false);
     }
@@ -88,17 +92,16 @@ export function AiAccountPanel() {
           id="ai-account-title"
           className="text-base font-semibold text-[var(--text-primary)]"
         >
-          Inteligência artificial
+          {t("aiAccount.artificialIntelligence")}
         </h2>
         <p className="text-sm text-[var(--text-secondary)]">
-          Use sua própria chave de API. Ela é guardada cifrada no servidor; o
-          consumo é cobrado pelo provedor, na sua conta.
+          {t("aiAccount.useYourOwnApiKeyIt")}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
         <select
-          aria-label="Provedor"
+          aria-label={t("aiAccount.provider")}
           value={provider}
           onChange={(event) => setProvider(event.target.value as ProviderId)}
           className={FIELD}
@@ -112,8 +115,8 @@ export function AiAccountPanel() {
         <input
           type="password"
           autoComplete="off"
-          aria-label="Chave de API"
-          placeholder="Chave de API"
+          aria-label={t("aiAccount.apiKey")}
+          placeholder={t("aiAccount.apiKey")}
           value={secret}
           onChange={(event) => setSecret(event.target.value)}
           onKeyDown={(event) => {
@@ -130,7 +133,7 @@ export function AiAccountPanel() {
           onClick={save}
           className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
         >
-          Salvar chave
+          {t("aiAccount.saveKey")}
         </button>
       </div>
 
@@ -164,21 +167,19 @@ export function AiAccountPanel() {
 
       {usage ? (
         <p className="text-sm text-[var(--text-secondary)]">
-          Franquia do Codit: {usage.platformToday} pedido(s) hoje,{" "}
-          {usage.platformMonth} no mês. Com sua chave: {usage.ownKeyMonth} no
-          mês. Tokens no mês: {usage.inputTokens} de entrada,{" "}
-          {usage.outputTokens} de saída.
+          {t("aiAccount.coditAllowance")} {usage.platformToday} {t("aiAccount.requestSToday")}{" "}
+          {usage.platformMonth} {t("aiAccount.thisMonthWithYourKey")} {usage.ownKeyMonth} {t("aiAccount.thisMonthTokensThisMonth")} {usage.inputTokens} {t("aiAccount.input")}{" "}
+          {usage.outputTokens} {t("aiAccount.output")}
         </p>
       ) : null}
 
       <div className="space-y-1.5">
         <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-          Quem processa seus dados
+          {t("aiAccount.whoProcessesYourData")}
         </h3>
         {assessments.length === 0 ? (
           <p className="text-sm text-[var(--text-secondary)]">
-            Nenhum provedor foi aprovado para o catálogo do Codit. Com sua
-            própria chave, valem os termos que você aceitou com o provedor.
+            {t("aiAccount.noProviderHasBeenApprovedFor")}
           </p>
         ) : (
           <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
@@ -188,9 +189,9 @@ export function AiAccountPanel() {
                   {item.provider}
                 </strong>{" "}
                 (plano {item.plan === "free" ? "gratuito" : "pago"}):{" "}
-                {TRAINING[item.trainingUse] ?? TRAINING.unconfirmed}. Retenção:{" "}
-                {item.retention || "não confirmada pelo provedor"}. Região:{" "}
-                {item.regions || "não confirmada pelo provedor"}.{" "}
+                {t(TRAINING[item.trainingUse as keyof typeof TRAINING] ?? TRAINING.unconfirmed)}. {t("aiAccount.retention")}{" "}
+                {item.retention || t("aiAccount.notConfirmedByTheProvider")}. {t("aiAccount.region")}{" "}
+                {item.regions || t("aiAccount.notConfirmedByTheProvider")}.{" "}
                 {item.sources.map((url, index) => (
                   <a
                     key={url}

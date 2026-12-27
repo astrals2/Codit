@@ -449,8 +449,8 @@ export function TracksOverview() {
 
             {!isConfigured ? (
               <EmptyStateCard
-                title="Supabase não configurado"
-                description="Configure as variáveis do Supabase em .env.local para carregar o catálogo de trilhas."
+                title={t("publicProfile.supabaseIsNotConfigured")}
+                description={t("tracksOverview.setTheSupabaseVariablesInEnv")}
               />
             ) : loading ? (
               <SkeletonList count={3} label={t("learning.loadingTracks")} />
@@ -689,18 +689,17 @@ export function TracksOverview() {
                         id="codit-friends-weekly-ranking-title"
                         className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
                       >
-                        Ranking semanal entre amigos
+                        {t("tracksOverview.weeklyRankingAmongFriends")}
                       </h2>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        XP conquistado nos últimos 7 dias apenas entre você e seus
-                        amigos aceitos.
+                        {t("tracksOverview.xpEarnedInTheLast7")}
                       </p>
                     </div>
                     <Link
                       href="/comunidade"
                       className="text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
                     >
-                      Gerenciar amigos
+                      {t("chat.sidebar.manageFriends")}
                     </Link>
                   </div>
 
@@ -732,13 +731,13 @@ export function TracksOverview() {
                               </Link>
                               {row.is_self ? (
                                 <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-primary)]">
-                                  Você
+                                  {t("gamePlus.pair.you")}
                                 </span>
                               ) : null}
                             </div>
                             <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
                               @{row.username} · {row.current_streak}{" "}
-                              {row.current_streak === 1 ? "dia" : "dias"} de sequência
+                              {t(row.current_streak === 1 ? "tracksOverview.day" : "tracksOverview.days")} {t("tracksOverview.streak")}
                             </p>
                           </div>
                         </div>
@@ -757,14 +756,14 @@ export function TracksOverview() {
 
                   {friendsRanking.length === 1 ? (
                     <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 px-4 py-2.5 text-xs text-[var(--text-secondary)] sm:px-5">
-                      Adicione colegas na{" "}
+                      {t("tracksOverview.addClassmatesInThe")}{" "}
                       <Link
                         href="/comunidade"
                         className="font-medium text-[var(--accent-primary)] hover:underline"
                       >
                         Comunidade
                       </Link>{" "}
-                      para comparar seu progresso semanal.
+                      {t("tracksOverview.toCompareYourWeeklyProgress")}
                     </div>
                   ) : null}
                 </section>
@@ -868,23 +867,22 @@ export function TracksOverview() {
                         id="codit-learning-analytics-title"
                         className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
                       >
-                        Analytics de Aprendizado (TCC)
+                        {t("tracksOverview.learningAnalyticsFinalProject")}
                       </h2>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                        Tentativas, tempo de execução, dicas do Octopy e conclusão por
-                        lição.
+                        {t("tracksOverview.attemptsRunTimeOctopyHintsAnd")}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent-primary)]">
-                        {analytics.completion_rate_percent}% concluído
+                        {analytics.completion_rate_percent}{t("learningAnalytics.finished")}
                       </span>
                       <button
                         type="button"
                         onClick={() => setAnalyticsDrawerOpen(true)}
                         className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                       >
-                        Ver funil por lição
+                        {t("learning.viewFunnel")}
                       </button>
                     </div>
                   </div>
@@ -900,7 +898,7 @@ export function TracksOverview() {
                     </div>
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Aprovações
+                        {t("tracksOverview.passes")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--status-success)]">
                         {analytics.passed_attempts}
@@ -908,7 +906,7 @@ export function TracksOverview() {
                     </div>
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Tempo médio
+                        {t("learningAnalytics.averageTime")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                         {analytics.avg_execution_ms}ms
@@ -919,7 +917,7 @@ export function TracksOverview() {
                         Maior dica Octopy
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                        Nível {analytics.max_hint_level_used}
+                        {t("classroom.lessons.level")} {analytics.max_hint_level_used}
                       </p>
                     </div>
                   </div>

@@ -13,6 +13,7 @@ import {
   validateProjectFilePath,
   validateProjectFolderPath,
 } from "@/modules/sandbox/sandbox-files-config";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface TreeNode {
   name: string;
@@ -115,6 +116,7 @@ export function ProjectFileExplorer({
   onMoveFolder,
   onSetEntryFile,
 }: ProjectFileExplorerProps) {
+  const { t } = useI18n();
   const filePaths = useMemo(() => Object.keys(files), [files]);
   const fileCount = filePaths.length;
   const atFileLimit = fileCount >= SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT;
@@ -242,7 +244,7 @@ export function ProjectFileExplorer({
   function startCreate(kind: "file" | "folder", parentFolder = "") {
     if (kind === "file" && atFileLimit) {
       setInlineError(
-        `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos por projeto atingido.`,
+        t("projectFileExplorer.thisProjectReachedTheLimitOf", { max: SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT }),
       );
       return;
     }
@@ -267,7 +269,7 @@ export function ProjectFileExplorer({
     if (creatingMode.kind === "file") {
       const check = validateProjectFilePath(fullPath);
       if (!check.valid) {
-        setInlineError(check.error ?? "Nome de arquivo inválido.");
+        setInlineError(check.error ?? t("projectFileExplorer.invalidFileName"));
         return;
       }
       const err = onCreateFile(check.normalized);
@@ -278,7 +280,7 @@ export function ProjectFileExplorer({
     } else {
       const check = validateProjectFolderPath(fullPath);
       if (!check.valid) {
-        setInlineError(check.error ?? "Nome de pasta inválido.");
+        setInlineError(check.error ?? t("projectFileExplorer.invalidFolderName"));
         return;
       }
       const err = onCreateFolder(check.normalized);
@@ -445,8 +447,8 @@ export function ProjectFileExplorer({
                 {isEntry ? (
                   <span
                     role="img"
-                    aria-label="Arquivo principal"
-                    title="Arquivo principal"
+                    aria-label={t("projectStudioEditorPane.mainFile")}
+                    title={t("projectStudioEditorPane.mainFile")}
                     className="shrink-0 px-1 py-px text-[11px] font-semibold leading-4"
                   >
                     ★
@@ -454,7 +456,7 @@ export function ProjectFileExplorer({
                 ) : null}
                 {isDirty ? (
                   <span
-                    aria-label="Alterações não salvas"
+                    aria-label={t("profileCustom.unsaved")}
                     className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
                   />
                 ) : null}
@@ -463,7 +465,7 @@ export function ProjectFileExplorer({
               {!readOnly ? (
                 <button
                   type="button"
-                  aria-label={`Ações para ${node.name}`}
+                  aria-label={t("projectFileExplorer.actionsForName", { name: node.name })}
                   aria-expanded={isMenuOpen}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -484,7 +486,7 @@ export function ProjectFileExplorer({
           {isMenuOpen && !readOnly ? (
             <div
               role="menu"
-              aria-label={`Opções de ${node.name}`}
+              aria-label={t("projectFileExplorer.optionsForName", { name: node.name })}
               className="mx-2 my-1 flex flex-col gap-0.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1 shadow-sm"
             >
               {isFolder ? (
@@ -495,7 +497,7 @@ export function ProjectFileExplorer({
                     onClick={() => startCreate("file", node.path)}
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                   >
-                    Novo arquivo aqui
+                    {t("projectFileExplorer.newFileHere")}
                   </button>
                   <button
                     type="button"
@@ -506,7 +508,7 @@ export function ProjectFileExplorer({
                     }
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                   >
-                    Mover para...
+                    {t("projectFileExplorer.moveTo")}
                   </button>
                   {moveMenuPath === node.path ? (
                     <div className="mx-1 mb-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
@@ -523,7 +525,7 @@ export function ProjectFileExplorer({
                             }
                             className="min-h-8 truncate rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                           >
-                            {dest ? `${dest}/` : "/ (raiz do projeto)"}
+                            {dest ? `${dest}/` : t("projectFileExplorer.projectRoot")}
                           </button>
                         ))}
                     </div>
@@ -538,7 +540,7 @@ export function ProjectFileExplorer({
                     }}
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--status-error)] hover:bg-[var(--status-error)]/10"
                   >
-                    Excluir pasta
+                    {t("projectFileExplorer.deleteFolder")}
                   </button>
                 </>
               ) : (
@@ -553,7 +555,7 @@ export function ProjectFileExplorer({
                       }}
                       className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--accent-primary)] hover:bg-[var(--bg-surface)]"
                     >
-                      Marcar como principal
+                      {t("studio.files.setEntry")}
                     </button>
                   ) : null}
                   <button
@@ -585,7 +587,7 @@ export function ProjectFileExplorer({
                     }
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                   >
-                    Mover para...
+                    {t("projectFileExplorer.moveTo")}
                   </button>
                   {moveMenuPath === node.path ? (
                     <div className="mx-1 mb-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-1">
@@ -602,7 +604,7 @@ export function ProjectFileExplorer({
                             }
                             className="min-h-8 truncate rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                           >
-                            {dest ? `${dest}/` : "/ (raiz do projeto)"}
+                            {dest ? `${dest}/` : t("projectFileExplorer.projectRoot")}
                           </button>
                         ))}
                     </div>
@@ -617,7 +619,7 @@ export function ProjectFileExplorer({
                     }}
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--status-error)] hover:bg-[var(--status-error)]/10"
                   >
-                    Excluir
+                    {t("studio.files.delete")}
                   </button>
                 </>
               )}
@@ -637,7 +639,7 @@ export function ProjectFileExplorer({
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-2.5 py-2">
         <div className="min-w-0">
           <span className="block truncate font-mono text-[11px] font-semibold text-[var(--text-primary)]">
-            Arquivos
+            {t("studio.files.title")}
           </span>
           <span
             className={`font-mono text-[11px] ${
@@ -655,19 +657,19 @@ export function ProjectFileExplorer({
               onClick={() => startCreate("file", "")}
               title={
                 atFileLimit
-                  ? `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos atingido`
-                  : "Novo arquivo"
+                  ? t("projectFileExplorer.limitOfMaxFilesReached", { max: SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT })
+                  : t("studio.files.newFile")
               }
-              aria-label="Novo arquivo"
+              aria-label={t("studio.files.newFile")}
               className="inline-flex min-h-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50"
             >
-              + Arquivo
+              {t("projectFileExplorer.file")}
             </button>
             <button
               type="button"
               onClick={() => startCreate("folder", "")}
-              title="Nova pasta"
-              aria-label="Nova pasta"
+              title={t("studio.files.newFolder")}
+              aria-label={t("studio.files.newFolder")}
               className="inline-flex min-h-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               + Pasta
@@ -683,9 +685,9 @@ export function ProjectFileExplorer({
           <label className="block font-mono text-[11px] text-[var(--text-muted)]">
             {creatingMode.kind === "file"
               ? creatingMode.parentFolder
-                ? `Novo arquivo em ${creatingMode.parentFolder}/`
-                : "Novo arquivo (ex.: utils.py ou src/app.js)"
-              : "Nova pasta (ex.: src ou utils/helpers)"}
+                ? t("projectFileExplorer.newFileInFolder", { folder: creatingMode.parentFolder })
+                : t("projectFileExplorer.newFileEGUtilsPy")
+              : t("projectFileExplorer.newFolderEGSrcOr")}
           </label>
           <div className="flex gap-1">
             <input
@@ -715,7 +717,7 @@ export function ProjectFileExplorer({
               onClick={() => handleCreateSubmit()}
               className="min-h-8 shrink-0 rounded bg-[var(--accent-primary)] px-2.5 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]"
             >
-              Criar
+              {t("classroom.create")}
             </button>
           </div>
         </div>

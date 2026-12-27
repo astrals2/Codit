@@ -12,6 +12,9 @@ import {
   computeLanguageBreakdown,
   getLanguageMeta,
 } from "@/modules/sandbox/language-catalog";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface ProjectsShowcasePanelProps {
   projects: readonly SandboxProjectRow[];
@@ -31,11 +34,11 @@ interface ProjectsShowcasePanelProps {
   onRefresh: () => Promise<void>;
 }
 
-const VISIBILITY_LABELS: Record<SandboxVisibility, string> = {
-  private: "Privado",
-  friends: "Somente amigos",
-  unlisted: "Não listado",
-  public_portfolio: "Portfólio público",
+const VISIBILITY_LABELS: Record<SandboxVisibility, TranslationKey> = {
+  private: "projectsShowcase.private",
+  friends: "community.feed.friendsOnly",
+  unlisted: "projectsShowcase.unlisted",
+  public_portfolio: "projectsShowcase.publicPortfolio",
 };
 
 const QUICK_STARTER_LANGUAGES: readonly SandboxLanguage[] = [
@@ -47,7 +50,7 @@ const QUICK_STARTER_LANGUAGES: readonly SandboxLanguage[] = [
 function formatDatePtBr(isoDate: string): string {
   const parsed = Date.parse(isoDate);
   if (Number.isNaN(parsed)) {
-    return "Agora";
+    return translateForScreen("projectsShowcase.now");
   }
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
@@ -57,7 +60,7 @@ function formatDatePtBr(isoDate: string): string {
 
 function getCodeExcerpt(sourceCode: string): string {
   const lines = sourceCode.split(/\r?\n/).slice(0, 4);
-  return lines.join("\n").trim() || "// Sem código salvo ainda";
+  return lines.join("\n").trim() || translateForScreen("projectsShowcase.noCodeSavedYet");
 }
 
 function toSafeUrl(rawUrl: string | null): string | null {
@@ -91,6 +94,7 @@ export function ProjectsShowcasePanel({
   onDeleteProject,
   onRefresh,
 }: ProjectsShowcasePanelProps) {
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
   const [languageFilter, setLanguageFilter] = useState<SandboxLanguage | "all">(
     "all",
@@ -159,11 +163,10 @@ export function ProjectsShowcasePanel({
               id="projects-section-title"
               className="font-display text-lg font-semibold tracking-[-0.025em] text-[var(--text-primary)]"
             >
-              Meus Projetos ({projects.length})
+              {t("profileHero.myProjects")} ({projects.length})
             </h2>
             <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
-              Crie, execute no sandbox isolado, organize por linguagem e destaque
-              no seu portfólio.
+              {t("projectsShowcase.createRunInTheIsolatedSandbox")}
             </p>
           </div>
 
@@ -182,7 +185,7 @@ export function ProjectsShowcasePanel({
               onClick={() => onCreateNew()}
               className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] sm:text-sm"
             >
-              Novo projeto
+              {t("projects.newProject")}
             </button>
           </div>
         </div>
@@ -192,10 +195,10 @@ export function ProjectsShowcasePanel({
             id="projects-section-title"
             className="font-display text-base font-semibold tracking-[-0.025em] text-[var(--text-primary)]"
           >
-            Todos os projetos ({projects.length})
+            {t("projectsShowcase.allProjects")} ({projects.length})
           </h2>
           <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-            Clique para abrir no editor IDE
+            {t("projectsShowcase.clickToOpenInTheEditor")}
           </span>
         </div>
       )}
@@ -224,15 +227,15 @@ export function ProjectsShowcasePanel({
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_200px]">
             <input
               type="search"
-              aria-label="Buscar projetos"
+              aria-label={t("projectsShowcase.searchProjects")}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Buscar por título, descrição, linguagem ou #tag..."
+              placeholder={t("projectsShowcase.searchByTitleDescriptionLanguageOr")}
               className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
 
             <select
-              aria-label="Filtrar por visibilidade"
+              aria-label={t("projectsShowcase.filterByVisibility")}
               value={visibilityFilter}
               onChange={(event) =>
                 setVisibilityFilter(
@@ -241,11 +244,11 @@ export function ProjectsShowcasePanel({
               }
               className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
             >
-              <option value="all">Todas as visibilidades</option>
-              <option value="private">Privado</option>
-              <option value="friends">Somente amigos</option>
-              <option value="unlisted">Não listado</option>
-              <option value="public_portfolio">Portfólio público</option>
+              <option value="all">{t("projectsShowcase.anyVisibility")}</option>
+              <option value="private">{t("projectsShowcase.private")}</option>
+              <option value="friends">{t("community.feed.friendsOnly")}</option>
+              <option value="unlisted">{t("projectsShowcase.unlisted")}</option>
+              <option value="public_portfolio">{t("projectsShowcase.publicPortfolio")}</option>
             </select>
           </div>
 
@@ -260,7 +263,7 @@ export function ProjectsShowcasePanel({
                     : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <span>Todas ({projects.length})</span>
+                <span>{t("admin.reports.status.all")} ({projects.length})</span>
               </button>
 
               {languageCounts.map((item) => {
@@ -294,7 +297,7 @@ export function ProjectsShowcasePanel({
         <div className="space-y-3 py-10 text-center">
           <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
           <p className="text-sm text-[var(--text-secondary)]">
-            Carregando seus projetos salvos...
+            {t("projectsShowcase.loadingYourSavedProjects")}
           </p>
         </div>
       ) : projects.length === 0 ? (
@@ -307,11 +310,10 @@ export function ProjectsShowcasePanel({
           />
           <div className="max-w-md space-y-1.5">
             <h3 className="font-display text-base font-medium text-[var(--text-primary)]">
-              Seu espaço de projetos está pronto
+              {t("projectsShowcase.yourProjectSpaceIsReady")}
             </h3>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              Escolha um ponto de partida abaixo para abrir o estúdio, testar no
-              sandbox e salvar o primeiro projeto no seu perfil.
+              {t("projectsShowcase.pickAStartingPointBelowTo")}
             </p>
           </div>
 
@@ -335,7 +337,7 @@ export function ProjectsShowcasePanel({
       ) : filteredProjects.length === 0 ? (
         <div className="space-y-3 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-center">
           <p className="text-sm font-medium text-[var(--text-primary)]">
-            Nenhum projeto encontrado com os filtros atuais.
+            {t("community.empty.filteredTitle")}
           </p>
           {hasActiveFilters ? (
             <button
@@ -347,7 +349,7 @@ export function ProjectsShowcasePanel({
               }}
               className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
-              Limpar filtros
+              {t("community.empty.clearFilters")}
             </button>
           ) : null}
         </div>
@@ -377,7 +379,7 @@ export function ProjectsShowcasePanel({
                         size="xs"
                       />
                       <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                        {VISIBILITY_LABELS[project.visibility]}
+                        {t(VISIBILITY_LABELS[project.visibility])}
                       </span>
                       <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-primary)]">
                         v{project.version}
@@ -440,7 +442,7 @@ export function ProjectsShowcasePanel({
                           rel="noopener noreferrer"
                           className="font-medium text-[var(--accent-primary)] hover:underline"
                         >
-                          Repositório
+                          {t("projectsShowcase.repository")}
                         </a>
                       ) : null}
                       {liveHref ? (
@@ -450,7 +452,7 @@ export function ProjectsShowcasePanel({
                           rel="noopener noreferrer"
                           className="font-medium text-[var(--accent-primary)] hover:underline"
                         >
-                          Demo ao vivo
+                          {t("projectsShowcase.liveDemo")}
                         </a>
                       ) : null}
                     </div>
@@ -476,14 +478,14 @@ export function ProjectsShowcasePanel({
                         >
                           {deletingProjectId === project.id
                             ? "Excluindo..."
-                            : "Confirmar exclusão"}
+                            : t("privacyConsent.deleteConfirmButton")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
                           className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)]"
                         >
-                          Cancelar
+                          {t("common.cancel")}
                         </button>
                       </>
                     ) : (
@@ -493,18 +495,18 @@ export function ProjectsShowcasePanel({
                           onClick={() => onOpenProject(project)}
                           className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                         >
-                          {meta.supportsLivePreview ? "Abrir IDE" : "Editar"}
+                          {meta.supportsLivePreview ? t("projectsShowcase.openEditor") : t("classroom.lessons.edit")}
                         </button>
                         <button
                           type="button"
                           aria-expanded={menuOpen}
-                          aria-label={`Mais ações para ${project.title}`}
+                          aria-label={t("projectsShowcase.moreActionsForTitle", { title: project.title })}
                           onClick={() =>
                             setOpenMenuId(menuOpen ? null : project.id)
                           }
                           className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                         >
-                          Ações
+                          {t("projectsShowcase.actions")}
                         </button>
 
                         {menuOpen ? (
@@ -528,7 +530,7 @@ export function ProjectsShowcasePanel({
                                 ? "Atualizando..."
                                 : project.is_pinned
                                   ? "Desafixar"
-                                  : "Fixar no topo"}
+                                  : t("projectsShowcase.pinToTop")}
                             </button>
                             <button
                               type="button"
@@ -555,7 +557,7 @@ export function ProjectsShowcasePanel({
                               }}
                               className="flex w-full items-center border-t border-[var(--border-subtle)] px-3 py-1.5 text-left text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--bg-surface)]"
                             >
-                              Excluir
+                              {t("studio.files.delete")}
                             </button>
                           </div>
                         ) : null}

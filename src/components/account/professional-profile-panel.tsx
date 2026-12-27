@@ -28,6 +28,8 @@ import {
   type PortfolioSocialNetworkId,
   type ProfilePortfolio,
 } from "@/modules/profiles/portfolio-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const MAX_FEATURED = 6;
 
@@ -148,6 +150,7 @@ function GitHubConnectionCard({
   isOnline: boolean;
   onChanged: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [includePrivate, setIncludePrivate] = useState(false);
@@ -161,7 +164,7 @@ function GitHubConnectionCard({
       });
       await openGitHubAuthorizeUrl(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível abrir o GitHub.");
+      setError(err instanceof Error ? err.message : t("professionalProfile.couldNotOpenGithub"));
     } finally {
       setBusy(false);
     }
@@ -176,10 +179,10 @@ function GitHubConnectionCard({
       emitAppToast({
         tone: "info",
         title: "GitHub desconectado",
-        detail: "O Codit não tem mais acesso aos seus repositórios.",
+        detail: t("professionalProfile.coditNoLongerHasAccessTo"),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não foi possível desconectar.");
+      setError(err instanceof Error ? err.message : t("professionalProfile.couldNotDisconnect"));
     } finally {
       setBusy(false);
     }
@@ -203,8 +206,8 @@ function GitHubConnectionCard({
             </h2>
             <p className="max-w-prose text-xs leading-relaxed text-[var(--text-secondary)]">
               {connected
-                ? "Importe repositórios no Estúdio, envie commits e destaque projetos no seu perfil."
-                : "Conecte sua conta para importar repositórios no Estúdio, editar pelo Codit e enviar commits de volta."}
+                ? t("professionalProfile.importRepositoriesInTheStudioSend")
+                : t("professionalProfile.connectYourAccountToImportRepositories")}
             </p>
           </div>
         </div>
@@ -217,17 +220,16 @@ function GitHubConnectionCard({
 
       {!loaded ? (
         <p role="status" className="text-xs text-[var(--text-muted)]">
-          Verificando conexão…
+          {t("professionalProfile.checkingConnection")}
         </p>
       ) : status === null ? (
         <p className="text-xs text-[var(--text-secondary)]">
-          A integração com o GitHub está indisponível agora. Tente de novo mais tarde.
+          {t("professionalProfile.theGithubIntegrationIsUnavailableRight")}
         </p>
       ) : status.connected ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
           <p className="text-xs text-[var(--text-secondary)]">
-            Conectado em {formatDate(status.connectedAt)}. Desconectar revoga o acesso
-            do Codit no GitHub.
+            {t("professionalProfile.connectedOn")} {formatDate(status.connectedAt)}. {t("professionalProfile.disconnectingRevokesCoditSAccessOn")}
           </p>
           <button
             type="button"
@@ -241,9 +243,7 @@ function GitHubConnectionCard({
       ) : (
         <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            O GitHub vai pedir acesso de leitura e escrita aos seus repositórios
-            públicos. O token fica cifrado no servidor do Codit e nunca no seu
-            aparelho.
+            {t("professionalProfile.githubWillAskForReadAnd")}
           </p>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 text-xs leading-relaxed text-[var(--text-primary)]">
             <input
@@ -253,10 +253,9 @@ function GitHubConnectionCard({
               className="mt-0.5 h-4 w-4 accent-[var(--accent-primary)]"
             />
             <span>
-              Incluir repositórios privados
+              {t("professionalProfile.includePrivateRepositories")}
               <span className="block text-[var(--text-secondary)]">
-                O GitHub só oferece acesso a todos os privados de uma vez. Marque
-                apenas se precisar importar ou enviar para um repositório privado.
+                {t("professionalProfile.githubOnlyOffersAccessToAll")}
               </span>
             </span>
           </label>
@@ -292,6 +291,7 @@ function FeaturedReposCard({
   featured: string[];
   onSaved: (repos: ProfilePortfolio["featuredRepos"]) => void;
 }) {
+  const { t } = useI18n();
   const [repos, setRepos] = useState<GitHubRepoSummary[] | null>(null);
   const [selected, setSelected] = useState<string[]>(featured);
   const [query, setQuery] = useState("");
@@ -358,11 +358,11 @@ function FeaturedReposCard({
       onSaved(saved);
       emitAppToast({
         tone: "success",
-        title: "Destaques salvos",
+        title: t("professionalProfile.featuredRepositoriesSaved"),
         detail:
           saved.length === 0
-            ? "Nenhum repositório aparece mais no seu perfil."
-            : `${saved.length} ${saved.length === 1 ? "repositório aparece" : "repositórios aparecem"} no seu perfil público.`,
+            ? t("professionalProfile.noRepositoriesShowOnYourProfile")
+            : translateForScreen(saved.length === 1 ? "professionalProfile.savedOne" : "professionalProfile.savedMany", { count: saved.length }),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : null);
@@ -383,11 +383,10 @@ function FeaturedReposCard({
             id="featured-repos-title"
             className="font-display text-base font-semibold text-[var(--text-primary)]"
           >
-            Repositórios em destaque
+            {t("professionalProfile.featuredRepositories")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Até {MAX_FEATURED} repositórios públicos aparecem no seu perfil, na ordem
-            em que você marcar.
+            {t("projectCollaborators.upTo")} {MAX_FEATURED} {t("professionalProfile.publicRepositoriesShowOnYourProfile")}
           </p>
         </div>
         <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
@@ -396,13 +395,13 @@ function FeaturedReposCard({
       </div>
 
       {selected.length > 0 ? (
-        <ol className="flex flex-wrap gap-2" aria-label="Ordem de exibição">
+        <ol className="flex flex-wrap gap-2" aria-label={t("professionalProfile.displayOrder")}>
           {selected.map((fullName, index) => (
             <li key={fullName}>
               <button
                 type="button"
                 onClick={() => toggle(fullName)}
-                aria-label={`Remover ${fullName} dos destaques`}
+                aria-label={t("professionalProfile.removeRepoFromFeatured", { repo: fullName })}
                 className="inline-flex min-h-8 items-center gap-2 rounded-md border border-[var(--accent-primary)]/50 bg-[var(--accent-soft)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
                 <span className="font-mono tabular-nums text-[var(--text-muted)]">
@@ -426,25 +425,25 @@ function FeaturedReposCard({
       {connected ? (
         <div className="space-y-2">
           <label htmlFor="featured-repos-search" className="sr-only">
-            Buscar repositório
+            {t("githubImport.searchRepository")}
           </label>
           <input
             id="featured-repos-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar repositório público"
+            placeholder={t("professionalProfile.searchPublicRepository")}
             className={INPUT_CLASS}
           />
           {repos === null ? (
             <p role="status" className="py-3 text-xs text-[var(--text-muted)]">
-              Carregando repositórios…
+              {t("githubImport.loadingRepositories")}
             </p>
           ) : visible.length === 0 ? (
             <p className="py-3 text-xs text-[var(--text-secondary)]">
               {query
-                ? "Nenhum repositório público com esse nome."
-                : "Você ainda não tem repositórios públicos no GitHub."}
+                ? t("professionalProfile.noPublicRepositoryWithThatName")
+                : t("professionalProfile.youHaveNoPublicRepositoriesOn")}
             </p>
           ) : (
             <ul className="max-h-72 divide-y divide-[var(--border-subtle)] overflow-y-auto rounded-md border border-[var(--border-subtle)]">
@@ -485,8 +484,7 @@ function FeaturedReposCard({
         </div>
       ) : (
         <p className="text-xs text-[var(--text-secondary)]">
-          Conecte o GitHub para escolher outros repositórios. Você ainda pode remover
-          os destaques atuais.
+          {t("professionalProfile.connectGithubToPickOtherRepositories")}
         </p>
       )}
 
@@ -503,7 +501,7 @@ function FeaturedReposCard({
           disabled={!dirty || busy || !isOnline}
           className={PRIMARY_BUTTON}
         >
-          {busy ? "Salvando…" : "Salvar destaques"}
+          {busy ? t("demo.import.saving") : t("professionalProfile.saveFeatured")}
         </button>
       </div>
     </section>
@@ -521,6 +519,7 @@ function AvailabilityAndLinksCard({
   portfolio: ProfilePortfolio;
   onSaved: (next: ProfilePortfolio) => void;
 }) {
+  const { t } = useI18n();
   const [openToWork, setOpenToWork] = useState(portfolio.openToWork);
   const [links, setLinks] = useState<PortfolioSocialLinks>(portfolio.socialLinks);
   const [fieldErrors, setFieldErrors] = useState<
@@ -548,8 +547,8 @@ function AvailabilityAndLinksCard({
       onSaved(saved);
       emitAppToast({
         tone: "success",
-        title: "Perfil profissional salvo",
-        detail: "As mudanças já aparecem no seu perfil público.",
+        title: t("professionalProfile.professionalProfileSaved"),
+        detail: t("professionalProfile.theChangesAlreadyShowOnYour"),
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : null);
@@ -568,7 +567,7 @@ function AvailabilityAndLinksCard({
           Disponibilidade e redes
         </h2>
         <p className="text-xs text-[var(--text-secondary)]">
-          GitHub, LinkedIn e site ficam em Meu perfil. Aqui entram as outras redes.
+          {t("professionalProfile.githubLinkedinAndWebsiteAreUnder")}
         </p>
       </div>
 
@@ -578,7 +577,7 @@ function AvailabilityAndLinksCard({
             Aberto a oportunidades
           </p>
           <p id="open-to-work-hint" className="text-xs text-[var(--text-secondary)]">
-            Mostra no perfil que você busca estágio, emprego ou projetos.
+            {t("professionalProfile.showsOnYourProfileThatYou")}
           </p>
         </div>
         <button
@@ -649,7 +648,7 @@ function AvailabilityAndLinksCard({
           disabled={busy || !isOnline}
           className={PRIMARY_BUTTON}
         >
-          {busy ? "Salvando…" : "Salvar"}
+          {busy ? t("demo.import.saving") : t("chat.action.save")}
         </button>
       </div>
     </section>
