@@ -3795,4 +3795,12 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "cameraSettings.previewLabel": "Your camera preview",
   "cameraSettings.privacy": "The preview stays on this device: nothing is recorded or sent.",
   "cameraSettings.failed": "Could not turn on the camera.",
+  "projectCollaborators.owner": "Owner",
+  "projectCollaborators.collaborator": "Collaborator",
+  "collab.changeTooLarge": "This change is too large to send live. Split it into smaller parts.",
+  "collab.documentTooLarge": "The project went over {{max}} characters and stopped syncing live. Trim it a little to resume.",
+  "studio.collab.unsharedTitle": "What you wrote only exists here",
+  "studio.collab.unsharedBody": "The project owner has not received your latest changes yet. Wait for the connection to come back or export the project before leaving.",
+  "studio.collab.unsharedLeave": "Leave and lose them",
+  "studio.collab.unsharedStay": "Keep editing",
 };

@@ -2284,6 +2284,109 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     });
   });
 
+  describe("sala ao vivo do projeto", () => {
+    async function canJoin(actor: TestActor, topic: string): Promise<boolean> {
+      const channel = actor.client.channel(topic, { config: { private: true } });
+      const status = await new Promise<string>((resolve) => {
+        const timeout = setTimeout(() => resolve("TIMEOUT"), 4000);
+        channel.subscribe((next) => {
+          clearTimeout(timeout);
+          resolve(next);
+        });
+      });
+      await actor.client.removeChannel(channel);
+      return status === "SUBSCRIBED";
+    }
+
+    const topicOf = (actor: TestActor, projectId: string) =>
+      actor.client.rpc("get_project_collab_topic", { p_project_id: projectId });
+
+    it.each(["remoção", "bloqueio", "amizade desfeita"])(
+      "%s troca a sala, e quem perdeu o acesso não entra em nenhuma",
+      async (how) => {
+        const [owner, friend] = await Promise.all([
+          createSignedInActor("salaowner"),
+          createSignedInActor("salafriend"),
+        ]);
+        await admin
+          .from("friendships")
+          .insert({ requester_id: owner.id, addressee_id: friend.id, status: "accepted" });
+        const { data: project } = await owner.client
+          .from("sandbox_projects")
+          .insert({ user_id: owner.id, title: "Sala", source_code: "x", primary_language: "javascript" })
+          .select("id")
+          .single<{ id: string }>();
+        const projectId = project!.id;
+        await owner.client.rpc("invite_project_collaborator", {
+          p_project_id: projectId,
+          p_friend_id: friend.id,
+        });
+        // Convite pendente ainda não abre a sala.
+        expect((await topicOf(friend, projectId)).error?.message).toContain("COLLAB_ACCESS_ENDED");
+        await friend.client.rpc("respond_project_collaborator_invite", {
+          p_project_id: projectId,
+          p_accept: true,
+        });
+
+        const before = (await topicOf(owner, projectId)).data as string;
+        expect(before).toBe(`codit:collab:${projectId}`);
+        expect((await topicOf(friend, projectId)).data).toBe(before);
+        expect(await canJoin(friend, before)).toBe(true);
+
+        // Alguém que já está na sala é avisado pelo servidor.
+        const warned = new Promise<boolean>((resolve) => {
+          const channel = owner.client
+            .channel(before, { config: { private: true } })
+            .on("broadcast", { event: "collab:room-changed" }, () => resolve(true))
+            .subscribe((status) => {
+              if (status !== "SUBSCRIBED") return;
+              setTimeout(() => resolve(false), 6000);
+              void endAccess();
+            });
+          void channel;
+        });
+        async function endAccess() {
+          if (how === "remoção") {
+            await owner.client.rpc("remove_project_collaborator", {
+              p_project_id: projectId,
+              p_target_user_id: friend.id,
+            });
+          } else if (how === "bloqueio") {
+            await owner.client
+              .from("user_blocks")
+              .insert({ blocker_id: owner.id, blocked_id: friend.id });
+          } else {
+            await owner.client.from("friendships").delete().eq("requester_id", owner.id);
+          }
+        }
+        expect(await warned).toBe(true);
+        await owner.client.removeAllChannels();
+
+        const after = (await topicOf(owner, projectId)).data as string;
+        expect(after).toMatch(new RegExp(`^${before}:[0-9a-f-]{36}$`));
+        expect((await topicOf(friend, projectId)).error?.message).toContain("COLLAB_ACCESS_ENDED");
+        expect(await canJoin(owner, after)).toBe(true);
+        expect(await canJoin(friend, after)).toBe(false);
+        expect(await canJoin(friend, before)).toBe(false);
+        expect(await canJoin(owner, before)).toBe(false);
+
+        const rooms = await friend.client.from("sandbox_project_collab_rooms").select("*");
+        expect(rooms.error).not.toBeNull();
+        // Apagar o projeto leva a sala junto, sem travar nos convites.
+        const removed = await admin.from("sandbox_projects").delete().eq("id", projectId);
+        expect(removed.error).toBeNull();
+      },
+      30_000,
+    );
+
+    it("visitante não pergunta o endereço", async () => {
+      const { error } = await anon.rpc("get_project_collab_topic", {
+        p_project_id: "11111111-1111-4111-8111-111111111111",
+      });
+      expect(error).not.toBeNull();
+    });
+  });
+
   describe("Codit Connect (celular como câmera e microfone)", () => {
     let owner: TestActor;
     let friend: TestActor;

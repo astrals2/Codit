@@ -1,6 +1,7 @@
 "use client";
 
 import { CodeImageDialog } from "@/components/account/project-studio/code-image-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,8 @@ import {
   type CSSProperties,
   type FormEvent,
   type KeyboardEvent,
+  type Dispatch,
+  type SetStateAction,
 } from "react";
 import {
   readIdeLayoutPrefs,
@@ -193,6 +196,8 @@ export function ProjectStudioModal({
     editingProject?.visibility ?? "private",
   );
   const [files, setFiles] = useState<SandboxProjectFiles>(startingFiles);
+  // A sessão em dupla lê e escreve fora da renderização: precisa do valor de agora.
+  const filesRef = useRef(startingFiles);
   const [folders, setFolders] = useState<string[]>([]);
   const [entryFile, setEntryFile] = useState<string>(startingEntry);
   const [openTabs, setOpenTabs] = useState<string[]>(() => {
@@ -219,6 +224,7 @@ export function ProjectStudioModal({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [codeImageOpen, setCodeImageOpen] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [ideLayout, setIdeLayout] = useState<IdeLayoutPrefs>(() =>
@@ -329,67 +335,37 @@ export function ProjectStudioModal({
     setIsFullscreen(false);
   }, []);
 
-  useEffect(() => {
-    if (!editingProject || !userId || !isOwner) {
-      return;
-    }
-    const client = getSupabaseClient();
-    if (!client) {
-      return;
-    }
-    let cancelled = false;
-    void listProjectCollaborators(editingProject.id, client)
-      .then((items) => {
-        if (!cancelled) {
-          setCollaborators(items);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [editingProject, isOwner, userId]);
+  const readLocalFiles = useCallback(() => filesRef.current, []);
 
-  const hasAcceptedCollaborator = useMemo(
-    () => collaborators.some((item) => item.membership.status === "accepted"),
-    [collaborators],
-  );
-
-  const collabInitialFiles = useMemo<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
-    for (const [path, content] of Object.entries(files)) {
-      map[`file:${path}`] = content;
-    }
-    return map;
-  }, [files]);
-
-  const handleCollabDocSync = useCallback(
-    (snapshot: Record<string, string>) => {
-      setFiles((current) => {
-        let changed = false;
-        const next: SandboxProjectFiles = { ...current };
-        for (const [key, value] of Object.entries(snapshot)) {
-          if (!key.startsWith("file:")) continue;
-          const filePath = key.slice("file:".length);
-          if (
-            filePath === "main" &&
-            !Object.prototype.hasOwnProperty.call(next, "main")
-          ) {
-            if (next[entryFile] !== value) {
-              next[entryFile] = value;
-              changed = true;
-            }
-            continue;
-          }
-          if (next[filePath] !== value) {
-            next[filePath] = value;
-            changed = true;
-          }
-        }
-        return changed ? next : current;
+  const handleCollabFiles = useCallback(
+    (incoming: SandboxProjectFiles, incomingEntry: string | null) => {
+      const current = filesRef.current;
+      // Mantém a ordem dos arquivos: trocá-la contaria como mudança a salvar.
+      const next: SandboxProjectFiles = {};
+      for (const path of Object.keys(current)) {
+        if (Object.hasOwn(incoming, path)) next[path] = incoming[path]!;
+      }
+      Object.assign(next, incoming);
+      const paths = Object.keys(next);
+      const sameList =
+        paths.length === Object.keys(current).length &&
+        paths.every((path) => Object.hasOwn(current, path));
+      if (!sameList || paths.some((path) => next[path] !== current[path])) {
+        filesRef.current = next;
+        setFiles(next);
+      }
+      if (isOwner) return;
+      const entry = incomingEntry && Object.hasOwn(next, incomingEntry) ? incomingEntry : null;
+      if (entry) setEntryFile(entry);
+      if (sameList) return;
+      const fallback = entry ?? paths[0]!;
+      setOpenTabs((tabs) => {
+        const kept = tabs.filter((path) => Object.hasOwn(next, path));
+        return kept.length > 0 ? kept : [fallback];
       });
+      setActiveFile((path) => (Object.hasOwn(next, path) ? path : fallback));
     },
-    [entryFile],
+    [isOwner],
   );
 
   const handleCollabRevoked = useCallback(() => {
@@ -417,21 +393,66 @@ export function ProjectStudioModal({
     enabled: Boolean(
       editingProject &&
       userId &&
-      isOnline &&
-      (isCollaboratorMode || hasAcceptedCollaborator),
+      // Convite pendente já abre a sessão: quem aceitar encontra a pessoa dona aqui.
+      (isCollaboratorMode || collaborators.length > 0),
     ),
     projectId: editingProject?.id ?? null,
+    ownerId: editingProject?.user_id ?? null,
     userId,
     username: currentUsername,
     displayName: currentDisplayName,
     isOwner,
-    isMultiFile: Object.keys(files).length > 1 || isMultiFile,
     activeTab: activeFile,
-    initialFiles: collabInitialFiles,
-    onRemoteOrLocalDocSync: handleCollabDocSync,
+    entryFile,
+    readLocalFiles,
+    onFiles: handleCollabFiles,
     onRevoked: handleCollabRevoked,
     onLimitWarning: handleCollabLimitWarning,
   });
+
+  const writeCollabFiles = collab.writeFiles;
+  /** Toda mudança feita fora do editor passa por aqui, para chegar também às outras pessoas. */
+  const commitFiles = useCallback<Dispatch<SetStateAction<SandboxProjectFiles>>>(
+    (action) => {
+      const next = typeof action === "function" ? action(filesRef.current) : action;
+      if (next === filesRef.current) return;
+      filesRef.current = next;
+      setFiles(next);
+      writeCollabFiles(next);
+    },
+    [writeCollabFiles],
+  );
+
+  // Alguém entrou sem estar na lista como aceito: o convite foi respondido agora.
+  const hasNewPeer = collab.peers.some(
+    (peer) =>
+      peer.userId !== userId &&
+      !collaborators.some(
+        ({ membership }) =>
+          membership.collaborator_id === peer.userId && membership.status === "accepted",
+      ),
+  );
+  const projectId = editingProject?.id;
+  useEffect(() => {
+    if (!projectId || !userId || !isOwner || !isOnline) {
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      return;
+    }
+    let cancelled = false;
+    void listProjectCollaborators(projectId, client)
+      .then((items) => {
+        if (!cancelled) {
+          setCollaborators(items);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasNewPeer, isOnline, isOwner, projectId, userId]);
 
   const effectiveSourceCode = useMemo(
     () => compileProjectFilesToSource(language, files, entryFile),
@@ -477,6 +498,24 @@ export function ProjectStudioModal({
   const lastSavedSignatureRef = useRef<string>(payloadSignature);
   const autoSaveInFlightRef = useRef(false);
 
+  const hasUnsharedEdits = collab.hasUnsharedEdits;
+  const requestClose = useCallback(() => {
+    if (hasUnsharedEdits()) {
+      setLeaveConfirmOpen(true);
+    } else {
+      onClose();
+    }
+  }, [hasUnsharedEdits, onClose]);
+
+  useEffect(() => {
+    if (!isCollaboratorMode) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (hasUnsharedEdits()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [hasUnsharedEdits, isCollaboratorMode]);
+
   const handleModalEscape = useCallback(() => {
     if (mobileMenuOpen) {
       setMobileMenuOpen(false);
@@ -502,13 +541,13 @@ export function ProjectStudioModal({
       handleExitFullscreen();
       return;
     }
-    onClose();
+    requestClose();
   }, [
     handleExitFullscreen,
     isFullscreen,
     mobileDetailsOpen,
     mobileMenuOpen,
-    onClose,
+    requestClose,
     projectMenuOpen,
     quickOpenVisible,
     searchVisible,
@@ -806,7 +845,7 @@ export function ProjectStudioModal({
     files,
     activeFile,
     entryFile,
-    setFiles,
+    setFiles: commitFiles,
     setFolders,
     setOpenTabs,
     setActiveFile,
@@ -843,7 +882,7 @@ export function ProjectStudioModal({
       effectiveSourceCode,
       exportBaseName: title.trim() || editingProject?.title || meta.label,
       setLanguage,
-      setFiles,
+      setFiles: commitFiles,
       setEntryFile,
       setOpenTabs,
       setActiveFile,
@@ -857,7 +896,7 @@ export function ProjectStudioModal({
     if (!editingProject && isStarterCodeSample(effectiveSourceCode)) {
       const nextFiles = getStarterFilesForLanguage(nextLanguage);
       const nextEntry = getDefaultActiveTab(nextLanguage);
-      setFiles(nextFiles);
+      commitFiles(nextFiles);
       setEntryFile(nextEntry);
       setOpenTabs(Object.keys(nextFiles));
       setActiveFile(nextEntry);
@@ -867,7 +906,7 @@ export function ProjectStudioModal({
   function applyLanguageTemplate() {
     const starterFiles = getStarterFilesForLanguage(language);
     const nextEntry = getDefaultActiveTab(language);
-    setFiles(starterFiles);
+    commitFiles(starterFiles);
     setFolders([]);
     setEntryFile(nextEntry);
     setOpenTabs(Object.keys(starterFiles));
@@ -896,7 +935,7 @@ export function ProjectStudioModal({
       );
       return;
     }
-    setFiles((current) => {
+    commitFiles((current) => {
       if (current[filePath] === nextContent) {
         return current;
       }
@@ -938,7 +977,7 @@ export function ProjectStudioModal({
         tabWidth: editorPrefs.tabSize,
       });
       if (collab.isActive) {
-        collab.replaceFileText(`file:${activeFile}`, formatted);
+        collab.replaceFileText(activeFile, formatted);
       } else {
         updateFileContent(activeFile, formatted);
       }
@@ -990,7 +1029,7 @@ export function ProjectStudioModal({
 
       setLanguage(nextLang);
       setTitle(snapshot.title);
-      setFiles(restoredFiles);
+      commitFiles(restoredFiles);
       setEntryFile(restoredEntry);
       setOpenTabs(Object.keys(restoredFiles).slice(0, 5));
       setActiveFile(restoredEntry);
@@ -1065,7 +1104,7 @@ export function ProjectStudioModal({
     setTags(fresh.tags);
     setRepositoryUrl(fresh.repository_url ?? "");
     setLiveUrl(fresh.live_url ?? "");
-    setFiles(nextFiles);
+    commitFiles(nextFiles);
     setEntryFile(nextEntry);
     setOpenTabs(Object.keys(nextFiles).slice(0, 5));
     setActiveFile(nextEntry);
@@ -1617,7 +1656,7 @@ export function ProjectStudioModal({
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               {t("studio.close")}
@@ -1770,7 +1809,7 @@ export function ProjectStudioModal({
             <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 className="inline-flex min-h-9 flex-1 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none sm:px-4"
               >
                 {t("studio.close")}
@@ -1841,10 +1880,10 @@ export function ProjectStudioModal({
         <ProjectSearchModal
           open={searchVisible}
           files={files}
-          canReplace={!isCollaboratorMode && !hasAcceptedCollaborator}
+          canReplace={!isCollaboratorMode}
           onOpenFile={handleSelectFile}
           onReplaceAll={(nextFiles, replacements) => {
-            setFiles(nextFiles);
+            commitFiles(nextFiles);
             setSearchVisible(false);
             emitAppToast({
               tone: "success",
@@ -1879,6 +1918,17 @@ export function ProjectStudioModal({
             }
           />
         ) : null}
+
+        <ConfirmDialog
+          open={leaveConfirmOpen}
+          title={t("studio.collab.unsharedTitle")}
+          description={t("studio.collab.unsharedBody")}
+          confirmLabel={t("studio.collab.unsharedLeave")}
+          cancelLabel={t("studio.collab.unsharedStay")}
+          destructive
+          onConfirm={onClose}
+          onCancel={() => setLeaveConfirmOpen(false)}
+        />
 
         <CodeImageDialog
           open={codeImageOpen}

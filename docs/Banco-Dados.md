@@ -303,3 +303,7 @@ Tira de `anon` a leitura de `public_profiles`, `profile_portfolios`, `user_badge
 
 ## Nivelamento (`20261230000003`, ainda não aplicada em produção)
 `get_track_placement` e `submit_track_placement` usam as questões da mini prova antes das lições (80%, espera crescente após erro). A tentativa fica em `track_placement_attempts` (cada pessoa só lê a sua, ninguém grava direto) e só muda `_track_unlock_states`: abre o próximo nível e dispensa o tutorial. Não conclui a trilha nem dá XP, emblema, certificado ou atividade, e nunca devolve gabarito. Vale para trilha pública iniciante ou já liberada, um nível de cada vez.
+
+## Sala de colaboração (`20261230000004`, ainda não aplicada em produção)
+
+O Realtime confere a permissão só na entrada do canal: medido no banco local, quem era removido continuava lendo e escrevendo. `sandbox_project_collab_rooms` (sem acesso direto) guarda a sala atual, e gatilhos em `sandbox_project_collaborators` e `friendships` a trocam quando alguém perde o acesso. A política `codit_realtime_collab_current_room` é restritiva: endereço antigo não entra mais. **Ao aplicar:** o aplicativo novo funciona com ou sem ela (`fetchCollabTopic` cai no endereço fixo); versões antigas instaladas deixam de colaborar ao vivo apenas nos projetos que já removeram alguém, até atualizar.

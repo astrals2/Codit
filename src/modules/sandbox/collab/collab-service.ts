@@ -18,6 +18,7 @@ import {
 import { assertAuthenticatedUserMatches } from "@/lib/supabase/session-guard";
 import { normalizeSandboxProjectRow } from "@/modules/sandbox/sandbox-project-service";
 import {
+  buildCollabChannelTopic,
   collabUuidSchema,
   inviteCollaboratorSchema,
   removeCollaboratorSchema,
@@ -247,6 +248,21 @@ export async function removeProjectCollaborator(
   }
 
   return Boolean(data);
+}
+
+/**
+ * Endereço da sala ao vivo, que muda quando alguém perde o acesso. `null`: acesso encerrado.
+ * Banco sem a função (migração ainda não aplicada) usa o endereço fixo de antes.
+ */
+export async function fetchCollabTopic(
+  projectId: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<string | null> {
+  const { data, error } = await client.rpc("get_project_collab_topic", { p_project_id: projectId });
+  if (!error) return data;
+  if (error.code === "PGRST202") return buildCollabChannelTopic(projectId);
+  if (error.message.includes("COLLAB_ACCESS_ENDED")) return null;
+  throw error;
 }
 
 export async function listProjectCollaborators(

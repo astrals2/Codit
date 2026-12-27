@@ -21,7 +21,7 @@ import { redo, undo } from "@codemirror/commands";
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { yCollab } from "y-codemirror.next";
+import { yCollab, ySyncAnnotation } from "y-codemirror.next";
 import type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/use-project-collaboration";
 import {
   DEFAULT_EDITOR_PREFS,
@@ -223,6 +223,8 @@ export const SandboxCodeEditor = forwardRef<
     [editorPrefs],
   );
   const isCollab = Boolean(collabBinding);
+  // Entrar na sessão em dupla recria o editor: foco e cursor passam para o novo.
+  const caretRef = useRef({ focused: false, head: 0 });
 
   useImperativeHandle(
     ref,
@@ -364,6 +366,12 @@ export const SandboxCodeEditor = forwardRef<
     );
 
     const cursorListenerExt = EditorView.updateListener.of((update) => {
+      if (update.selectionSet || update.docChanged || update.focusChanged) {
+        caretRef.current = {
+          focused: update.view.hasFocus,
+          head: update.state.selection.main.head,
+        };
+      }
       if (update.selectionSet || update.docChanged) {
         const head = update.state.selection.main.head;
         const line = update.state.doc.lineAt(head);
@@ -371,7 +379,8 @@ export const SandboxCodeEditor = forwardRef<
           line: line.number,
           col: head - line.from + 1,
         });
-        if (update.docChanged) {
+        // Quem lê outro trecho não é puxado de volta quando a outra pessoa digita.
+        if (update.docChanged && update.transactions.some((tr) => tr.docChanged && !tr.annotation(ySyncAnnotation))) {
           update.view.dispatch({
             effects: EditorView.scrollIntoView(head, { y: "nearest" }),
           });
@@ -447,7 +456,13 @@ export const SandboxCodeEditor = forwardRef<
     >
       <CodeMirror
         ref={cmRef}
-        key={isCollab ? "collab" : "local"}
+        onCreateEditor={(view) => {
+          const { focused, head } = caretRef.current;
+          if (!focused) return;
+          view.dispatch({ selection: { anchor: Math.min(head, view.state.doc.length) } });
+          view.focus();
+        }}
+        key={collabBinding ? `collab-${collabBinding.yText.doc?.clientID}` : "local"}
         value={isCollab ? initialCollabValue : value}
         height="100%"
         minHeight={minHeight}

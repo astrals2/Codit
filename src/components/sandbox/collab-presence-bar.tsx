@@ -115,7 +115,7 @@ export function CollabPresenceBar({
               {peers.map((peer) => (
                 <span
                   key={peer.userId}
-                  title={`${peer.displayName} (@${peer.username})${peer.isOwner ? " · Dono" : ""} · ${peer.activeTab}`}
+                  title={`${peer.displayName} (@${peer.username})${peer.isOwner ? ` · ${t("projectCollaborators.owner")}` : ""} · ${peer.activeTab}`}
                   style={{
                     backgroundColor: peer.color,
                     borderColor: "var(--bg-elevated)",

@@ -1005,7 +1005,7 @@ export function ProjectsWorkspace() {
                     </div>
                     <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
                       {t("projectStudioMetadataBar.owner")} {ownerLabel}
-                      {isPending ? t("projects.pendingInvite") : " · Colaborador"}
+                      {isPending ? t("projects.pendingInvite") : ` · ${t("projectCollaborators.collaborator")}`}
                     </p>
                   </div>
 

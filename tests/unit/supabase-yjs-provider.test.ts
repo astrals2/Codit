@@ -208,7 +208,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docA,
       awareness: awarenessA,
-      fileKeys: ["file:index.html", "file:script.js"],
       localPeer: {
         userId: "user-a",
         username: "alice",
@@ -236,7 +235,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docB,
       awareness: awarenessB,
-      fileKeys: ["file:index.html", "file:script.js"],
       localPeer: {
         userId: "user-b",
         username: "bruno",
@@ -294,7 +292,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docA,
       awareness: new Awareness(docA),
-      fileKeys: ["file:main"],
       localPeer: {
         userId: "user-a",
         username: "alice",
@@ -315,7 +312,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docB,
       awareness: new Awareness(docB),
-      fileKeys: ["file:main"],
       localPeer: {
         userId: "user-b",
         username: "bruno",
@@ -367,7 +363,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docA,
       awareness: new Awareness(docA),
-      fileKeys: ["file:main"],
       localPeer: {
         userId: "user-a",
         username: "alice",
@@ -388,7 +383,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docB,
       awareness: new Awareness(docB),
-      fileKeys: ["file:main"],
       localPeer: {
         userId: "user-b",
         username: "bruno",
@@ -442,7 +436,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docA,
       awareness: new Awareness(docA),
-      fileKeys: ["file:main"],
       localPeer: {
         userId: "user-a",
         username: "alice",
@@ -459,7 +452,6 @@ describe("SupabaseYjsProvider", () => {
       projectId,
       doc: docB,
       awareness: new Awareness(docB),
-      fileKeys: ["file:main"],
       localPeer: {
         userId: "user-b",
         username: "bruno",

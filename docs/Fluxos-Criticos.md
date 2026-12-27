@@ -42,7 +42,10 @@
 3. **Histórico & `.zip`:** `ProjectStudioVersionsDrawer` carrega `sandbox_project_versions`, renderiza diff com `sandbox-diff.ts` antes de restaurar, e `sandbox-files.ts` exporta/importa `.zip` via `fflate` preservando subpastas.
 4. **Colaboração Tempo Real (`use-project-collaboration.ts` + `SupabaseYjsProvider`):**
    - Dono convida amigo via `invite_project_collaborator`; colaborador aceita via `respond_project_collaborator_invite`.
-   - Clientes conectam no canal privado `codit:collab:<projectId>` (validado por `can_collaborate_on_project()`), sincronizam `Y.Doc` + cursores `yCollab` no CodeMirror 6 (`CollabPresenceBar`), enquanto apenas a sessão do `owner_id` grava snapshots no PostgreSQL.
+   - Clientes pedem o endereço da sala (`get_project_collab_topic`), entram no canal privado e sincronizam `Y.Doc` + cursores `yCollab`; apenas a sessão do `owner_id` grava snapshots no PostgreSQL.
+   - **Um `Y.Doc` por sessão (`collab-session.ts`, sem React):** a lista de arquivos vive dentro do documento, então criar, renomear, mover e excluir não recria a sessão. Trocar de aba, cair e voltar também não.
+   - **Nada some calado:** quem abre só escreve por cima depois de receber o documento de quem já está lá; o texto escrito sem rede é unido por linha ao voltar (`mergeThreeWay` guarda as duas versões quando as duas pessoas mexeram na mesma linha); a dona confirma o que recebeu (`yjs:ack`) e, sem confirmação, fechar o Estúdio pede para confirmar.
+   - **Perda de acesso troca a sala:** remoção, bloqueio ou amizade desfeita muda o endereço no banco e o servidor avisa a sala antiga. Quem ficou segue para a nova; um cliente modificado que ignore o aviso fica numa sala vazia.
 
 ---
 

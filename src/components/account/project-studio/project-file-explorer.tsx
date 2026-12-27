@@ -3,6 +3,7 @@
 import {
   useMemo,
   useRef,
+  useId,
   useState,
   type DragEvent,
   type FormEvent,
@@ -132,6 +133,7 @@ export function ProjectFileExplorer({
   const [creatingMode, setCreatingMode] = useState<
     { kind: "file" | "folder"; parentFolder: string } | null
   >(null);
+  const createInputId = useId();
   const [createValue, setCreateValue] = useState("");
   const [inlineError, setInlineError] = useState<string | null>(null);
 
@@ -682,7 +684,10 @@ export function ProjectFileExplorer({
         <div
           className="shrink-0 space-y-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"
         >
-          <label className="block font-mono text-[11px] text-[var(--text-muted)]">
+          <label
+            htmlFor={createInputId}
+            className="block font-mono text-[11px] text-[var(--text-muted)]"
+          >
             {creatingMode.kind === "file"
               ? creatingMode.parentFolder
                 ? t("projectFileExplorer.newFileInFolder", { folder: creatingMode.parentFolder })
@@ -691,6 +696,7 @@ export function ProjectFileExplorer({
           </label>
           <div className="flex gap-1">
             <input
+              id={createInputId}
               type="text"
               autoFocus
               value={createValue}

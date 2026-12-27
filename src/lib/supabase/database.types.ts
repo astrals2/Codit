@@ -3924,6 +3924,14 @@ export type Database = {
         };
         Returns: SandboxProjectCollaboratorRow;
       };
+      get_project_collab_topic: {
+        Args: { p_project_id: string };
+        Returns: string;
+      };
+      can_join_collab_topic: {
+        Args: { p_topic: string };
+        Returns: boolean;
+      };
       remove_project_collaborator: {
         Args: {
           p_project_id: string;

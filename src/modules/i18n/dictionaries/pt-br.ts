@@ -3797,6 +3797,14 @@ export const PT_BR_DICTIONARY = {
   "cameraSettings.previewLabel": "Prévia da sua câmera",
   "cameraSettings.privacy": "A prévia fica só neste aparelho: nada é gravado nem enviado.",
   "cameraSettings.failed": "Não foi possível ativar a câmera.",
+  "projectCollaborators.owner": "Dono",
+  "projectCollaborators.collaborator": "Colaborador",
+  "collab.changeTooLarge": "Essa mudança é grande demais para ir ao vivo. Divida em partes menores.",
+  "collab.documentTooLarge": "O projeto passou de {{max}} caracteres e parou de ir ao vivo. Reduza um pouco para voltar.",
+  "studio.collab.unsharedTitle": "O que você escreveu só existe aqui",
+  "studio.collab.unsharedBody": "A pessoa dona do projeto ainda não recebeu suas últimas mudanças. Espere a conexão voltar ou exporte o projeto antes de sair.",
+  "studio.collab.unsharedLeave": "Sair e perder",
+  "studio.collab.unsharedStay": "Continuar aqui",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

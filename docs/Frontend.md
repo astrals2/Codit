@@ -37,7 +37,7 @@
   - `mobile-code-toolbar.tsx` + `src/hooks/use-visual-viewport.ts`: barra rápida de símbolos (`Tab`, `{}`, `()`, `[]`, `=>`, `;`, `"`, `'`) acoplada acima do teclado virtual mobile, compactando cabeçalho/rodapé e ocultando o Octopy enquanto o teclado está aberto.
   - `project-studio-versions-drawer.tsx`: lista `sandbox_project_versions` e exibe diff colorido linha a linha (`sandbox-diff.ts`) antes de restaurar uma versão.
 - **Editor & Preview (`src/components/sandbox/`):**
-  - `sandbox-code-editor.tsx`: CodeMirror 6 com `--codit-editor-font-size` dinâmico (`12/13/14/16px`, sem tamanho fixo hardcoded), `tabSize` (`2/4`) aplicado com `Prec.high`, extensões de linguagem e binding colaborativo `yCollab` (`y-codemirror.next`) quando há sessão ativa em `use-project-collaboration.ts`.
+  - `sandbox-code-editor.tsx`: CodeMirror 6 com `--codit-editor-font-size` dinâmico (`12/13/14/16px`, sem tamanho fixo hardcoded), `tabSize` (`2/4`) aplicado com `Prec.high`, extensões de linguagem e binding colaborativo `yCollab` (`y-codemirror.next`) quando há sessão ativa em `use-project-collaboration.ts` (a instância muda só quando o `Y.Doc` muda, levando foco e cursor; texto vindo de outra pessoa não rola a tela).
   - `sandbox-preview.tsx`: despacha o código/mapa de arquivos para o runner correspondente (`client_iframe`, `client_pyodide`, `client_sql_wasm` ou `remote-runner`), exibe barra de bootstrap WASM separada do watchdog de execução (`5s`), console unificado e estados de erro acionáveis (*Tentar novamente* vs aviso informativo `service_not_configured`).
 
 ### 2.2 Mensagens & Chamadas (`src/components/messaging/*` + `src/modules/messaging/voice-call/*`)
