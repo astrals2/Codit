@@ -8,6 +8,7 @@ import { ClassroomLessonsPanel } from "@/components/classroom/classroom-lessons-
 import { ClassroomWeeklySummaryCard } from "@/components/classroom/classroom-weekly-summary-card";
 import { LiveQuizClassroomEntry } from "@/components/live-quiz/live-quiz-classroom-entry";
 import { LiveQuizJoinCard } from "@/components/live-quiz/live-quiz-join-card";
+import { ClassroomsVisitorPage } from "@/components/classroom/classrooms-visitor-page";
 import { ClassroomLiveBoard } from "@/components/classroom/classroom-live-board";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -266,21 +267,7 @@ export function ClassroomsWorkspace() {
     );
   }
 
-  if (!user) {
-    return (
-      <main className="mx-auto max-w-xl px-4 py-12 text-center">
-        <h1 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-          {t("classroom.signInTitle")}
-        </h1>
-        <Link
-          href="/auth"
-          className="mt-4 inline-flex min-h-9 items-center rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)]"
-        >
-          {t("classroom.signIn")}
-        </Link>
-      </main>
-    );
-  }
+  if (!user) return <ClassroomsVisitorPage />;
 
   const trackTitle = (id: string) =>
     tracks.find((track) => track.id === id)?.title ?? t("classroom.track");

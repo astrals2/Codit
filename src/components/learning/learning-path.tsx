@@ -208,8 +208,9 @@ export function LearningPath({
   const previousLevel =
     unlockingTracks[0]?.track.difficulty ?? previousDifficulty(selected.track.difficulty);
   const previousLevelKey = previousLevel ? DIFFICULTY_KEYS[previousLevel] : undefined;
-  const lockHint =
-    unlock.lockReason === "tutorial"
+  const lockHint = !isSignedIn
+    ? t("learning.guest.lockHint")
+    : unlock.lockReason === "tutorial"
       ? t("learning.lock.tutorialHint")
       : t("learning.lock.previousHint", {
           level: previousLevelKey ? t(previousLevelKey).toLocaleLowerCase() : "",
@@ -312,7 +313,7 @@ export function LearningPath({
         ) : null}
 
         {isLocked ? (
-          <TrackLockNotice lockHint={lockHint} unlockingTracks={unlockingTracks} selectTrack={selectTrack} />
+          <TrackLockNotice lockHint={lockHint} unlockingTracks={unlockingTracks} selectTrack={selectTrack} isSignedIn={isSignedIn} />
         ) : null}
 
         {/* Caminho de lições em zigue-zague */}

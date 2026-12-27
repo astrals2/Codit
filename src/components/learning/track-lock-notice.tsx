@@ -1,7 +1,9 @@
 "use client";
 
+import { ButtonLink } from "@/components/ui/button";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-service";
+import { learningAuthHref } from "@/modules/learning/track-unlock";
 
 export function LockIcon({ size = 18 }: { size?: number }) {
   return (
@@ -17,10 +19,12 @@ export function TrackLockNotice({
   lockHint,
   unlockingTracks,
   selectTrack,
+  isSignedIn,
 }: {
   lockHint: string;
   unlockingTracks: readonly TrackWithLessonsAndProgress[];
   selectTrack: (trackId: string) => void;
+  isSignedIn: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -56,6 +60,9 @@ export function TrackLockNotice({
             </li>
           ))}
         </ul>
+      ) : null}
+      {!isSignedIn ? (
+        <ButtonLink href={learningAuthHref("/trilhas")}>{t("learning.guest.signup")}</ButtonLink>
       ) : null}
     </section>
   );

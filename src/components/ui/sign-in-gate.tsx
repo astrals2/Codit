@@ -1,5 +1,9 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/button";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface SignInGateProps {
   /** Título curto que nomeia o que a pessoa ganha ao entrar. */
@@ -13,6 +17,9 @@ export interface SignInGateProps {
   className?: string;
 }
 
+const subscribeNever = () => () => undefined;
+const readSearch = () => window.location.search;
+
 /**
  * Estado de visitante para telas que exigem conta: explica o motivo, oferece
  * entrar ou criar conta e mostra uma prévia, sem consultar o banco nem
@@ -22,11 +29,16 @@ export function SignInGate({
   title,
   description,
   preview,
-  secondary = { label: "Criar conta grátis", href: "/auth?mode=signup" },
+  secondary,
   headingLevel = "h2",
   className = "",
 }: SignInGateProps) {
+  const { t } = useI18n();
+  const pathname = usePathname();
   const Heading = headingLevel;
+  const search = useSyncExternalStore(subscribeNever, readSearch, () => "");
+  // Depois do login a pessoa volta para esta mesma página (perfil, conversa, aba).
+  const next = encodeURIComponent(`${pathname ?? "/"}${search}`);
   return (
     <section
       aria-labelledby="codit-sign-in-gate-title"
@@ -72,18 +84,10 @@ export function SignInGate({
           {description}
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <Link
-            href="/auth"
-            className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
-          >
-            Entrar
-          </Link>
-          <Link
-            href={secondary.href}
-            className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
-          >
-            {secondary.label}
-          </Link>
+          <ButtonLink href={`/auth?next=${next}`}>{t("gate.signIn")}</ButtonLink>
+          <ButtonLink href={secondary?.href ?? `/auth?mode=signup&next=${next}`} variant="secondary">
+            {secondary?.label ?? t("gate.signUp")}
+          </ButtonLink>
         </div>
       </div>
     </section>

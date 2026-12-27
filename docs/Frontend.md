@@ -203,3 +203,9 @@
 - **Rota `/demo`:** `DemoStudio` escolhe o exemplo (`src/modules/demo/demo-examples.ts`) e `DemoWorkbench` edita e roda. Página usa `SandboxFrame`; JavaScript, Python e SQL usam `runChatSnippet` (local). Nunca chama `code-runner` nem grava no banco.
 - **Rascunho:** `guest-draft.ts`, um por exemplo em `codit:demo-draft:v1:<exemplo>`, validade de 30 dias. "Criar conta e salvar" marca `importRequested`; `GuestDraftImportCard` (em `/demo` e `/projetos`) pergunta antes de criar o projeto privado.
 - **Volta depois do login:** `post-auth-path.ts` valida o `next` (`toSafeInternalPath`) e o guarda por 1 hora em `codit:auth:next:v1` para OAuth e confirmação por e-mail.
+
+## Visitante sem conta (2026-12-27)
+- **Trilhas:** decisão nova do dono troca a de 2026-12-10 ("trilhas só com conta"). O catálogo é público e `buildGuestUnlockMap` abre só o tutorial (ou as iniciantes, sem tutorial publicado). Duelo, ajuda e estudo em dupla continuam pedindo conta.
+- **Código do visitante:** `guest-lesson-code.ts` guarda a última lição rodada por 1 hora em `codit:guest-lesson:v1` e devolve uma única vez depois do login, se a conta não tiver código naquela lição.
+- **Turmas:** `ClassroomsVisitorPage` mostra `ClassroomDemoBoard` com alunos inventados e aviso na tela. O placar de cada aluno é conferido em `tests/unit/demo-classroom.test.ts`.
+- **`SignInGate`:** traduzido, volta para a página atual (com a busca da URL) depois do login.

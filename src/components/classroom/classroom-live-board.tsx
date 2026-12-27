@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { LIVE_STATE_TONE } from "@/components/classroom/live-state-tone";
 import { emitAppToast } from "@/lib/app-toast";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { openResilientChannel } from "@/lib/supabase/resilient-channel";
@@ -16,7 +17,6 @@ import {
   sortLiveStatuses,
   startClassroomLiveSession,
   type ActiveLiveSession,
-  type LiveBoardState,
 } from "@/modules/classroom/classroom-live-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
@@ -31,15 +31,6 @@ interface LessonOption {
   id: string;
   title: string;
 }
-
-const STATE_TONE: Record<LiveBoardState, string> = {
-  help: "border-[var(--status-warning)]/50 bg-[var(--status-warning)]/10 text-[var(--status-warning)]",
-  failing: "border-[var(--status-error)]/40 bg-[var(--status-error)]/10 text-[var(--status-error)]",
-  working: "border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] text-[var(--accent-primary)]",
-  idle: "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]",
-  passed: "border-[var(--status-success)]/40 bg-[var(--status-success)]/10 text-[var(--status-success)]",
-  away: "border-[var(--border-subtle)] bg-transparent text-[var(--text-muted)]",
-};
 
 const BUTTON_PRIMARY =
   "min-h-9 rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50";
@@ -313,7 +304,7 @@ export function ClassroomLiveBoard({
                         </span>
                       </span>
                       <span
-                        className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${STATE_TONE[state]}`}
+                        className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${LIVE_STATE_TONE[state]}`}
                       >
                         {t(`classroom.live.state.${state}` as TranslationKey)}
                       </span>

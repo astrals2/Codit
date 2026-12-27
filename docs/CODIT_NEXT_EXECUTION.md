@@ -23,12 +23,12 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P0-01 | Demonstração sem conta: 4 exemplos com execução local, meta, pista, voltar ao original | nada | Roda no navegador, sem escrita no banco, sem código na URL | `VERIFIED` | `src/components/demo/`, `src/modules/demo/` |
 | P0-02 | Rascunho local e importação com confirmação depois do cadastro | P0-01 | Cadastro volta para `/demo`; projeto só nasce depois do "Salvar projeto" | `VERIFIED` | `guest-draft-import-card.tsx`, `post-auth-path.ts`, `tests/e2e/guest-demo.spec.ts` |
 | P0-03 | Volta ao fluxo original depois do login e destino `next` seguro | nada | Destino externo recusado em todas as formas testadas | `VERIFIED` | `src/modules/auth/post-auth-path.ts` |
-| P0-04 | Catálogo público de trilhas e lição de amostra | nada | Visitante vê trilhas publicadas e abre uma lição sem conta | `TODO` | `tracks-overview.tsx`, `lesson-workbench.tsx` |
-| P0-05 | Página pública de Turmas com sala demonstrativa rotulada | nada | Dados fictícios identificados como demonstração | `TODO` | `src/components/classroom/` |
+| P0-04 | Catálogo público de trilhas e lição de amostra | nada | Visitante vê trilhas publicadas e abre uma lição sem conta; o código volta depois do cadastro | `VERIFIED` | `tracks-overview.tsx`, `lesson-workbench.tsx`, `guest-lesson-code.ts`, `tests/e2e/guest-lesson.spec.ts` |
+| P0-05 | Página pública de Turmas com sala demonstrativa rotulada | nada | Dados fictícios identificados como demonstração | `VERIFIED` | `classrooms-visitor-page.tsx`, `classroom-demo-board.tsx`, `src/modules/demo/demo-classroom.ts` |
 | P0-06 | Home nova: promessa, demonstração, três caminhos, plataformas com tamanho real | P0-01 | Ação principal leva à demonstração; tamanhos conferidos na release | `TODO` | `src/components/home/` |
 | P0-07 | SEO honesto: títulos, OG, canonical, sitemap só com páginas públicas | P0-04, P0-05 | Teste confere sitemap contra as rotas | `TODO` | `src/app/`, `public/sitemap.xml` |
 | P0-08 | README com URLs e linguagens corretas | nada | Linguagens separadas por onde rodam | `TODO` | `README.md` |
-| P0-09 | Barreiras de visitante traduzidas | nada | Nenhum texto em português na tela em inglês | `IN_PROGRESS` | `/projetos` pronto; faltam `/comunidade` e `/mensagens` |
+| P0-09 | Barreiras de visitante traduzidas | nada | Nenhum texto em português na tela em inglês | `VERIFIED` | `sign-in-gate.tsx`, usado em `/comunidade`, `/mensagens`, `/conta`, perfil e abas de `/trilhas` |
 | P0-10 | Material de divulgação, sem publicar | P0-06 | Capturas reais, textos PT/EN, roteiro de vídeo | `TODO` | `docs/marketing/` |
 
 ## P1

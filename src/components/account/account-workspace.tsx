@@ -16,6 +16,7 @@ import { NotificationPreferencesPanel } from "@/components/notifications/notific
 import { AccessibilitySettingsPanel } from "@/components/settings/accessibility-settings-panel";
 import { FeedbackSettingsPanel } from "@/components/settings/feedback-settings-panel";
 import { PrivacyControlsPanel } from "@/components/settings/privacy-controls-panel";
+import { SignInGate } from "@/components/ui/sign-in-gate";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { SettingsPanel } from "@/components/settings/settings-controls";
 import { useSettingsSection } from "@/components/settings/use-settings-section";
@@ -25,7 +26,6 @@ import { ProfessionalProfilePanel } from "@/components/account/professional-prof
 import { ProfileActivitySection } from "@/components/account/profile-activity-section";
 import { PrivacyDataPanel } from "@/components/account/privacy-data-panel";
 import { ProfileHeroCard } from "@/components/account/profile-hero-card";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
   ProfileRow,
@@ -33,6 +33,7 @@ import type {
 } from "@/lib/supabase/database.types";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { DEFAULT_PROFILE_CUSTOMIZATION } from "@/modules/profiles/profile-themes";
 import {
   removeProfileMediaPaths,
@@ -154,6 +155,7 @@ export function AccountWorkspace() {
     refreshProfile,
     signOut,
   } = useAuth();
+  const { t } = useI18n();
   const userId = user?.id ?? null;
 
   const [profileDraftOverride, setProfileDraftOverride] =
@@ -477,36 +479,13 @@ export function AccountWorkspace() {
 
   if (!user || !previewProfile) {
     return (
-      <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="w-full space-y-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
-          <div className="flex justify-center">
-            <OctopyBadge size={64} decorative={false} />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-              Entre para acessar e personalizar seu perfil
-            </h1>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {isConfigured
-                ? "Faça login ou crie sua conta gratuita para escolher seu @usuário, tema visual, habilidades e avatar do Octopy."
-                : "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no .env.local e faça login para acessar seus dados."}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Link
-              href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
-            >
-              Ir para login / cadastro
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
-            >
-              Voltar ao início
-            </Link>
-          </div>
-        </div>
+      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+        <SignInGate
+          headingLevel="h1"
+          title={t("gate.account.title")}
+          description={t(isConfigured ? "gate.account.detail" : "gate.account.notConfigured")}
+          secondary={isConfigured ? undefined : { label: t("projects.gate.demo"), href: "/demo" }}
+        />
       </main>
     );
   }

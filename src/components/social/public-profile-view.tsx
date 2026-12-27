@@ -396,8 +396,8 @@ export function PublicProfileView() {
       ) : !viewerId ? (
         <SignInGate
           headingLevel="h1"
-          title="Entre para ver este perfil"
-          description="Perfis mostram projetos e conversas de pessoas reais, por isso ficam visíveis só para quem tem conta. Criar conta é grátis."
+          title={t("gate.profile.title")}
+          description={t("gate.profile.detail")}
         />
       ) : profileError ? (
         <div className="space-y-4 rounded-lg border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 p-6 text-center">

@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { CodeDuelPanel } from "@/components/learning/code-duel-panel";
 import { LeaguePanel } from "@/components/gamification/league-panel";
@@ -331,41 +332,19 @@ export function TracksOverview() {
   const signInPrompt = (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
       <div className="flex min-w-0 items-center gap-3">
-        <OctopyBadge
-          size={32}
-          variant="coding"
-          className="shrink-0 rounded-md"
-        />
-        <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-          Entre na sua conta para salvar progresso, acumular XP, manter sua
-          sequência diária e desbloquear badges no perfil.
+        <OctopyBadge size={32} variant="coding" className="shrink-0 rounded-md" />
+        <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          {t("learning.guest.prompt")}
         </p>
       </div>
-      <Link
-        href="/auth"
-        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-      >
-        Entrar para salvar XP
-      </Link>
+      <ButtonLink href={learningAuthHref("/trilhas")} variant="secondary">
+        {t("learning.guest.signup")}
+      </ButtonLink>
     </div>
   );
 
   const practiceCount =
     dueReviews.length + (dailyChallenge && !dailyChallenge.completedToday ? 1 : 0);
-
-  // Trilhas só com conta; depois do login o aluno começa pelo tutorial.
-  if (isConfigured && !isAuthLoading && !user) {
-    return (
-      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
-        <EmptyStateCard
-          headingLevel={1}
-          title={t("learning.gate.title")}
-          description={t("learning.gate.detail")}
-          action={{ label: t("learning.gate.cta"), href: learningAuthHref() }}
-        />
-      </main>
-    );
-  }
 
   return (
     <main className="flex w-full flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import {
   ForwardMessageModal,
@@ -24,6 +23,7 @@ import {
 } from "@/components/messaging/workspace/use-message-search";
 import { useOpenConversation } from "@/components/messaging/workspace/use-open-conversation";
 import { useThreadMessages } from "@/components/messaging/workspace/use-thread-messages";
+import { SignInGate, SignInGateListPreview } from "@/components/ui/sign-in-gate";
 import { useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -1033,38 +1033,12 @@ export function MessagesWorkspace() {
   if (!userId) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-        <section className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-7 text-center ">
-          <div className="flex justify-center">
-            <OctopyBadge
-              size={64}
-              variant="headphones"
-              decorative={false}
-              className="rounded-lg "
-            />
-          </div>
-          <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-            Mensagens, Grupos e Voz no Codit
-          </h1>
-          <p className="mx-auto max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
-            Entre na sua conta para conversar com seus amigos aceitos, criar
-            grupos de até {MAX_GROUP_MEMBERS} pessoas e fazer chamadas de voz
-            com compartilhamento de tela.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
-            >
-              Entrar / Criar conta
-            </Link>
-            <Link
-              href="/comunidade"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
-            >
-              Explorar Comunidade
-            </Link>
-          </div>
-        </section>
+        <SignInGate
+          headingLevel="h1"
+          title={t("gate.messages.title")}
+          description={t("gate.messages.detail", { count: MAX_GROUP_MEMBERS })}
+          preview={<SignInGateListPreview rows={4} />}
+        />
       </main>
     );
   }

@@ -23,6 +23,7 @@ import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-p
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
 import { LessonMoreMenu } from "@/components/learning/lesson-more-menu";
 import { LessonOctopyMood } from "@/components/learning/lesson-octopy-mood";
+import { LessonGuestNotice } from "@/components/learning/lesson-guest-notice";
 import { LessonUnsavedNotice } from "@/components/learning/lesson-unsaved-notice";
 import { LessonVictoryCard, useBestAttemptMs } from "@/components/learning/lesson-victory-card";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
@@ -72,6 +73,7 @@ import {
   type RecordLessonAttemptInput,
 } from "@/modules/learning/learning-schemas";
 import { parseLessonExplainer } from "@/modules/learning/lesson-explainer";
+import { consumeGuestLessonCode, saveGuestLessonCode } from "@/modules/learning/guest-lesson-code";
 import { learningAuthHref, resolveTrackUnlock } from "@/modules/learning/track-unlock";
 import { useTrackUnlock } from "@/modules/learning/use-track-unlock";
 import {
@@ -299,10 +301,19 @@ export function LessonWorkbench() {
         setErrorMessage(null);
         setTrace(null);
         if (result) {
+          const guestCode =
+            userId && !result.progress?.best_code ? consumeGuestLessonCode(slug) : null;
+          if (guestCode) {
+            emitAppToast({
+              tone: "info",
+              title: tRef.current("learning.guest.restoredTitle"),
+              detail: tRef.current("learning.guest.restoredDetail"),
+            });
+          }
           const initialCode = resolveInteractiveCode(
             parseLessonInteraction(result.lesson.content_md),
             result.lesson.slug,
-            result.progress?.best_code || result.lesson.starter_code,
+            guestCode || result.progress?.best_code || result.lesson.starter_code,
           );
           setCode(initialCode);
           setEditorKey((current) => current + 1);
@@ -361,7 +372,7 @@ export function LessonWorkbench() {
   }, [isAuthLoading, isConfigured, slug, userId, startTimeline]);
 
   useEffect(() => {
-    if (!helpMessageId || !bundle || bundle.lesson.slug !== slug) return;
+    if (!userId || !helpMessageId || !bundle || bundle.lesson.slug !== slug) return;
     const appliedKey = helpAppliedKey(slug, helpMessageId);
     if (helpAppliedRef.current === appliedKey) return;
     helpAppliedRef.current = appliedKey;
@@ -384,7 +395,7 @@ export function LessonWorkbench() {
       .catch(() => {
         emitAppToast({ tone: "warning", title: tRef.current("chatPlus.help.loadFailed"), detail: "" });
       });
-  }, [helpMessageId, bundle, slug]);
+  }, [helpMessageId, bundle, slug, userId]);
 
   function handleBackToOwnCode() {
     if (!bundle) return;
@@ -510,6 +521,7 @@ export function LessonWorkbench() {
       // Antes de recordRun: aprovar reinicia o relógio da tentativa.
       if (summary.passed) setVictoryAttemptMs(timeline.elapsedMs());
       if (user) timeline.recordRun(summary, code);
+      else saveGuestLessonCode(bundle.lesson.slug, code);
 
       if (summary.timedOut) {
         emitAppToast({
@@ -534,11 +546,11 @@ export function LessonWorkbench() {
           hintLevelUsed,
           failedCaseIds: summary.results.filter((r) => !r.passed).map((r) => r.id),
         });
-      } else if (summary.passed) {
+      } else if (summary.passed && user) {
         emitAppToast({
           tone: "success",
           title: t("lesson.toast.allPassed"),
-          detail: user ? t("chatPlus.help.notSaved") : t("lesson.toast.signInToSave"),
+          detail: t("chatPlus.help.notSaved"),
         });
       }
     } catch (err) {
@@ -620,20 +632,19 @@ export function LessonWorkbench() {
     }
   }
 
-  // Trilhas só com conta: o visitante entra e volta direto para esta lição.
-  if (isConfigured && !isAuthLoading && !user) {
+  const signupHref = learningAuthHref(
+    slug ? `/trilhas/licao?${searchParams.toString()}` : undefined,
+  );
+
+  // Duelo, ajuda e estudo em dupla envolvem outra pessoa: só com conta.
+  if (isConfigured && !isAuthLoading && !user && (duelId || helpMessageId || studyId)) {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           headingLevel={1}
           title={t("learning.gate.title")}
           description={t("learning.gate.detail")}
-          action={{
-            label: t("learning.gate.cta"),
-            href: learningAuthHref(
-              slug ? `/trilhas/licao?slug=${encodeURIComponent(slug)}` : undefined,
-            ),
-          }}
+          action={{ label: t("learning.gate.cta"), href: signupHref }}
         />
       </main>
     );
@@ -686,16 +697,25 @@ export function LessonWorkbench() {
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           headingLevel={1}
-          title={t("lesson.locked.title")}
+          title={t(user ? "lesson.locked.title" : "learning.guest.lockedTitle")}
           description={
-            lessonLock.lockReason === "tutorial"
-              ? t("lesson.locked.tutorial", { track: bundle.track.title })
-              : t("lesson.locked.previous", { track: bundle.track.title })
+            !user
+              ? t("learning.guest.lockedDetail", { track: bundle.track.title })
+              : lessonLock.lockReason === "tutorial"
+                ? t("lesson.locked.tutorial", { track: bundle.track.title })
+                : t("lesson.locked.previous", { track: bundle.track.title })
           }
-          action={{
-            label: t("lesson.locked.action"),
-            href: `/trilhas?trilha=${encodeURIComponent(bundle.track.slug)}`,
-          }}
+          action={
+            user
+              ? {
+                  label: t("lesson.locked.action"),
+                  href: `/trilhas?trilha=${encodeURIComponent(bundle.track.slug)}`,
+                }
+              : { label: t("learning.guest.signup"), href: signupHref }
+          }
+          secondaryAction={
+            user ? undefined : { label: t("learning.guest.openLessons"), href: "/trilhas" }
+          }
         />
       </main>
     );
@@ -1172,6 +1192,8 @@ export function LessonWorkbench() {
               nextLessonSlug={bundle.nextLessonSlug}
               onRetry={() => void saveAttempt(unsaved.input, unsaved.queuedId ?? undefined)}
             />
+          ) : runSummary?.passed && !user ? (
+            <LessonGuestNotice signupHref={signupHref} nextLessonSlug={bundle.nextLessonSlug} />
           ) : runSummary?.passed ? (
             <div
               role="status"
