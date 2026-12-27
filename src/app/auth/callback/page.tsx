@@ -16,6 +16,7 @@ import {
   PASSWORD_RESET_PATH,
   resolvePostAuthDestination,
 } from "@/modules/auth/password-recovery";
+import { consumePostAuthPath } from "@/modules/auth/post-auth-path";
 import { ensureProfile } from "@/modules/profiles/profile-service";
 
 export default function AuthCallbackPage() {
@@ -38,6 +39,7 @@ export default function AuthCallbackPage() {
         otpType:
           parsedCallback.kind === "token_hash" ? parsedCallback.type : null,
         recoveryRequested: consumePasswordRecoveryRequest(),
+        returnPath: consumePostAuthPath(),
       });
 
       if (

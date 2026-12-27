@@ -1,11 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ProjectStudioSubmitPayload } from "@/components/account/project-studio-modal";
 import { ProjectsShowcasePanel } from "@/components/account/projects-showcase-panel";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
+import { GuestDraftImportCard } from "@/components/demo/guest-draft-import-card";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
@@ -34,6 +33,7 @@ import { findLinkedProjectId } from "@/modules/sandbox/guided-progress";
 import { findGuidedProject } from "@/modules/sandbox/guided-projects";
 import { GuidedProjectPicker } from "@/components/projects/guided-project-picker";
 import { NewProjectLanguagePicker } from "@/components/projects/new-project-language-picker";
+import { ProjectsVisitorGate } from "@/components/projects/projects-visitor-gate";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   buildSandboxProblemDetails,
@@ -753,59 +753,10 @@ export function ProjectsWorkspace() {
 
   if (!userId) {
     return (
-      <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="w-full space-y-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
-          <div className="flex justify-center">
-            <OctopyBadge
-              size={56}
-              variant="coding"
-              decorative={false}
-              className="rounded-md"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] md:text-2xl">
-              Seu estúdio de projetos no Codit
-            </h1>
-            <p className="mx-auto max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
-              {isConfigured
-                ? "Entre ou crie sua conta gratuita para desenvolver mini-projetos em 15 linguagens, executar previews isolados no Sandbox e salvar tudo na nuvem."
-                : "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no .env.local e faça login para acessar seu estúdio."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {FEATURED_STUDIO_LANGUAGES.map((lang) => {
-              const meta = getLanguageMeta(lang);
-              return (
-                <span
-                  key={lang}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
-                >
-                  <LanguageIcon language={lang} size={14} />
-                  <span>{meta.shortLabel}</span>
-                </span>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Link
-              href="/auth?mode=signup"
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-            >
-              Criar conta gratuita
-            </Link>
-            <Link
-              href="/auth"
-              className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
-            >
-              Entrar
-            </Link>
-          </div>
-        </div>
-      </main>
+      <ProjectsVisitorGate
+        isConfigured={isConfigured}
+        languages={FEATURED_STUDIO_LANGUAGES}
+      />
     );
   }
 
@@ -836,6 +787,8 @@ export function ProjectsWorkspace() {
           </button>
         </div>
       ) : null}
+
+      <GuestDraftImportCard />
 
       {/* Cabeçalho aberto estilo IDE */}
       <header className="flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-center sm:justify-between">

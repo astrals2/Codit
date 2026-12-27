@@ -45,7 +45,7 @@ TCC-Codit/
 ├── AGENTS.md · GEMINI.md · CLAUDE.md            # Regras e protocolos cirúrgicos para agentes de IA
 ├── next.config.ts · vercel.json                 # Static export (`out/`) + Security Headers & CSP Web
 ├── src/
-│   ├── app/                                     # rotas App Router (inclui `/advento`, `/retrospectiva`, `/quiz`, `/p`) + error.tsx, global-error.tsx, not-found.tsx, globals.css
+│   ├── app/                                     # rotas App Router (inclui `/advento`, `/retrospectiva`, `/quiz`, `/p`, `/demo`) + error.tsx, global-error.tsx, not-found.tsx, globals.css
 │   ├── modules/                                 # domínios: admin, ai, auth, classroom, i18n, learning, messaging, notifications, privacy, profiles, sandbox, settings, social, theme, workspace
 │   ├── components/                              # pastas de UI desacopladas da camada de dados
 │   ├── hooks/                                   # use-dialog-a11y.ts, use-visual-viewport.ts
@@ -69,6 +69,7 @@ TCC-Codit/
 | Nota | Conteúdo Técnico Detalhado | Quando Ler Obrigatoriamente |
 | :--- | :--- | :--- |
 | [[ONBOARDING]] | Guia para pessoas novas no projeto: rodar local, comandos, onde fica cada coisa e regras que evitam retrabalho. | **Primeiro dia no projeto.** |
+| [[CODIT_NEXT_EXECUTION]] | Itens P0, P1 e P2 da evolução Codit Next, com aceite, estado e arquivos. | Ao continuar qualquer fatia do Codit Next. |
 | [[STATE]] | Versão `0.1.47`, inventário consolidado de todas as entregas na `master`, pendências externas de secrets e próximos passos. | **No início de qualquer sessão ou planejamento.** |
 | [[Arquitetura]] | Padrões client-first, árvore de providers em `layout.tsx`, 4 motores de execução de código, **matriz de 5 arquivos CSP**, `.env`, Tauri/Instalador e `DEC-XXX`. | Ao alterar build, CSP, runners WASM/iframe, variáveis de ambiente, Tauri ou arquitetura de módulos. |
 | [[Backend]] | Endpoints e payloads das Edge Functions (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`, `ai-gateway`, `storage-cleanup`, `github-bridge`), `/api/v1/health`, 3 buckets Storage, 5 canais Realtime privados e assinaturas das RPCs. | Ao editar Edge Functions, chamadas `supabase.rpc(...)`, uploads Storage, Web Push/FCM ou Realtime. |

@@ -1,0 +1,51 @@
+# Codit Next: execução
+
+Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` com comando ou teste que o prove.
+
+**Estados:** `TODO`, `IN_PROGRESS`, `VERIFIED`, `BLOCKED` (depende do dono ou de aparelho físico).
+**Limites:** nada aqui publica produção, aplica migração em produção, cria cobrança ou faz push na `master`.
+
+## Linha de base (commit `1a8d8f0`)
+
+| Verificação | Resultado |
+| --- | --- |
+| `npx tsc --noEmit` | sem erros |
+| `npx eslint` | 0 erros, 76 avisos |
+| `npx vitest run` | 1735 de 1735 |
+| `npm run test:rls` (Supabase local) | 22 de 22 |
+| `npm run build` | ok |
+| E2E Playwright (Supabase local) | 41 de 41 |
+
+## P0
+
+| ID | Escopo | Depende de | Aceite | Estado | Onde |
+| --- | --- | --- | --- | --- | --- |
+| P0-01 | Demonstração sem conta: 4 exemplos com execução local, meta, pista, voltar ao original | nada | Roda no navegador, sem escrita no banco, sem código na URL | `VERIFIED` | `src/components/demo/`, `src/modules/demo/` |
+| P0-02 | Rascunho local e importação com confirmação depois do cadastro | P0-01 | Cadastro volta para `/demo`; projeto só nasce depois do "Salvar projeto" | `VERIFIED` | `guest-draft-import-card.tsx`, `post-auth-path.ts`, `tests/e2e/guest-demo.spec.ts` |
+| P0-03 | Volta ao fluxo original depois do login e destino `next` seguro | nada | Destino externo recusado em todas as formas testadas | `VERIFIED` | `src/modules/auth/post-auth-path.ts` |
+| P0-04 | Catálogo público de trilhas e lição de amostra | nada | Visitante vê trilhas publicadas e abre uma lição sem conta | `TODO` | `tracks-overview.tsx`, `lesson-workbench.tsx` |
+| P0-05 | Página pública de Turmas com sala demonstrativa rotulada | nada | Dados fictícios identificados como demonstração | `TODO` | `src/components/classroom/` |
+| P0-06 | Home nova: promessa, demonstração, três caminhos, plataformas com tamanho real | P0-01 | Ação principal leva à demonstração; tamanhos conferidos na release | `TODO` | `src/components/home/` |
+| P0-07 | SEO honesto: títulos, OG, canonical, sitemap só com páginas públicas | P0-04, P0-05 | Teste confere sitemap contra as rotas | `TODO` | `src/app/`, `public/sitemap.xml` |
+| P0-08 | README com URLs e linguagens corretas | nada | Linguagens separadas por onde rodam | `TODO` | `README.md` |
+| P0-09 | Barreiras de visitante traduzidas | nada | Nenhum texto em português na tela em inglês | `IN_PROGRESS` | `/projetos` pronto; faltam `/comunidade` e `/mensagens` |
+| P0-10 | Material de divulgação, sem publicar | P0-06 | Capturas reais, textos PT/EN, roteiro de vídeo | `TODO` | `docs/marketing/` |
+
+## P1
+
+| ID | Escopo | Depende de | Aceite | Estado | Onde |
+| --- | --- | --- | --- | --- | --- |
+| P1-01 | Qualidade adaptativa de vídeo e tela, com perfis e histerese | nada | Testes unitários do controlador; indicador simples na chamada | `TODO` | `src/modules/messaging/` |
+| P1-02 | Codit Connect: celular como câmera e microfone, atrás de flag desligada | nada | Código de uso único, token só como hash no banco, RLS testada; `NEEDS_DEVICE_TEST` | `TODO` | migração aditiva, `src/modules/connect/` |
+
+## P2
+
+Replay, Lab, Remote Desk, Octopy Bridge, Showcase, transcrição e SFU: `TODO`, só depois do núcleo e com evidência de uso.
+
+## Como repetir os testes
+
+```bash
+npx supabase start                       # Postgres local com todas as migrações
+npm run test:rls
+npm run build && npm run test:e2e        # exige as NEXT_PUBLIC_SUPABASE_* locais no build
+```

@@ -51,6 +51,7 @@ import {
   hasPendingPasswordRecoveryRequest,
   resolvePostAuthDestination,
 } from "@/modules/auth/password-recovery";
+import { consumePostAuthPath } from "@/modules/auth/post-auth-path";
 
 export interface AuthContextValue {
   user: User | null;
@@ -169,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const destination = resolvePostAuthDestination({
         otpType: parsed.kind === "token_hash" ? parsed.type : null,
         recoveryRequested: consumePasswordRecoveryRequest(),
+        returnPath: consumePostAuthPath(),
       });
 
       if (isCapacitorNative()) {

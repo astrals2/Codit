@@ -3,7 +3,8 @@
 ## 1. Status de Build, Release & Qualidade (`v0.1.61`)
 
 - **Versão sincronizada em todas as plataformas:** `0.1.61` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.61"` / `versionCode 62`).
-- **Pendente antes de publicar a v0.1.61:** 4 migrações novas (`20261229000001`–`000004`) ainda não aplicadas em produção, e redeploy de `send-push` e `storage-cleanup`.
+- **v0.1.61 em produção (conferido por leitura em 2026-12-27):** as migrações até `20261229000004` estão aplicadas, e `send-push` e `storage-cleanup` foram atualizadas em 2026-12-26.
+- **Codit Next (branch `claude/modest-shannon-y6vyg5`):** andamento por item em [[CODIT_NEXT_EXECUTION]].
 - **Artefatos de distribuição (`siriuszzz17/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
   - Desktop Windows: `Codit_0.1.60_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.

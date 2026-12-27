@@ -16,6 +16,11 @@ import {
 } from "@/lib/native-oauth";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useIsOnline } from "@/lib/use-is-online";
+import {
+  consumePostAuthPath,
+  rememberPostAuthPath,
+  toSafeInternalPath,
+} from "@/modules/auth/post-auth-path";
 import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
@@ -64,13 +69,14 @@ function getModeQuerySnapshot(): AuthMode | null {
   return null;
 }
 
-/** Destino depois do login: só caminhos internos (`/x`, nunca `//host`). */
+function readNextParam(): string | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search).get("next");
+}
+
+/** Destino depois do login neste mesmo documento. */
 function readPostAuthPath(): string {
-  if (typeof window === "undefined") return "/conta";
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
-    ? next
-    : "/conta";
+  return toSafeInternalPath(readNextParam()) ?? "/conta";
 }
 
 function getServerModeQuerySnapshot(): AuthMode | null {
@@ -390,6 +396,8 @@ export function AuthScreen() {
     }
 
     setSubmittingAction("email");
+    // A confirmação por e-mail volta por /auth/callback, sem o `next` da URL.
+    rememberPostAuthPath(readNextParam());
     recordErrorTelemetryDecision(shareErrorReports, CURRENT_PRIVACY_VERSION);
     try {
       const result = await signUpWithEmail(parsed.data, client);
@@ -406,6 +414,7 @@ export function AuthScreen() {
         setPassword("");
         setConfirmPassword("");
       } else {
+        consumePostAuthPath();
         router.push(readPostAuthPath());
       }
     } catch (error) {
@@ -443,6 +452,7 @@ export function AuthScreen() {
 
     setOAuthProvider(provider);
     setSubmittingAction(provider);
+    rememberPostAuthPath(readNextParam());
     try {
       const result = await signInWithOAuthProvider(provider, client);
       if (result.mode === "external_desktop") {

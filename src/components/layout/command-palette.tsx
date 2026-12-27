@@ -55,6 +55,13 @@ export const COMMAND_ROUTE_ITEMS: readonly CommandRouteItem[] = [
     requiresAuth: AUTH_ONLY_HREFS.has(item.href),
   })),
   {
+    id: "route:/demo",
+    label: "Demonstração do estúdio",
+    description: "Escreva e rode código sem criar conta",
+    href: "/demo",
+    keywords: ["demo", "demonstracao", "experimentar", "testar", "exemplo", "try"],
+  },
+  {
     id: "route:/privacidade",
     label: "Política de Privacidade",
     description: "Política de privacidade e direitos da conta",

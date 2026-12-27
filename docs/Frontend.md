@@ -198,3 +198,8 @@
 - Chamadas (`modules/messaging/voice-call/`): `call-room-observer.ts` (ligação em andamento), `microphone-session.ts`, `use-call-continuity.ts` (segundo plano).
 - Mensagens (`components/messaging/workspace/`): `use-open-conversation`, `use-thread-messages`, `use-chat-scroll`, `use-message-jump`; a fila é enviada por `chat-outbox-sync.tsx`.
 - `dark:` segue `data-color-mode` e vale dentro de `.codit-code-surface`. Texto do Octopy usa `--octopy-accent-text`. O contraste do tema claro é medido por `tests/e2e/light-theme.spec.ts`.
+
+## Demonstração sem conta (2026-12-27)
+- **Rota `/demo`:** `DemoStudio` escolhe o exemplo (`src/modules/demo/demo-examples.ts`) e `DemoWorkbench` edita e roda. Página usa `SandboxFrame`; JavaScript, Python e SQL usam `runChatSnippet` (local). Nunca chama `code-runner` nem grava no banco.
+- **Rascunho:** `guest-draft.ts`, um por exemplo em `codit:demo-draft:v1:<exemplo>`, validade de 30 dias. "Criar conta e salvar" marca `importRequested`; `GuestDraftImportCard` (em `/demo` e `/projetos`) pergunta antes de criar o projeto privado.
+- **Volta depois do login:** `post-auth-path.ts` valida o `next` (`toSafeInternalPath`) e o guarda por 1 hora em `codit:auth:next:v1` para OAuth e confirmação por e-mail.

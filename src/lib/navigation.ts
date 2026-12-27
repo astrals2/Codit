@@ -184,6 +184,7 @@ export function resolveRouteTitleKey(
   if (normalizedPath.startsWith("/termos")) return "nav.route.terms";
   if (normalizedPath.startsWith("/certificado")) return "nav.route.certificate";
   if (normalizedPath === "/p") return "studioPlus.publicPage.routeTitle";
+  if (normalizedPath === "/demo") return "nav.route.demo";
   if (normalizedPath.startsWith("/admin")) return "nav.route.admin";
   if (normalizedPath.startsWith("/auth")) return "nav.route.auth";
   if (normalizedPath.startsWith("/offline")) return "nav.route.offline";
@@ -204,6 +205,7 @@ export function resolveRouteTitle(pathname: string | null | undefined): string {
   if (normalizedPath.startsWith("/termos")) return "Termos de Uso";
   if (normalizedPath.startsWith("/certificado")) return "Certificado";
   if (normalizedPath === "/p") return "Projeto público";
+  if (normalizedPath === "/demo") return "Demonstração";
   if (normalizedPath.startsWith("/admin")) return "Painel Admin";
   if (normalizedPath.startsWith("/auth")) return "Entrar";
   if (normalizedPath.startsWith("/offline")) return "Offline";
