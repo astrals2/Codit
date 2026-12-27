@@ -3822,6 +3822,11 @@ export const PT_BR_DICTIONARY = {
   "home.progress.loadFailedDetail": "Ele continua salvo. Confira sua conexão e tente de novo.",
   "auth.keptSignedIn": "O servidor de contas não respondeu. Você continua conectado e vamos tentar de novo.",
   "call.endedConversationUnavailable": "A chamada foi encerrada porque a conversa não está mais disponível.",
+  "callStage.zoomArea": "{{name}}. Use + e - para o zoom, 0 para voltar e as setas para mover.",
+  "callStage.zoomIn": "Aumentar a tela",
+  "callStage.zoomOut": "Diminuir a tela",
+  "callStage.zoomReset": "Voltar a tela ao tamanho normal",
+  "callStage.floatingWindow": "Janela flutuante",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

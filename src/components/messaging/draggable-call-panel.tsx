@@ -163,7 +163,7 @@ export function DraggableCallPanel({
   return (
     <aside
       ref={panelRef}
-      aria-label={label}
+      aria-label={label ?? t("draggableCall.callInProgressDragItOr")}
       tabIndex={0}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

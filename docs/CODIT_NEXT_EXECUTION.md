@@ -50,6 +50,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P1-06 | Turma do começo ao fim (jornada E): criar, entrar, acompanhar e pedir ajuda; a lista do professor se atualiza sozinha | nada | Professor de outra turma não vê nada | `VERIFIED` | `classrooms-workspace.tsx`, `tests/e2e/classroom-journey.spec.ts` |
 | P1-07 | Falhas do servidor: sem carregamento infinito, sem mensagem falsa e sem desconectar por rede ruim | nada | Banco com erro e banco mudo em 8 telas; token vencido com servidor de contas fora do ar | `VERIFIED` | `fetch-with-deadline.ts`, `stored-session.ts`, `tests/e2e/database-down.spec.ts` |
 | P1-08 | Removido do grupo para de ouvir a chamada, mesmo com aplicativo modificado | nada | Reproduzido antes da correção; três contas em chamada real | `VERIFIED` | `use-call-inbox-channel.ts`, `tests/e2e/group-call-removal.spec.ts` |
+| P1-09 | Aproximar, arrastar e destacar em janela a tela compartilhada | P1-02 | Duas contas, tela transmitida, pinça de dois dedos | `VERIFIED` (navegador; iPhone e APK: `NEEDS_DEVICE_TEST`) | `zoomable-screen.tsx`, `screen-zoom.ts`, `tests/e2e/shared-screen.spec.ts` |
 
 ## P2
 

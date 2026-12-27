@@ -11,6 +11,7 @@ import {
   CallDiagnosticsPanel,
   CallQualityButton,
 } from "@/components/messaging/call-diagnostics-panel";
+import { ZoomableScreen } from "@/components/messaging/zoomable-screen";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -68,6 +69,9 @@ function StreamVideoElement({
     void element.play().catch(() => undefined);
 
     return () => {
+      if (document.pictureInPictureElement === element) {
+        void document.exitPictureInPicture().catch(() => undefined);
+      }
       element.srcObject = null;
     };
   }, [stream, targetRef]);
@@ -89,27 +93,62 @@ function PrimaryVideoCard({
   feed,
   speaking,
   compact,
+  zoomControlsSide = "left",
   onPin,
 }: {
   feed: VideoFeedItem;
   speaking: boolean;
   compact?: boolean;
+  zoomControlsSide?: "left" | "right";
   onPin?: () => void;
 }) {
   const { t } = useI18n();
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   // Prévia da própria tela dentro do app captura a si mesma (efeito túnel/corrompido).
   const hideLivePreview = feed.isLocal && feed.kind === "screen";
 
-  function handleFullscreen() {
-    const element = videoRef.current;
-    if (element && typeof element.requestFullscreen === "function") {
-      void element.requestFullscreen().catch(() => undefined);
-    }
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(
+        cardRef.current !== null && document.fullscreenElement === cardRef.current,
+      );
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // O cartão inteiro vai para a tela cheia: o vídeo sozinho perderia os controles de zoom.
+  function toggleFullscreen() {
+    const change = isFullscreen
+      ? document.exitFullscreen()
+      : cardRef.current?.requestFullscreen();
+    void change?.catch(() => undefined);
   }
+
+  function toggleFloatingWindow() {
+    const element = videoRef.current;
+    const change =
+      document.pictureInPictureElement === element
+        ? document.exitPictureInPicture()
+        : element?.requestPictureInPicture();
+    void change?.catch(() => undefined);
+  }
+
+  const video = (
+    <StreamVideoElement
+      stream={feed.stream}
+      mirror={feed.mirror}
+      objectFit={feed.kind === "screen" ? "contain" : "cover"}
+      videoRefExternal={videoRef}
+    />
+  );
+  const overlayButtonClass =
+    "rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20";
 
   return (
     <div
+      ref={cardRef}
       className={`relative overflow-hidden rounded-lg border bg-black  transition-colors ${
         speaking
           ? "border-[var(--status-success)]/80 ring-2 ring-[var(--status-success)]/30"
@@ -118,7 +157,7 @@ function PrimaryVideoCard({
     >
       <div
         className={`relative w-full bg-black ${
-          compact ? "h-[min(15vh,9rem)]" : "h-[min(28vh,18rem)]"
+          isFullscreen ? "h-full" : compact ? "h-[min(15vh,9rem)]" : "h-[min(28vh,18rem)]"
         }`}
       >
         {hideLivePreview ? (
@@ -129,13 +168,12 @@ function PrimaryVideoCard({
               {t("callStage.thePreviewIsHiddenToAvoid")}
             </p>
           </div>
+        ) : feed.kind === "screen" ? (
+          <ZoomableScreen name={feed.label} controlsSide={zoomControlsSide}>
+            {video}
+          </ZoomableScreen>
         ) : (
-          <StreamVideoElement
-            stream={feed.stream}
-            mirror={feed.mirror}
-            objectFit={feed.kind === "screen" ? "contain" : "cover"}
-            videoRefExternal={videoRef}
-          />
+          video
         )}
 
         {/* Barra superior translúcida */}
@@ -156,20 +194,25 @@ function PrimaryVideoCard({
               <button
                 type="button"
                 onClick={onPin}
-                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+                className={overlayButtonClass}
               >
                 {t("callStage.spotlight")}
               </button>
             ) : null}
-            {hideLivePreview ? null : (
+            {!hideLivePreview && feed.kind === "screen" && document.pictureInPictureEnabled ? (
               <button
                 type="button"
-                onClick={handleFullscreen}
-                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+                onClick={toggleFloatingWindow}
+                className={overlayButtonClass}
               >
-                {t("studio.fullscreen.enter")}
+                {t("callStage.floatingWindow")}
               </button>
-            )}
+            ) : null}
+            {!hideLivePreview && document.fullscreenEnabled ? (
+              <button type="button" onClick={toggleFullscreen} className={overlayButtonClass}>
+                {t(isFullscreen ? "studio.fullscreen.exitShort" : "studio.fullscreen.enter")}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -595,7 +638,9 @@ export function CallStagePanel({
               </div>
             ) : primaryFeed ? (
               <PrimaryVideoCard
+                key={primaryFeed.key}
                 feed={primaryFeed}
+                zoomControlsSide={pipCorner === "bl" ? "right" : "left"}
                 speaking={speakingSet.has(primaryFeed.userId)}
               />
             ) : null}
