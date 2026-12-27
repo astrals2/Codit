@@ -2153,6 +2153,137 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(deleted ?? []).toHaveLength(0);
   });
 
+  describe("nivelamento de trilha", () => {
+    const suffix = Math.random().toString(36).slice(2, 8);
+    const language = "go";
+    const ids: Record<"beginner" | "intermediate" | "advanced", string> = {
+      beginner: "",
+      intermediate: "",
+      advanced: "",
+    };
+    const right = [0, 1, 2, 0, 1];
+    const wrong = [1, 0, 0, 1, 0];
+
+    beforeAll(async () => {
+      for (const difficulty of ["beginner", "intermediate", "advanced"] as const) {
+        const { data, error } = await admin
+          .from("tracks")
+          .insert({
+            slug: `nivel-${difficulty}-${suffix}`,
+            title: `Nível ${difficulty}`,
+            description: "Trilha de teste",
+            language,
+            difficulty,
+            category: "programming",
+            is_published: true,
+          })
+          .select("id")
+          .single();
+        expect(error).toBeNull();
+        ids[difficulty] = (data as { id: string }).id;
+        const lesson = await admin.from("lessons").insert({
+          track_id: ids[difficulty],
+          slug: `nivel-licao-${difficulty}-${suffix}`,
+          title: "Lição",
+          order_index: 1,
+          is_published: true,
+        });
+        expect(lesson.error).toBeNull();
+        const questions = await admin.from("track_exam_questions").insert(
+          right.map((correct_index, index) => ({
+            track_id: ids[difficulty],
+            position: index + 1,
+            prompt: `Questão ${index + 1}`,
+            options: ["a", "b", "c"],
+            correct_index,
+          })),
+        );
+        expect(questions.error).toBeNull();
+      }
+    });
+
+    afterAll(async () => {
+      await admin.from("tracks").delete().in("id", Object.values(ids));
+    });
+
+    async function unlocked(actor: TestActor, trackId: string) {
+      const { data } = await actor.client.rpc("get_track_unlock_states");
+      return (data as { track_id: string; is_unlocked: boolean; is_completed: boolean; exam_passed: boolean }[])
+        .find((row) => row.track_id === trackId)!;
+    }
+
+    it("abre um nível de cada vez, sem gabarito, conclusão, XP nem certificado", async () => {
+      const actor = await createSignedInActor("nivel");
+      const place = (id: string, answers: number[]) =>
+        actor.client.rpc("submit_track_placement", { p_track_id: id, p_answers: answers });
+
+      const exam = await actor.client.rpc("get_track_placement", { p_track_id: ids.beginner });
+      expect(exam.error).toBeNull();
+      expect((exam.data as { questions: unknown[] }).questions).toHaveLength(5);
+      expect(JSON.stringify(exam.data)).not.toMatch(/correct_index|explanation/);
+
+      // Não dá para pular direto para a prova da intermediária.
+      const early = await actor.client.rpc("get_track_placement", { p_track_id: ids.intermediate });
+      expect(early.data).toMatchObject({ is_unlocked: false, questions: [] });
+      expect((await place(ids.intermediate, right)).error).not.toBeNull();
+
+      expect((await place(ids.beginner, [0, 1])).error).not.toBeNull();
+      expect((await place(ids.beginner, [0, 1, 2, 0, 9])).error).not.toBeNull();
+
+      const passed = await place(ids.beginner, right);
+      expect(passed.error).toBeNull();
+      expect(passed.data).toMatchObject({ passed: true, score: 5, review: [] });
+      const opened = (passed.data as { unlocked_tracks: { id: string }[] }).unlocked_tracks;
+      expect(opened[0]!.id).toBe(ids.intermediate);
+      expect(opened.map((item) => item.id)).not.toContain(ids.advanced);
+
+      const beginner = await unlocked(actor, ids.beginner);
+      expect(beginner).toMatchObject({ is_completed: false, exam_passed: false });
+      expect((await unlocked(actor, ids.intermediate)).is_unlocked).toBe(true);
+      expect((await unlocked(actor, ids.advanced)).is_unlocked).toBe(false);
+
+      const { data: profile } = await actor.client.from("profiles").select("xp_total").eq("id", actor.id).single();
+      expect(profile).toMatchObject({ xp_total: 0 });
+      const attempts = await admin.from("track_exam_attempts").select("id").eq("user_id", actor.id);
+      expect(attempts.data).toEqual([]);
+      const activity = await admin.from("activity_events").select("id").eq("user_id", actor.id);
+      expect(activity.data ?? []).toEqual([]);
+
+      expect((await place(ids.beginner, right)).error).not.toBeNull();
+      expect((await place(ids.intermediate, right)).error).toBeNull();
+      expect((await unlocked(actor, ids.advanced)).is_unlocked).toBe(true);
+    });
+
+    it("reprovação espera, não vaza acertos, e ninguém grava ou lê a tentativa de outra pessoa", async () => {
+      const actor = await createSignedInActor("nivel2");
+      const failed = await actor.client.rpc("submit_track_placement", {
+        p_track_id: ids.beginner,
+        p_answers: wrong,
+      });
+      expect(failed.data).toMatchObject({ passed: false, review: [], unlocked_tracks: [] });
+      expect((failed.data as { retry_after: string | null }).retry_after).not.toBeNull();
+      const again = await actor.client.rpc("submit_track_placement", {
+        p_track_id: ids.beginner,
+        p_answers: right,
+      });
+      expect(again.error).not.toBeNull();
+      expect((await unlocked(actor, ids.intermediate)).is_unlocked).toBe(false);
+
+      const forged = await actor.client.from("track_placement_attempts").insert({
+        user_id: actor.id,
+        track_id: ids.beginner,
+        score: 5,
+        total: 5,
+        passed: true,
+      });
+      expect(forged.error).not.toBeNull();
+      const other = await userB.client.from("track_placement_attempts").select("id").eq("user_id", actor.id);
+      expect(other.data).toEqual([]);
+      expect((await anon.rpc("get_track_placement", { p_track_id: ids.beginner })).error).not.toBeNull();
+      expect((await anon.from("track_placement_attempts").select("id")).error).not.toBeNull();
+    });
+  });
+
   describe("Codit Connect (celular como câmera e microfone)", () => {
     let owner: TestActor;
     let friend: TestActor;

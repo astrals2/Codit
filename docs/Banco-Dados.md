@@ -300,3 +300,6 @@ Exclusão de conta com conversas, dia de estudo em Brasília (liga semanal e cot
 
 ## Leituras sem conta (`20261230000002`, ainda não aplicada em produção)
 Tira de `anon` a leitura de `public_profiles`, `profile_portfolios`, `user_badges`, `get_profile_friend_count` e `get_study_heatmap`: a tela já exigia conta, mas a API listava todos os perfis com a chave pública do site. Seguem abertos trilhas e lições publicadas, `get_public_project`, `verify_track_certificate` e avisos. Só mexe em privilégios; o cabeçalho traz o desfazer.
+
+## Nivelamento (`20261230000003`, ainda não aplicada em produção)
+`get_track_placement` e `submit_track_placement` usam as questões da mini prova antes das lições (80%, espera crescente após erro). A tentativa fica em `track_placement_attempts` (cada pessoa só lê a sua, ninguém grava direto) e só muda `_track_unlock_states`: abre o próximo nível e dispensa o tutorial. Não conclui a trilha nem dá XP, emblema, certificado ou atividade, e nunca devolve gabarito. Vale para trilha pública iniciante ou já liberada, um nível de cada vez.

@@ -220,3 +220,6 @@ Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t
 
 ## Peso inicial (2026-12-27)
 `mapFilePathToEditorLanguage` mora em `components/sandbox/editor-language.ts`: importar de `sandbox-code-editor.tsx` fora de um `dynamic()` leva o CodeMirror (150 KB) para o carregamento inicial. `QuickPracticeModal` também só baixa ao abrir.
+
+## Nivelamento
+`/trilhas/prova?trilha=<slug>&nivelamento=1` reaproveita `track-exam.tsx`. Entradas: painel de quem já programa (`onboarding/placement-picker.tsx`) e aviso de trilha bloqueada (`pickPlacementTrack` em `track-unlock.ts` escolhe a prova que abre a trilha). Teste: `tests/e2e/placement.spec.ts`, só com teclado.

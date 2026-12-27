@@ -49,6 +49,9 @@ test.describe("Página inicial", () => {
       await expect(question).toBeVisible();
       await expect(page.locator("#estudio")).toHaveCount(0);
       await page.getByRole("button", { name: /Já sei programar/ }).click();
+      // Segundo passo opcional: provar o que já sabe ou ir direto aos projetos.
+      await expect(page.getByRole("heading", { name: "Qual linguagem você já conhece?" })).toBeVisible();
+      await page.getByRole("link", { name: "Ir para os projetos" }).click();
       await expect(page).toHaveURL(/\/projetos/);
 
       await page.goto("/");

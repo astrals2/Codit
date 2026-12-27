@@ -30,6 +30,10 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P0-08 | README com URLs e linguagens corretas | nada | Linguagens separadas por onde rodam | `VERIFIED` | `README.md`, `SECURITY.md` |
 | P0-09 | Barreiras de visitante traduzidas | nada | Nenhum texto em português na tela em inglês | `VERIFIED` | `sign-in-gate.tsx`, usado em `/comunidade`, `/mensagens`, `/conta`, perfil e abas de `/trilhas` |
 | P0-11 | Primeira visita com conta: pergunta de objetivo que dá para pular, painel e projetos recentes | P0-06 | A pergunta aparece uma vez e leva ao lugar certo | `VERIFIED` | `src/components/onboarding/goal-picker.tsx`, `src/modules/sandbox/recent-projects.ts` |
+| P0-12 | Nivelamento corrigido no servidor para quem já programa: escolhe a linguagem, passa em 4 de 5 e abre o próximo nível | migração `20261230000003` | Sem XP, emblema, certificado nem gabarito; espera após erro; jornada só com teclado | `VERIFIED` no banco local, sem aplicar em produção | `placement-picker.tsx`, `track-exam.tsx`, `tests/e2e/placement.spec.ts`, `tests/rls/` |
+| P0-13 | Telas com conta em inglês, com trava contra texto fixo novo | nada | 25 rotas × 6 tamanhos sem estouro, axe limpo | `VERIFIED` (faltam abas de admin e mensagens de erro de serviços) | `src/modules/i18n/`, `tests/unit/i18n-hardcoded-text.test.ts` |
+| P0-14 | API sem listar perfis para quem não tem conta | migração `20261230000002` | RLS testada; 15 rotas de visitante sem leitura negada | `VERIFIED` no banco local, sem aplicar em produção | `docs/Banco-Dados.md` |
+| P0-15 | JavaScript inicial menor em `/trilhas` (816 para 571 KB) e sem salto de layout | nada | Medido em laboratório, mediana de 3 | `VERIFIED`; LCP de visitante ainda em 5,4 s na rede simulada | `editor-language.ts`, `tracks-overview.tsx` |
 | P0-10 | Material de divulgação, sem publicar | P0-06 | Capturas reais, textos PT/EN, roteiro de vídeo | `TODO` | `docs/marketing/` |
 
 ## P1

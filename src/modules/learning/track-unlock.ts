@@ -78,6 +78,34 @@ export function listUnlockingTracks<T extends TrackLike>(track: TrackLike, track
   return tracksAt(tracks, track.language, "beginner");
 }
 
+/**
+ * Trilha cujo nivelamento abre `track`: a do nível anterior quando já dá para
+ * fazê-lo; senão, um nível abaixo. O servidor aceita trilha pública com prova
+ * que seja iniciante ou já esteja liberada.
+ */
+export function pickPlacementTrack<T extends TrackLike>(
+  track: TrackLike,
+  tracks: readonly T[],
+  map: TrackUnlockMap | null,
+): T | null {
+  const unlock = resolveTrackUnlock(map, track.id);
+  if (!map || unlock.isUnlocked) return null;
+  const candidates =
+    unlock.lockReason === "tutorial"
+      ? tracks.filter((item) => isTutorialTrack(item))
+      : listUnlockingTracks(track, tracks);
+  const withExam = candidates.filter((item) => resolveTrackUnlock(map, item.id).examQuestionCount > 0);
+  const ready = withExam.find(
+    (item) => item.difficulty === "beginner" || resolveTrackUnlock(map, item.id).isUnlocked,
+  );
+  if (ready) return ready;
+  for (const item of withExam) {
+    const below = pickPlacementTrack(item, tracks, map);
+    if (below) return below;
+  }
+  return null;
+}
+
 export function toTrackUnlockMap(rows: readonly TrackUnlockStateRow[]): TrackUnlockMap {
   const map = new Map<string, TrackUnlockInfo>();
   for (const row of rows) {

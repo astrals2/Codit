@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PlacementPicker } from "@/components/onboarding/placement-picker";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/modules/auth/auth-provider";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
@@ -14,21 +15,28 @@ import {
   type OnboardingGoal,
 } from "@/modules/onboarding/onboarding-goal";
 
-/** Primeira visita com conta: uma pergunta, que leva direto ao lugar certo. */
+/** Primeira visita com conta: uma pergunta, que leva direto ao lugar certo. Quem já programa escolhe a linguagem. */
 export function GoalPicker({ userId }: { userId: string }) {
   const { t } = useI18n();
   const { profile } = useAuth();
   const router = useRouter();
   const [answered, setAnswered] = useState(() => isGoalAnswered(userId));
+  const [askingLevel, setAskingLevel] = useState(false);
   if (answered || !profile || profile.onboarding_completed_at || (profile.xp_total ?? 0) > 0) {
     return null;
   }
 
   function choose(goal: OnboardingGoal | "skipped") {
     answerGoal(userId, goal);
+    if (goal === "build") {
+      setAskingLevel(true);
+      return;
+    }
     setAnswered(true);
     if (goal !== "skipped") router.push(ONBOARDING_GOAL_HREF[goal]);
   }
+
+  if (askingLevel) return <PlacementPicker onDismiss={() => setAnswered(true)} />;
 
   return (
     <section

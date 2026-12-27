@@ -1720,6 +1720,9 @@ export type TrackExamAttemptRow = {
   created_at: string;
 };
 
+/** Nivelamento (20261230000003): abre níveis, não conclui a trilha. */
+export type TrackPlacementAttemptRow = Omit<TrackExamAttemptRow, "answers">;
+
 export type TrackExamQuestionPublic = {
   position: number;
   prompt: string;
@@ -2597,6 +2600,12 @@ export type Database = {
       };
       track_exam_attempts: {
         Row: TrackExamAttemptRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      track_placement_attempts: {
+        Row: TrackPlacementAttemptRow;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -3686,6 +3695,14 @@ export type Database = {
         Returns: GetTrackExamRpcResult;
       };
       submit_track_exam: {
+        Args: { p_track_id: string; p_answers: number[] };
+        Returns: SubmitTrackExamRpcResult;
+      };
+      get_track_placement: {
+        Args: { p_track_id: string };
+        Returns: GetTrackExamRpcResult;
+      };
+      submit_track_placement: {
         Args: { p_track_id: string; p_answers: number[] };
         Returns: SubmitTrackExamRpcResult;
       };
