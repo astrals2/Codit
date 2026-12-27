@@ -6,6 +6,7 @@ import {
   SupabaseConfigError,
 } from "@/lib/supabase/config";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchWithDeadline } from "@/lib/supabase/fetch-with-deadline";
 import { keepRealtimeAlive } from "@/lib/supabase/realtime-keepalive";
 
 export type CoditSupabaseClient = SupabaseClient<Database>;
@@ -39,6 +40,7 @@ export function getSupabaseClient(): CoditSupabaseClient | null {
       detectSessionInUrl: detectSession,
       storageKey: AUTH_STORAGE_KEY,
     },
+    global: { fetch: fetchWithDeadline },
     // O relógio da página é estrangulado em segundo plano; no Worker o
     // heartbeat segue no ritmo e o servidor não derruba a conexão.
     realtime: { worker: isBrowser && typeof Worker !== "undefined" },

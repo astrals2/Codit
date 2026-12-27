@@ -384,7 +384,7 @@ export function TracksOverview() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={currentStreak > 0 ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"}>
                   <path d="M12 2c.6 3.2 2.4 5 4.2 6.9C18 10.8 19.5 12.7 19.5 15.5A7.5 7.5 0 0 1 4.5 15.5c0-2.3 1-4 2.4-5.5.3 1.6 1.2 2.7 2.4 3.2C9 9 10.4 5.3 12 2Z" />
                 </svg>
-                <span className="codit-num">{currentStreak}</span>
+                <span className="codit-num">{profile ? currentStreak : "–"}</span>
                 <span className="sr-only">{t("learning.stats.streak")}</span>
               </button>
               <button
@@ -396,7 +396,7 @@ export function TracksOverview() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="text-[var(--status-warning)]">
                   <path d="M13 2 4.1 12.7a.6.6 0 0 0 .5 1h6.4l-1 8.3L18.9 11.3a.6.6 0 0 0-.5-1H12z" />
                 </svg>
-                <span className="codit-num">{xpTotal}</span>
+                <span className="codit-num">{profile ? xpTotal : "–"}</span>
                 <span className="text-xs font-medium text-[var(--text-muted)]">XP</span>
               </button>
             </>

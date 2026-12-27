@@ -3805,6 +3805,22 @@ export const PT_BR_DICTIONARY = {
   "studio.collab.unsharedBody": "A pessoa dona do projeto ainda não recebeu suas últimas mudanças. Espere a conexão voltar ou exporte o projeto antes de sair.",
   "studio.collab.unsharedLeave": "Sair e perder",
   "studio.collab.unsharedStay": "Continuar aqui",
+  "lesson.hints.title": "Dicas",
+  "lesson.hints.help": "A primeira você abre quando quiser. As outras liberam conforme você tenta.",
+  "lesson.hints.open": "Abrir dica {{level}}",
+  "lesson.hints.opening": "Abrindo...",
+  "lesson.hints.waitOne": "Libera depois de mais 1 tentativa.",
+  "lesson.hints.waitMany": "Libera depois de mais {{count}} tentativas.",
+  "lesson.hints.previousFirst": "Abra a dica anterior primeiro.",
+  "lesson.hints.costsXp": "Mostra quase toda a solução. Com ela, a lição vale metade do XP.",
+  "lesson.hints.needsAccount": "Crie uma conta para abrir as próximas. É de graça.",
+  "lesson.hints.failed": "Não foi possível abrir a dica. Confira sua conexão e tente de novo.",
+  "lesson.openFailed": "Não foi possível abrir a lição.",
+  "classroom.loadFailed": "Não foi possível carregar suas turmas.",
+  "classroom.loadFailedDetail": "Suas turmas continuam salvas. Confira sua conexão e tente de novo.",
+  "home.progress.loadFailed": "Não foi possível carregar seu progresso.",
+  "home.progress.loadFailedDetail": "Ele continua salvo. Confira sua conexão e tente de novo.",
+  "auth.keptSignedIn": "O servidor de contas não respondeu. Você continua conectado e vamos tentar de novo.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

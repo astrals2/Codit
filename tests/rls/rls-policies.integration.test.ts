@@ -2284,6 +2284,111 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     });
   });
 
+  describe("dicas da lição", () => {
+    const suffix = Math.random().toString(36).slice(2, 8);
+    let trackId = "";
+    let lessonId = "";
+    type Hint = { hint_level: number; content: string | null; attempts_needed: number | null };
+
+    beforeAll(async () => {
+      const track = await admin
+        .from("tracks")
+        .insert({
+          slug: `dicas-${suffix}`,
+          title: "Dicas",
+          description: "Trilha de teste",
+          language: "javascript",
+          difficulty: "beginner",
+          category: "tutorial",
+          is_published: true,
+        })
+        .select("id")
+        .single<{ id: string }>();
+      trackId = track.data!.id;
+      const lesson = await admin
+        .from("lessons")
+        .insert({
+          track_id: trackId,
+          slug: `dicas-licao-${suffix}`,
+          title: "Lição",
+          language: "javascript",
+          order_index: 1,
+          xp_reward: 40,
+          is_published: true,
+          hints: [1, 2, 3].map((level) => ({ level, title: `T${level}`, content: `texto ${level}` })),
+          test_cases: [{ id: "a", label: "a", expression: "f()", expected: 1 }],
+        })
+        .select("id")
+        .single<{ id: string }>();
+      expect(lesson.error).toBeNull();
+      lessonId = lesson.data!.id;
+    });
+
+    afterAll(async () => {
+      await admin.from("tracks").delete().eq("id", trackId);
+    });
+
+    const hintsOf = (client: SupabaseClient, level?: number) =>
+      client.rpc("get_lesson_hints", {
+        p_lesson_id: lessonId,
+        ...(level ? { p_open_level: level } : {}),
+      });
+    const texts = (data: unknown) => (data as Hint[]).map((hint) => hint.content);
+    const attempt = (actor: TestActor, passed: boolean) =>
+      actor.client.rpc("record_lesson_attempt", {
+        p_lesson_id: lessonId,
+        p_code: "function f() { return 1; }",
+        p_passed: passed,
+        p_passed_cases: passed ? 1 : 0,
+        p_total_cases: 1,
+        p_hint_level_used: 0,
+        p_failed_case_ids: passed ? [] : ["a"],
+      });
+
+    it("abre uma por vez conforme as tentativas, e a última corta o XP mesmo com cliente mentindo", async () => {
+      const actor = await createSignedInActor("dicas");
+      expect(texts((await hintsOf(actor.client)).data)).toEqual([null, null, null]);
+      expect((await actor.client.from("lessons").select("hints").eq("id", lessonId)).error).not.toBeNull();
+
+      for (const level of [2, 3, 4]) expect((await hintsOf(actor.client, level)).error).not.toBeNull();
+      expect(texts((await hintsOf(actor.client, 1)).data)).toEqual(["texto 1", null, null]);
+      expect((await hintsOf(actor.client, 2)).error?.message).toBe("LESSON_HINT_LOCKED");
+
+      await attempt(actor, false);
+      expect(texts((await hintsOf(actor.client, 2)).data)).toEqual(["texto 1", "texto 2", null]);
+      const waiting = (await hintsOf(actor.client)).data as Hint[];
+      expect(waiting.map((hint) => hint.attempts_needed)).toEqual([0, 0, 2]);
+      expect((await hintsOf(actor.client, 3)).error).not.toBeNull();
+
+      await attempt(actor, false);
+      await attempt(actor, false);
+      expect(texts((await hintsOf(actor.client, 3)).data)).toEqual(["texto 1", "texto 2", "texto 3"]);
+
+      const passed = await attempt(actor, true);
+      expect(passed.data).toMatchObject({ xp_earned: 20 });
+      expect((passed.data as { badges: string[] }).badges).not.toContain("no_hint_solver");
+    });
+
+    it("sem dica o XP é inteiro, e a lição concluída mostra todas", async () => {
+      const actor = await createSignedInActor("dicas2");
+      const passed = await attempt(actor, true);
+      expect(passed.data).toMatchObject({ xp_earned: 40 });
+      expect((passed.data as { badges: string[] }).badges).toContain("no_hint_solver");
+      expect(texts((await hintsOf(actor.client)).data)).toEqual(["texto 1", "texto 2", "texto 3"]);
+    });
+
+    it("visitante abre só a primeira, e ninguém lê dica de lição não publicada", async () => {
+      const guest = (await hintsOf(anon, 1)).data as Hint[];
+      expect(texts(guest)).toEqual(["texto 1", null, null]);
+      expect(guest.map((hint) => hint.attempts_needed)).toEqual([0, null, null]);
+      expect((await hintsOf(anon, 2)).error).not.toBeNull();
+
+      await admin.from("lessons").update({ is_published: false }).eq("id", lessonId);
+      expect((await hintsOf(anon, 1)).data).toEqual([]);
+      await admin.from("lessons").update({ is_published: true }).eq("id", lessonId);
+    });
+  });
+
   describe("sala ao vivo do projeto", () => {
     async function canJoin(actor: TestActor, topic: string): Promise<boolean> {
       const channel = actor.client.channel(topic, { config: { private: true } });

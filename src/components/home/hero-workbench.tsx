@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { TodayPanel } from "@/components/today/today-panel";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { TintedCode } from "@/components/home/tinted-code";
 import { useAuth } from "@/modules/auth/auth-provider";
@@ -281,9 +282,12 @@ export function ContinueLearningCard({
 }
 
 export function HomeLearningProgressSlot() {
-  const { user, isLoading: isAuthLoading, isConfigured } = useAuth();
+  const { user, profile, refreshProfile, isLoading: isAuthLoading, isConfigured } = useAuth();
   const [target, setTarget] = useState<ContinueLearningTarget | null>(null);
   const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { t } = useI18n();
 
   const userId = user?.id ?? null;
 
@@ -306,19 +310,33 @@ export function HomeLearningProgressSlot() {
         }
       })
       .catch(() => {
-        if (!cancelled) {
-          setTarget(null);
-          setResolvedUserId(userId);
-        }
+        if (!cancelled) setFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [isAuthLoading, isConfigured, userId]);
+  }, [isAuthLoading, isConfigured, userId, attempt]);
 
   if (!userId) {
     return null;
+  }
+
+  if (failed) {
+    return (
+      <EmptyStateCard
+        title={t("home.progress.loadFailed")}
+        description={t("home.progress.loadFailedDetail")}
+        action={{
+          label: t("common.retry"),
+          onClick: () => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+            if (!profile) void refreshProfile();
+          },
+        }}
+      />
+    );
   }
 
   const nextLessonHref =

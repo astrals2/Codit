@@ -307,3 +307,8 @@ Tira de `anon` a leitura de `public_profiles`, `profile_portfolios`, `user_badge
 ## Sala de colaboração (`20261230000004`, ainda não aplicada em produção)
 
 O Realtime confere a permissão só na entrada do canal: medido no banco local, quem era removido continuava lendo e escrevendo. `sandbox_project_collab_rooms` (sem acesso direto) guarda a sala atual, e gatilhos em `sandbox_project_collaborators` e `friendships` a trocam quando alguém perde o acesso. A política `codit_realtime_collab_current_room` é restritiva: endereço antigo não entra mais. **Ao aplicar:** o aplicativo novo funciona com ou sem ela (`fetchCollabTopic` cai no endereço fixo); versões antigas instaladas deixam de colaborar ao vivo apenas nos projetos que já removeram alguém, até atualizar.
+
+## Dicas escritas das lições (`20261230000005`, ainda não aplicada em produção)
+- As lições já tinham três dicas no banco e nenhuma tela mostrava. `get_lesson_hints(p_lesson_id, p_open_level)` lista os títulos e entrega só o texto do que a pessoa abriu: a 1ª quando quiser, a 2ª depois de 1 tentativa e a 3ª depois de 3. Fora da vez, responde `LESSON_HINT_LOCKED`. Sem conta, só a 1ª das trilhas abertas.
+- `user_lesson_progress.hints_opened` guarda o que o servidor entregou, e `record_lesson_attempt` usa esse número junto com o que o cliente informa: a 3ª dica vale metade do XP e o emblema de resolver sem dica não sai para quem abriu uma. O cliente não consegue mais esconder que usou dica.
+- Aditiva. Para desfazer: `DROP` da função, reaplicar `record_lesson_attempt` de `20261229000002` e, por último, `DROP` da coluna. Sem a migração, a seção de dicas não aparece.

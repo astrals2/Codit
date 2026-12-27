@@ -23,7 +23,9 @@ import {
   normalizeLessonHints,
   normalizeLessonTestCases,
   recordLessonAttemptInputSchema,
+  lessonHintStateSchema,
   type LessonHint,
+  type LessonHintState,
   type LessonTestCase,
   type RecordLessonAttemptInput,
 } from "@/modules/learning/learning-schemas";
@@ -403,6 +405,26 @@ export async function getLessonBySlug(
     previousLessonSlug,
     nextLessonSlug,
   };
+}
+
+/**
+ * Dicas da lição; com `openLevel`, abre a próxima. Lista vazia quando a lição não tem dicas,
+ * está bloqueada ou o banco ainda não tem a função.
+ */
+export async function getLessonHints(
+  lessonId: string,
+  openLevel?: number,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<LessonHintState[]> {
+  const { data, error } = await client.rpc("get_lesson_hints", {
+    p_lesson_id: lessonId,
+    ...(openLevel ? { p_open_level: openLevel } : {}),
+  });
+  if (error) {
+    if (error.code === "PGRST202") return [];
+    throw error;
+  }
+  return lessonHintStateSchema.array().parse(data);
 }
 
 export async function recordLessonAttempt(

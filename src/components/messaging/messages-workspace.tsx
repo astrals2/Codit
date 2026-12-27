@@ -213,6 +213,7 @@ export function MessagesWorkspace() {
   const seenConversationIdsRef = useRef<Set<string>>(new Set());
 
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [listFailed, setListFailed] = useState(false);
   const [showListError, clearListError] = useRecoverableError(setWorkspaceError);
   const [showThreadError, clearThreadError] =
     useRecoverableError(setWorkspaceError);
@@ -259,7 +260,9 @@ export function MessagesWorkspace() {
       setConversations(conversationsData);
       setFriends(friendshipsBundle.friends);
       clearListError();
+      setListFailed(false);
     } catch (error) {
+      setListFailed(true);
       showListError(
         error instanceof Error
           ? error.message
@@ -1059,10 +1062,10 @@ export function MessagesWorkspace() {
           <span>{workspaceError}</span>
           <button
             type="button"
-            onClick={() => setWorkspaceError(null)}
+            onClick={() => (listFailed ? void refreshWorkspace() : setWorkspaceError(null))}
             className="shrink-0 font-semibold text-[var(--accent-primary-hover)] hover:underline"
           >
-            {t("common.close")}
+            {t(listFailed ? "common.retry" : "common.close")}
           </button>
         </div>
       ) : null}

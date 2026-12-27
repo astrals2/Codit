@@ -1398,6 +1398,7 @@ export type UserLessonProgressRow = {
   best_code: string | null;
   attempts_count: number;
   max_hint_level_used: number;
+  hints_opened: number;
   xp_awarded: number;
   completed_at: string | null;
   last_attempt_at: string | null;
@@ -3685,6 +3686,15 @@ export type Database = {
       issue_track_certificate: {
         Args: { p_track_id: string };
         Returns: string;
+      };
+      get_lesson_hints: {
+        Args: { p_lesson_id: string; p_open_level?: number };
+        Returns: {
+          hint_level: number;
+          title: string;
+          content: string | null;
+          attempts_needed: number | null;
+        }[];
       };
       get_track_unlock_states: {
         Args: Record<string, never>;

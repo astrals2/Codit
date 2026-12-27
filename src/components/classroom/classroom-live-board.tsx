@@ -50,9 +50,12 @@ export function ClassroomLiveBoard({
   classroomId,
   students,
   lessons,
+  onUnknownStudent,
 }: {
   classroomId: string;
   students: readonly StudentInfo[];
+  /** Quem entrou na turma depois que a lista foi carregada. */
+  onUnknownStudent: (classroomId: string) => void;
   lessons: readonly LessonOption[];
 }) {
   const { t } = useI18n();
@@ -140,6 +143,11 @@ export function ClassroomLiveBoard({
       closeChannel();
     };
   }, [session, classroomId, upsertStatus]);
+
+  const hasUnknownStudent = statuses.some((row) => !studentById.has(row.user_id));
+  useEffect(() => {
+    if (hasUnknownStudent) onUnknownStudent(classroomId);
+  }, [hasUnknownStudent, onUnknownStudent, classroomId]);
 
   async function handleStart() {
     const client = getSupabaseClient();

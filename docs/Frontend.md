@@ -226,3 +226,14 @@ Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t
 
 ## Câmera nas chamadas
 A câmera escolhida fica em `voicePrefsStore.cameraDeviceId` (por aparelho). `acquireCameraVideoStream(…, deviceId)` usa `exact` e volta para a padrão quando ela não está mais ligada; virar para a traseira ignora a escolha. `components/settings/camera-settings.tsx` mostra a prévia local, aberta só pelo botão e desligada ao sair ou esconder a aba. Trocar durante a chamada vale na hora. Teste: `tests/e2e/camera-settings.spec.ts`.
+
+## Servidor lento, mudo ou com erro (2026-12-27)
+- `src/lib/supabase/fetch-with-deadline.ts`: leituras do banco e da conta desistem em 15 s e gravações em 30 s, contando só até a resposta começar. Arquivos e Edge Functions ficam de fora. Sem isso, um banco que aceita a conexão e não responde deixava seis telas em carregamento sem fim.
+- Falha de carregamento nunca vira estado vazio: `/turmas`, a lição, o progresso da home e a lista de mensagens dizem que não carregou e oferecem "Tentar novamente". Zero de XP só aparece quando o perfil carregou.
+- Lição com cópia no aparelho abre a cópia depois de 4 s de silêncio do servidor.
+- `auth-provider.tsx` e `stored-session.ts`: token vencido com rede ruim não desconecta. A sessão guardada vale na tela depois de 4 s, o cliente renova sozinho e só a recusa do servidor encerra a conta. Perfil que não carregou é buscado de novo quando a rede ou a aba volta.
+- Testes: `tests/e2e/database-down.spec.ts`, `tests/unit/fetch-with-deadline.test.ts`.
+
+## Dicas da lição e turma ao vivo (2026-12-27)
+- `lesson-hints.tsx` mostra as dicas escritas (`get_lesson_hints`), sem depender da IA. Regras em [[Banco-Dados]].
+- `/turmas`: a lista de alunos do professor se atualiza sozinha (6 s enquanto vazia, 25 s depois, só com a aba visível). Antes, quem entrava só aparecia ao recarregar.
