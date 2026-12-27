@@ -254,3 +254,33 @@ export function computeProjectVersionDiff(
     ),
   );
 }
+
+/** Índice da primeira linha de cada trecho alterado, na ordem em que aparecem. */
+export function findHunkStarts(lines: readonly DiffLine[]): number[] {
+  return lines.flatMap((line, index) =>
+    line.type !== "unchanged" && (lines[index - 1]?.type ?? "unchanged") === "unchanged"
+      ? [index]
+      : [],
+  );
+}
+
+/** Texto atual de onde o diff saiu, com a quebra de linha já normalizada. */
+export function readDiffBefore(lines: readonly DiffLine[]): string {
+  return lines
+    .filter((line) => line.type !== "added")
+    .map((line) => line.content)
+    .join("\n");
+}
+
+/** Texto atual com um único trecho trocado pelo da versão comparada. */
+export function applyDiffHunk(lines: readonly DiffLine[], hunkStart: number): string {
+  let hunkEnd = hunkStart;
+  while (hunkEnd < lines.length && lines[hunkEnd]!.type !== "unchanged") hunkEnd += 1;
+  return lines
+    .filter((line, index) => {
+      const inHunk = index >= hunkStart && index < hunkEnd;
+      return line.type !== (inHunk ? "removed" : "added");
+    })
+    .map((line) => line.content)
+    .join("\n");
+}

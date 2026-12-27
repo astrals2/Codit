@@ -55,6 +55,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P1-09 | Aproximar, arrastar e destacar em janela a tela compartilhada | P1-02 | Duas contas, tela transmitida, pinça de dois dedos | `VERIFIED` (navegador; iPhone e APK: `NEEDS_DEVICE_TEST`) | `zoomable-screen.tsx`, `screen-zoom.ts`, `tests/e2e/shared-screen.spec.ts` |
 | P1-10 | Sessão em dupla não cai ao trocar de arquivo; seguir o colega | P1-04 | Queda reproduzida antes; duas contas | `VERIFIED` | `follow-peer.ts`, `use-follow-peer.ts`, `tests/e2e/collab-follow.spec.ts` |
 | P1-11 | Trecho do chat vira projeto privado; código recebido só roda por ação da pessoa | nada | Duas contas; nada executa antes de Executar | `VERIFIED` | `chat-code-project.ts`, `received-projects.ts`, `tests/e2e/received-code.spec.ts` |
+| P1-12 | Trazer só um trecho de uma versão antiga; projeto JavaScript sem `index.html` volta a executar | nada | 2.000 pares de textos sorteados chegam à versão comparada; defeito da prévia reproduzido antes | `VERIFIED` | `sandbox-diff.ts`, `sandbox-files.ts`, `tests/e2e/version-part.spec.ts` |
 
 ## P2
 

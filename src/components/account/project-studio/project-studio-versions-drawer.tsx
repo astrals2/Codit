@@ -4,7 +4,8 @@ import type {
   SandboxProjectRow,
   SandboxProjectVersionRow,
 } from "@/lib/supabase/database.types";
-import type { computeProjectVersionDiff } from "@/modules/sandbox/sandbox-diff";
+import { Fragment, useMemo } from "react";
+import { findHunkStarts, type computeProjectVersionDiff } from "@/modules/sandbox/sandbox-diff";
 import { formatVersionTimestamp } from "@/components/account/project-studio/project-studio-types";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 
@@ -25,6 +26,7 @@ interface ProjectStudioVersionsDrawerProps {
   onSelectDiffFileIndex: (index: number) => void;
   onOpenVersionDiff: (snapshot: SandboxProjectVersionRow) => void;
   onRestoreVersion: (snapshot: SandboxProjectVersionRow) => void;
+  onTakeHunk: (fileDiff: ProjectFileDiff, hunkStart: number) => void;
 }
 
 export function ProjectStudioVersionsDrawer({
@@ -42,9 +44,11 @@ export function ProjectStudioVersionsDrawer({
   onSelectDiffFileIndex,
   onOpenVersionDiff,
   onRestoreVersion,
+  onTakeHunk,
 }: ProjectStudioVersionsDrawerProps) {
   const { t } = useI18n();
   const activeDiff = versionDiffFiles[diffFileIndex] ?? versionDiffFiles[0];
+  const hunkStarts = useMemo(() => new Set(findHunkStarts(activeDiff?.lines ?? [])), [activeDiff]);
 
   return (
     <aside
@@ -176,10 +180,18 @@ export function ProjectStudioVersionsDrawer({
                           ? "-"
                           : " ";
                     return (
-                      <div
-                        key={`${idx}-${line.type}`}
-                        className={`flex whitespace-pre px-2 ${rowClass}`}
-                      >
+                      <Fragment key={`${idx}-${line.type}`}>
+                      {hunkStarts.has(idx) && activeDiff.unchanged > 0 ? (
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => onTakeHunk(activeDiff, idx)}
+                          className="sticky left-0 my-0.5 flex min-h-7 items-center rounded-md px-2 font-sans text-[11px] font-semibold text-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-60"
+                        >
+                          {t("studio.versions.takePart", { version: comparingSnapshot.version })}
+                        </button>
+                      ) : null}
+                      <div className={`flex whitespace-pre px-2 ${rowClass}`}>
                         <span className="w-8 shrink-0 select-none pr-2 text-right text-[11px] text-[var(--text-muted)]">
                           {line.oldLineNumber ?? ""}
                         </span>
@@ -191,6 +203,7 @@ export function ProjectStudioVersionsDrawer({
                         </span>
                         <span className="min-w-0 flex-1">{line.content}</span>
                       </div>
+                      </Fragment>
                     );
                   })}
                 </div>

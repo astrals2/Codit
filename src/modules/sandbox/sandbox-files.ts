@@ -266,9 +266,14 @@ export function compileProjectFilesToSource(
       ? "index.html"
       : resolvedEntry;
 
-  const htmlRaw = files[htmlKey] ?? "";
-  const defaultCss = files["styles.css"] ?? "";
-  const defaultJs = files["script.js"] ?? "";
+  // Sem página no projeto, o arquivo principal é código, não HTML.
+  const entryIsJs = /\.(?:js|mjs|cjs)$/i.test(htmlKey);
+  const entryIsCss = /\.css$/i.test(htmlKey);
+  const htmlRaw = entryIsJs || entryIsCss ? "" : (files[htmlKey] ?? "");
+  const cssKey = entryIsCss && !files["styles.css"]?.trim() ? htmlKey : "styles.css";
+  const jsKey = entryIsJs && !files["script.js"]?.trim() ? htmlKey : "script.js";
+  const defaultCss = files[cssKey] ?? "";
+  const defaultJs = files[jsKey] ?? "";
 
   if (language === "javascript" && !htmlRaw.trim() && !defaultCss.trim()) {
     return files[resolvedEntry] ?? defaultJs;
@@ -311,15 +316,15 @@ export function compileProjectFilesToSource(
   );
 
   const shouldInjectDefaultCss =
-    defaultCss.trim().length > 0 && !inlinedFiles.has("styles.css");
+    defaultCss.trim().length > 0 && !inlinedFiles.has(cssKey);
   const shouldInjectDefaultJs =
-    defaultJs.trim().length > 0 && !inlinedFiles.has("script.js");
+    defaultJs.trim().length > 0 && !inlinedFiles.has(jsKey);
 
   const styleBlock = shouldInjectDefaultCss
     ? `    <style>\n${escapeStyleClose(defaultCss)}\n    </style>`
     : "";
   const scriptBlock = shouldInjectDefaultJs
-    ? `    <script data-codit-file="script.js">\n${escapeScriptClose(defaultJs)}\n    </script>`
+    ? `    <script data-codit-file="${jsKey}">\n${escapeScriptClose(defaultJs)}\n    </script>`
     : "";
 
   if (/<html[\s>]/i.test(html) || /<!doctype\s+html/i.test(html)) {

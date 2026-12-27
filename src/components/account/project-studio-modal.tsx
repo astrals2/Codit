@@ -102,6 +102,7 @@ import {
   useProjectCollaboration,
 } from "@/modules/sandbox/collab/use-project-collaboration";
 import { isReceivedProject } from "@/modules/sandbox/received-projects";
+import { applyDiffHunk, readDiffBefore, type FileDiffResult } from "@/modules/sandbox/sandbox-diff";
 import {
   getLanguageMeta,
   isStarterCodeSample,
@@ -1015,6 +1016,19 @@ export function ProjectStudioModal({
     }
   }, [activeFile, collab, editorPrefs.tabSize, files, isFormatting, language, t]);
 
+  function handleTakeHunk(fileDiff: FileDiffResult, hunkStart: number) {
+    const path = fileDiff.fileName;
+    const current = filesRef.current[path];
+    // Alguém editou o arquivo entre a tela e o clique: a comparação nova já vai aparecer.
+    if (current === undefined || current.replace(/\r\n/g, "\n") !== readDiffBefore(fileDiff.lines)) return;
+    commitFiles((files) => ({ ...files, [path]: applyDiffHunk(fileDiff.lines, hunkStart) }));
+    emitAppToast({
+      tone: "success",
+      title: t("studio.versions.partTaken", { version: comparingSnapshot?.version ?? "", file: path }),
+      detail: t("studio.versions.partTakenDetail"),
+    });
+  }
+
   async function handleRestoreVersion(snapshot: SandboxProjectVersionRow) {
     if (!editingProject) {
       return;
@@ -1705,6 +1719,7 @@ export function ProjectStudioModal({
             onSelectDiffFileIndex={setDiffFileIndex}
             onOpenVersionDiff={handleOpenVersionDiff}
             onRestoreVersion={(snapshot) => void handleRestoreVersion(snapshot)}
+            onTakeHunk={handleTakeHunk}
           />
         ) : null}
 

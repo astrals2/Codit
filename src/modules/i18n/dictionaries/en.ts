@@ -3884,4 +3884,7 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "messages.lastSeen": "Last seen {{when}}",
   "messages.friend": "Friend",
   "sandboxPreview.receivedCode": "This code came from someone else. Read it first and run it when you are ready.",
+  "studio.versions.takePart": "Use only this part from v{{version}}",
+  "studio.versions.partTaken": "Part of v{{version}} brought into {{file}}",
+  "studio.versions.partTakenDetail": "The rest of the file stayed as it was.",
 };

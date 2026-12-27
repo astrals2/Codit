@@ -3886,6 +3886,9 @@ export const PT_BR_DICTIONARY = {
   "messages.lastSeen": "Visto por último {{when}}",
   "messages.friend": "Amigo",
   "sandboxPreview.receivedCode": "Este código veio de outra pessoa. Leia antes e execute quando quiser.",
+  "studio.versions.takePart": "Usar só este trecho da v{{version}}",
+  "studio.versions.partTaken": "Trecho da v{{version}} trazido para {{file}}",
+  "studio.versions.partTakenDetail": "O resto do arquivo ficou como estava.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

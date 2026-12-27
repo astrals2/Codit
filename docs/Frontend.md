@@ -244,3 +244,7 @@ A câmera escolhida fica em `voicePrefsStore.cameraDeviceId` (por aparelho). `ac
 ## Dicas da lição e turma ao vivo (2026-12-27)
 - `lesson-hints.tsx` mostra as dicas escritas (`get_lesson_hints`), sem depender da IA. Regras em [[Banco-Dados]].
 - `/turmas`: a lista de alunos do professor se atualiza sozinha (6 s enquanto vazia, 25 s depois, só com a aba visível). Antes, quem entrava só aparecia ao recarregar.
+
+## Histórico de versões por trecho (2026-12-27)
+- Na comparação, cada trecho alterado tem "Usar só este trecho da vN" (`findHunkStarts`/`applyDiffHunk` em `sandbox-diff.ts`). A troca passa por `commitFiles`, então vale também na edição em dupla, e o auto-save grava. Arquivo sem nenhuma linha em comum só volta pela restauração inteira.
+- Projeto web sem `index.html` executa o arquivo principal (`compileProjectFilesToSource`); antes o JavaScript aparecia como texto na prévia. Testes: `version-part.spec.ts`, `sandbox-files.test.ts`.
