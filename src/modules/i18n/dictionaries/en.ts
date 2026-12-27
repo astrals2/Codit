@@ -3819,4 +3819,5 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "home.progress.loadFailed": "Your progress could not be loaded.",
   "home.progress.loadFailedDetail": "It is still saved. Check your connection and try again.",
   "auth.keptSignedIn": "The account server did not respond. You are still signed in and we will try again.",
+  "call.endedConversationUnavailable": "The call ended because this conversation is no longer available.",
 };

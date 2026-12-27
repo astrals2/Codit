@@ -3821,6 +3821,7 @@ export const PT_BR_DICTIONARY = {
   "home.progress.loadFailed": "Não foi possível carregar seu progresso.",
   "home.progress.loadFailedDetail": "Ele continua salvo. Confira sua conexão e tente de novo.",
   "auth.keptSignedIn": "O servidor de contas não respondeu. Você continua conectado e vamos tentar de novo.",
+  "call.endedConversationUnavailable": "A chamada foi encerrada porque a conversa não está mais disponível.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

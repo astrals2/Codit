@@ -715,3 +715,25 @@ export async function setConversationPinnedMessage(
     });
   }
 }
+
+/** Quem faz parte da conversa agora. Lista vazia quando a própria pessoa já não faz. */
+export async function listActiveMemberIds(
+  userId: string,
+  conversationId: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<string[]> {
+  // Sessão vencida leria uma lista vazia, igual à de quem foi removido.
+  await assertAuthenticatedUserMatches(userId, client, (message) => {
+    return new MessagingServiceError(message, { code: "AUTH_USER_MISMATCH", status: 403 });
+  });
+  const { data, error, status } = await client
+    .from("chat_conversation_members")
+    .select("user_id")
+    .eq("conversation_id", conversationId)
+    .is("left_at", null);
+  if (error) {
+    // Conferência em segundo plano: sem aviso na tela.
+    throw new MessagingServiceError(error.message, { code: error.code, status });
+  }
+  return data.map((row) => row.user_id);
+}
