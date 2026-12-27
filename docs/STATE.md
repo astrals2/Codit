@@ -4,7 +4,7 @@
 
 - **Versão sincronizada em todas as plataformas:** `0.1.61` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.61"` / `versionCode 62`).
 - **v0.1.61 em produção (conferido por leitura em 2026-12-27):** as migrações até `20261229000004` estão aplicadas, e `send-push` e `storage-cleanup` foram atualizadas em 2026-12-26.
-- **Codit Next (branch `claude/modest-shannon-y6vyg5`):** andamento por item em [[CODIT_NEXT_EXECUTION]]; recomendação, riscos e passos para publicar em [[CODIT_NEXT_REPORT]]. Cinco migrações (`20261230000001` a `…05`) aguardam aprovação e entram antes do site.
+- **Codit Next (branch `claude/modest-shannon-y6vyg5`):** andamento por item em [[CODIT_NEXT_EXECUTION]]; recomendação, riscos e passos para publicar em [[CODIT_NEXT_REPORT]]. Cinco migrações (`20261230000001` a `…05`) foram aplicadas em produção em 2026-12-27, com autorização; o site novo ainda não foi publicado.
 - **Artefatos de distribuição (`astrals2/Codit` GitHub Releases):**
   - Web/PWA estática (`out/`) hospedada na Vercel (`https://codit-omega.vercel.app`) com `sw.js` `v3`.
   - Desktop Windows: `Codit_0.1.60_x64-setup.exe` + `.sig` (instalador portátil Octopy com payload compactado e suporte a `CODIT UPDATE`) + manifesto OTA `latest.json`.

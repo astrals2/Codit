@@ -13,11 +13,11 @@ Andamento por item, com arquivos e aceite: [[CODIT_NEXT_EXECUTION]].
 | Lojas de aplicativos | **No-go** | O APK está assinado com chave de depuração e o instalador Windows não tem assinatura Authenticode |
 
 **Condições do beta:**
-1. Revisar e aplicar as cinco migrações (seção 4), **antes** de publicar o site.
+1. ~~Aplicar as cinco migrações (seção 4).~~ Feito em 2026-12-27, com autorização de quem é dono do projeto.
 2. Conferir a branch na prévia. A Vercel já cria uma a cada envio, com login obrigatório. **Não conferi a que banco ela está ligada**: veja isso antes de usar, porque pode ser o de produção.
 3. Fazer uma chamada de 5 minutos entre dois aparelhos reais, um deles em rede móvel.
 
-Nada foi publicado, nenhuma migração foi aplicada em produção e nenhuma cobrança foi criada.
+As cinco migrações estão em produção. O site novo não foi publicado e nenhuma cobrança foi criada.
 
 ## 2. Estado por item
 
@@ -67,9 +67,9 @@ Nada foi publicado, nenhuma migração foi aplicada em produção e nenhuma cobr
 
 Erros testados: servidor com falha, servidor mudo, sem rede, rede lenta, sessão vencida, código de pareamento vencido e assistente de IA fora do ar. Não testados: 4G real e atualização interrompida.
 
-## 4. Migrações propostas
+## 4. Migrações
 
-Aplicadas só no banco local. Cada arquivo traz no cabeçalho como desfazer.
+Testadas no banco local e **aplicadas em produção em 2026-12-27**. As funções no banco foram comparadas com os arquivos e são idênticas; as contagens de perfis e de progresso não mudaram. Cada arquivo traz no cabeçalho como desfazer.
 
 | Migração | Efeito | Sem ela |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ Visitante sem conta, com o mesmo banco. Outras telas em `docs/marketing/capturas
 - **Sinais de quem já está na sala:** o Realtime confere o acesso só na entrada. Quem é removido de uma conversa com a tela aberta ainda percebe que há mensagem nova e recebe a sinalização da chamada, que inclui endereços de rede. Não recebe texto nem som. Detalhes em [[Fluxos-Criticos]].
 - **Chave do APK:** está assinado com a chave "Android Debug". Perder essa chave impede atualizar quem já instalou, e a Play Store a recusa.
 - **Senhas vazadas:** a proteção do Supabase Auth contra senhas já vazadas está desligada em produção.
-- **Funções com privilégio elevado:** o verificador do Supabase lista 27 executáveis sem conta e 158 com conta. São avisos para revisar, não falhas comprovadas.
+- **Funções com privilégio elevado:** o verificador do Supabase lista 26 executáveis sem conta e 169 com conta (depois das migrações). São avisos para revisar, não falhas comprovadas.
 - **Inglês incompleto:** abas de administração, mensagens de validação, catálogos de estilo e conquistas seguem em português. O conteúdo das lições também.
 - **Licença:** o arquivo `LICENSE` nomeia `siriuszzz17`. Só quem é dono do projeto pode confirmar.
 
@@ -186,9 +186,9 @@ npm run build && npm run test:e2e   # build com as NEXT_PUBLIC_SUPABASE_* locais
 
 **Publicar, quando aprovado:**
 1. Fazer um backup do banco de produção.
-2. Conferir as pendentes com `npx supabase db push --dry-run`: devem ser exatamente as cinco da seção 4.
-3. Aplicar as migrações e abrir o site atual para conferir login, projeto e mensagem.
-4. Só então juntar a branch e publicar o site.
+2. As migrações já estão aplicadas. Abrir o site atual e conferir login, projeto e mensagem.
+3. Confirmar que não há migração pendente com `npx supabase db push --dry-run`.
+4. Então juntar a branch e publicar o site.
 5. Se algo der errado, voltar o site para a publicação anterior. O banco novo atende à versão antiga, então não é preciso desfazer as migrações.
 
 ## 11. Mudanças para o próximo lançamento
