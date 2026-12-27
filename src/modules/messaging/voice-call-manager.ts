@@ -179,6 +179,8 @@ export class VoiceCallSessionManager {
       })
     : null;
   private unsubscribeQuality: () => void = () => {};
+  private unsubscribeCamera: () => void = () => {};
+  private cameraPreference = "";
   
   
   
@@ -440,6 +442,8 @@ export class VoiceCallSessionManager {
     }
     this.telemetry.refreshTurnStatus();
     this.telemetry.startPolling();
+    this.cameraPreference = voicePrefsStore.read().cameraDeviceId;
+    this.unsubscribeCamera = voicePrefsStore.subscribe(() => this.handleCameraPrefChange());
     if (this.quality) {
       this.unsubscribeQuality = subscribeCallQualityPreset(() => void this.quality?.apply());
     }
@@ -1473,7 +1477,9 @@ export class VoiceCallSessionManager {
   /** Câmera da fonte escolhida. A do celular só existe com o pareamento de pé. */
   private async openCamera(facingMode: "user" | "environment"): Promise<MediaStream> {
     if (this.cameraSource === "computer") {
-      return acquireCameraVideoStream(undefined, facingMode);
+      // Virar para a traseira é um pedido explícito: nesse caso a escolha salva não vale.
+      const chosen = facingMode === "user" ? voicePrefsStore.read().cameraDeviceId : "";
+      return acquireCameraVideoStream(undefined, facingMode, chosen);
     }
     const track = this.companion?.cameraTrack;
     if (!track) {
@@ -1578,6 +1584,16 @@ export class VoiceCallSessionManager {
     return this.replaceCamera(
       this.cameraFacingMode === "user" ? "environment" : "user",
     );
+  }
+
+  /** Outra câmera escolhida nas configurações ou no painel: troca sem sair da chamada. */
+  private handleCameraPrefChange(): void {
+    const next = voicePrefsStore.read().cameraDeviceId;
+    if (next === this.cameraPreference) return;
+    this.cameraPreference = next;
+    if (this.isCameraEnabled && this.cameraSource === "computer") {
+      void this.replaceCamera("user");
+    }
   }
 
   /** Troca a câmera no ar: a nova assume antes de a anterior parar. */
@@ -1768,6 +1784,7 @@ export class VoiceCallSessionManager {
     }
     this.telemetry.stopPolling();
     this.unsubscribeQuality();
+    this.unsubscribeCamera();
     this.presenceTracker.reset();
     this.rosterWaiters.forEach((resolve) => resolve());
 

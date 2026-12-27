@@ -223,3 +223,6 @@ Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t
 
 ## Nivelamento
 `/trilhas/prova?trilha=<slug>&nivelamento=1` reaproveita `track-exam.tsx`. Entradas: painel de quem já programa (`onboarding/placement-picker.tsx`) e aviso de trilha bloqueada (`pickPlacementTrack` em `track-unlock.ts` escolhe a prova que abre a trilha). Teste: `tests/e2e/placement.spec.ts`, só com teclado.
+
+## Câmera nas chamadas
+A câmera escolhida fica em `voicePrefsStore.cameraDeviceId` (por aparelho). `acquireCameraVideoStream(…, deviceId)` usa `exact` e volta para a padrão quando ela não está mais ligada; virar para a traseira ignora a escolha. `components/settings/camera-settings.tsx` mostra a prévia local, aberta só pelo botão e desligada ao sair ou esconder a aba. Trocar durante a chamada vale na hora. Teste: `tests/e2e/camera-settings.spec.ts`.

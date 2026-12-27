@@ -114,7 +114,7 @@ test("o celular vira câmera e microfone da chamada sem entrar como outra pessoa
     await expect.poll(async () => (await received(other, 1_000)).energy).toBeGreaterThan(0);
 
     // --- Código: a outra conta não consegue usar, a mesma conta consegue uma vez.
-    await desk.getByRole("button", { name: "Trocar microfone ou saída de áudio" }).click();
+    await desk.getByRole("button", { name: "Trocar microfone, saída de áudio ou câmera" }).click();
     const created = desk.waitForResponse(/rpc\/create_companion_session/);
     await desk.getByRole("button", { name: "Conectar celular ou tablet" }).click();
     const [{ token, code }] = (await (await created).json()) as [{ token: string; code: string }];

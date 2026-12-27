@@ -42,6 +42,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | --- | --- | --- | --- | --- | --- |
 | P1-01 | Qualidade adaptativa nas chamadas: indicador Boa/Instável/Fraca, presets, teto por número de pessoas | nada | Medido em WebRTC real com rede simulada; falta aparelho de verdade | `NEEDS_DEVICE_TEST` (flag `adaptiveCallQuality` desligada; o indicador vale para todos) | `src/modules/messaging/voice-call/{media-window,call-quality,quality-presets,quality-controller,quality-preference}.ts`, `call-diagnostics-panel.tsx`, `tests/e2e/voice-call.spec.ts` |
 | P1-02 | Codit Connect: celular como câmera e microfone, atrás de flag desligada | migração `20261230000001` | Código de uso único, só hash no banco, RLS testada, chamada real entre três navegadores; falta aparelho de verdade | `NEEDS_DEVICE_TEST` (flag `coditConnect` desligada; migração não aplicada em produção) | [[ADR-codit-connect]], `src/modules/messaging/companion/`, `src/components/messaging/companion/`, rota `/conectar`, `tests/e2e/companion.spec.ts` |
+| P1-03 | Teste de aparelhos antes da chamada: câmera por aparelho com prévia, além do microfone, saída e processamento de som que já existiam; troca durante a chamada | nada | Prévia só pelo botão, nada fica aberto ao sair; troca conferida em chamada entre dois navegadores | `NEEDS_DEVICE_TEST` (só câmeras simuladas até aqui) | `camera-settings.tsx`, `audio-device-list.tsx`, `tests/e2e/camera-settings.spec.ts` |
 
 ## P2
 

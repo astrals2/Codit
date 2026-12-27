@@ -126,7 +126,7 @@ export function SettingsShell({
           <h1 className="text-lg font-bold text-[var(--text-primary)] sm:text-xl">
             {t(active.label)}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{active.description}</p>
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{t(active.description)}</p>
         </header>
         {children}
       </div>

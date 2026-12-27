@@ -474,6 +474,8 @@ export async function acquireCameraVideoStream(
   mediaDevices: Pick<MediaDevices, "getUserMedia"> | undefined =
     typeof navigator !== "undefined" ? navigator.mediaDevices : undefined,
   facingMode: "user" | "environment" = "user",
+  /** Câmera escolhida pela pessoa. Se ela não estiver mais ligada, vale a padrão. */
+  deviceId = "",
 ): Promise<MediaStream> {
   if (!mediaDevices || typeof mediaDevices.getUserMedia !== "function") {
     throw new Error(
@@ -486,7 +488,8 @@ export async function acquireCameraVideoStream(
     try {
       stream = await mediaDevices.getUserMedia({
         video: {
-          facingMode,
+          // Só `exact` vale: com `ideal` o Chrome ignora a escolha.
+          ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode }),
           width: { ideal: 1280, max: 1920 },
           height: { ideal: 720, max: 1080 },
           frameRate: { ideal: 24, max: 30 },
@@ -494,6 +497,10 @@ export async function acquireCameraVideoStream(
         audio: false,
       });
     } catch (error) {
+      const name = (error as Error | null)?.name;
+      if (deviceId && (name === "OverconstrainedError" || name === "NotFoundError")) {
+        return acquireCameraVideoStream(mediaDevices, facingMode);
+      }
       if (
         error instanceof DOMException &&
         (error.name === "OverconstrainedError" || error.name === "TypeError")

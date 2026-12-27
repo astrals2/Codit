@@ -4,23 +4,41 @@ import { useEffect, useId, useState } from "react";
 import { CompanionControls } from "@/components/messaging/companion/companion-controls";
 import {
   listAudioDevices,
+  listCameras,
   supportsOutputDeviceSelection,
   voicePrefsStore,
-  type AudioDeviceOption,
+  type MediaDeviceOption,
 } from "@/modules/settings/voice-settings";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 
-export type AudioDeviceKind = "input" | "output";
+export type AudioDeviceKind = "input" | "output" | "camera";
 
-/** Aparelhos de áudio; `null` até a primeira leitura. Segue o plugar e tirar. */
-function useAudioDevices(kind: AudioDeviceKind): AudioDeviceOption[] | null {
-  const [devices, setDevices] = useState<AudioDeviceOption[] | null>(null);
+const PREF_BY_KIND = {
+  input: "inputDeviceId",
+  output: "outputDeviceId",
+  camera: "cameraDeviceId",
+} as const;
+
+const TITLE_BY_KIND = {
+  input: "voiceVideoSettings.microphone",
+  output: "audioDeviceList.soundOutput",
+  camera: "connect.camera",
+} as const;
+
+/** Aparelhos do tipo pedido; `null` até a primeira leitura. Segue o plugar e tirar. */
+function useAudioDevices(kind: AudioDeviceKind): MediaDeviceOption[] | null {
+  const [devices, setDevices] = useState<MediaDeviceOption[] | null>(null);
 
   useEffect(() => {
     let alive = true;
     const refresh = () => {
-      void listAudioDevices()
-        .then((result) => (kind === "input" ? result.inputs : result.outputs))
+      const listing =
+        kind === "camera"
+          ? listCameras()
+          : listAudioDevices().then((result) =>
+              kind === "input" ? result.inputs : result.outputs,
+            );
+      void listing
         .catch(() => [])
         .then((list) => {
           if (alive) {
@@ -40,7 +58,7 @@ function useAudioDevices(kind: AudioDeviceKind): AudioDeviceOption[] | null {
   return devices;
 }
 
-/** Escolha do microfone ou da saída de áudio; durante a chamada vale na hora. */
+/** Escolha do microfone, da saída de áudio ou da câmera; durante a chamada vale na hora. */
 export function AudioDeviceList({
   kind,
   inUse,
@@ -53,8 +71,7 @@ export function AudioDeviceList({
   const titleId = useId();
   const prefs = voicePrefsStore.useValue();
   const devices = useAudioDevices(kind);
-  const selected =
-    kind === "input" ? prefs.inputDeviceId : prefs.outputDeviceId;
+  const selected = prefs[PREF_BY_KIND[kind]];
   const unsupported = kind === "output" && !supportsOutputDeviceSelection();
   const isSelectedMissing =
     selected !== "" &&
@@ -67,7 +84,7 @@ export function AudioDeviceList({
         id={titleId}
         className="px-2 py-1 text-xs font-semibold text-[var(--text-primary)]"
       >
-        {kind === "input" ? t("connect.microphone") : t("audioDeviceList.soundOutput")}
+        {t(TITLE_BY_KIND[kind])}
       </p>
       {unsupported ? (
         <p className="px-2 py-1 text-xs text-[var(--text-muted)]">
@@ -84,11 +101,7 @@ export function AudioDeviceList({
                 type="button"
                 aria-pressed={selected === device.deviceId}
                 onClick={() =>
-                  voicePrefsStore.update(
-                    kind === "input"
-                      ? { inputDeviceId: device.deviceId }
-                      : { outputDeviceId: device.deviceId },
-                  )
+                  voicePrefsStore.update({ [PREF_BY_KIND[kind]]: device.deviceId })
                 }
                 className="flex min-h-8 w-full items-center rounded-md px-2 py-1 text-left text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--text-primary)]"
               >
@@ -112,7 +125,7 @@ export function AudioDeviceList({
   );
 }
 
-/** Painel da chamada para trocar de microfone e de saída sem sair dela. */
+/** Painel da chamada para trocar de microfone, saída e câmera sem sair dela. */
 export function CallAudioDevices({
   id,
   microphoneLabel,
@@ -129,6 +142,7 @@ export function CallAudioDevices({
       <CompanionControls />
       <AudioDeviceList kind="input" inUse={microphoneLabel} />
       <AudioDeviceList kind="output" />
+      <AudioDeviceList kind="camera" />
     </div>
   );
 }

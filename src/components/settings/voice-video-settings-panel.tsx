@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CameraSettings } from "@/components/settings/camera-settings";
 import {
   SelectRow,
   SecondaryButton,
@@ -21,7 +22,7 @@ import {
   VOICE_VOLUME_MAX,
   VOICE_VOLUME_MIN,
   voicePrefsStore,
-  type AudioDeviceOption,
+  type MediaDeviceOption,
 } from "@/modules/settings/voice-settings";
 import { translateForScreen } from "@/modules/i18n/i18n-service";
 
@@ -32,8 +33,8 @@ export function VoiceVideoSettingsPanel() {
   const defaultOption = { value: "", label: t("audioDeviceList.systemDefault") };
   const canConnect = useFeatureFlag("coditConnect");
   const prefs = voicePrefsStore.useValue();
-  const [inputs, setInputs] = useState<AudioDeviceOption[]>([]);
-  const [outputs, setOutputs] = useState<AudioDeviceOption[]>([]);
+  const [inputs, setInputs] = useState<MediaDeviceOption[]>([]);
+  const [outputs, setOutputs] = useState<MediaDeviceOption[]>([]);
   const [labelsHidden, setLabelsHidden] = useState(false);
   const [deviceError, setDeviceError] = useState<string | null>(null);
   const [testState, setTestState] = useState<MicTestState>("idle");
@@ -214,6 +215,8 @@ export function VoiceVideoSettingsPanel() {
             {t("voiceVideoSettings.deviceNamesOnlyShowUpAfter")}
           </p>
         ) : null}
+
+        <CameraSettings />
 
         <SettingsGroupTitle>{t("voiceVideoSettings.volume")}</SettingsGroupTitle>
         <div className="grid gap-3 lg:grid-cols-2">

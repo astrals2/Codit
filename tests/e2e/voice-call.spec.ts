@@ -36,7 +36,7 @@ test("duas contas se ligam, trocam câmera e veem a qualidade da conexão", asyn
     ...launchOptions,
     args: [
       ...(launchOptions.args ?? []),
-      "--use-fake-device-for-media-stream",
+      "--use-fake-device-for-media-stream=device-count=2",
       "--use-fake-ui-for-media-stream",
     ],
   });
@@ -84,6 +84,32 @@ test("duas contas se ligam, trocam câmera e veem a qualidade da conexão", asyn
     await expectMovingVideo(pageA, 100);
     await pageA.getByRole("button", { name: "Ligar vídeo" }).first().click();
     await expectMovingVideo(pageB, 100);
+
+    // Troca de câmera no meio da chamada, ida e volta. A segunda câmera falsa do Chromium
+    // não transmite por WebRTC (nem fora do Codit): o vídeo do amigo é conferido na volta.
+    const cameraInUse = () =>
+      pageA.evaluate(() => {
+        for (const video of document.querySelectorAll("video")) {
+          const track = (video.srcObject as MediaStream | null)?.getVideoTracks()[0];
+          if (track?.label.startsWith("fake_device")) return track.label;
+        }
+        return null;
+      });
+    await expect.poll(cameraInUse).toMatch(/fake_device_0/);
+    await pageA
+      .getByRole("button", { name: "Trocar microfone, saída de áudio ou câmera" })
+      .first()
+      .click();
+    const cameras = pageA.getByRole("group", { name: "Câmera", exact: true });
+    await cameras.getByRole("button", { name: /fake_device_1/ }).click();
+    await expect.poll(cameraInUse).toMatch(/fake_device_1/);
+    await cameras.getByRole("button", { name: /fake_device_0/ }).click();
+    await expect.poll(cameraInUse).toMatch(/fake_device_0/);
+    await expectMovingVideo(pageB, 100);
+    await pageA
+      .getByRole("button", { name: "Trocar microfone, saída de áudio ou câmera" })
+      .first()
+      .click();
 
     await qualityA.click();
     const panel = pageA.getByRole("region", { name: "Diagnóstico técnico da chamada" });

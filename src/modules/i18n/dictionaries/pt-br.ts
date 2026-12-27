@@ -3532,7 +3532,7 @@ export const PT_BR_DICTIONARY = {
   "lessonWorkbench.loadingEditor": "Carregando editor…",
   "trackCertificateAction.viewCertificate": "Ver certificado",
   "trackCertificateAction.certificateUnavailable": "Certificado indisponível",
-  "callControls.changeMicrophoneOrAudioOutput": "Trocar microfone ou saída de áudio",
+  "callControls.changeMicrophoneOrAudioOutput": "Trocar microfone, saída de áudio ou câmera",
   "callControls.noMicrophoneTryAgain": "Sem microfone. Tentar de novo",
   "chatAudioAttachment.audioUnavailable": "Áudio indisponível",
   "chatAudioAttachment.pauseVoiceMessage": "Pausar mensagem de voz",
@@ -3790,6 +3790,13 @@ export const PT_BR_DICTIONARY = {
   "mobileCodeToolbar.insertAsterisk": "Inserir asterisco",
   "mobileCodeToolbar.insertHash": "Inserir cerquilha",
   "mobileCodeToolbar.insertUnderscore": "Inserir sublinhado",
+  "cameraSettings.test": "Testar câmera",
+  "cameraSettings.stop": "Desligar prévia",
+  "cameraSettings.starting": "Abrindo a câmera...",
+  "cameraSettings.off": "A prévia aparece aqui",
+  "cameraSettings.previewLabel": "Prévia da sua câmera",
+  "cameraSettings.privacy": "A prévia fica só neste aparelho: nada é gravado nem enviado.",
+  "cameraSettings.failed": "Não foi possível ativar a câmera.",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;
