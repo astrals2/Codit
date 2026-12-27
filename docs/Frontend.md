@@ -228,6 +228,9 @@ Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t
 ## Câmera nas chamadas
 A câmera escolhida fica em `voicePrefsStore.cameraDeviceId` (por aparelho). `acquireCameraVideoStream(…, deviceId)` usa `exact` e volta para a padrão quando ela não está mais ligada; virar para a traseira ignora a escolha. `components/settings/camera-settings.tsx` mostra a prévia local, aberta só pelo botão e desligada ao sair ou esconder a aba. Trocar durante a chamada vale na hora. Teste: `tests/e2e/camera-settings.spec.ts`.
 
+## Barras do celular (2026-12-27)
+- Topo e barra inferior usam vidro com 92% de preenchimento em `globals.css`. Com 40%, os nomes tinham contraste de 1,6 para 1 sobre o editor escuro e 1 para 1 no tema escuro sobre prévia clara. O axe não mede vidro: `tests/e2e/mobile-bars.spec.ts` compara o texto com os pixels.
+
 ## Servidor lento, mudo ou com erro (2026-12-27)
 - `src/lib/supabase/fetch-with-deadline.ts`: leituras do banco e da conta desistem em 15 s e gravações em 30 s, contando só até a resposta começar. Arquivos e Edge Functions ficam de fora. Sem isso, um banco que aceita a conexão e não responde deixava seis telas em carregamento sem fim.
 - Falha de carregamento nunca vira estado vazio: `/turmas`, a lição, o progresso da home e a lista de mensagens dizem que não carregou e oferecem "Tentar novamente". Zero de XP só aparece quando o perfil carregou.

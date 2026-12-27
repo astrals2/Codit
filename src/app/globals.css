@@ -2765,6 +2765,12 @@ html[data-glass="on"][data-high-contrast="true"] :is(.codit-code-surface, [aria-
     --codit-mobile-bottombar-height: calc(4.75rem + var(--codit-safe-bottom));
   }
 
+  /* As barras passam por cima do editor escuro e de prévias claras: com 40% de
+     preenchimento os nomes sumiam (contraste medido em tests/e2e/mobile-bars.spec.ts). */
+  html[data-glass="on"] :is(nav.codit-vt-bottombar, header.codit-vt-topbar) {
+    --glass-fill: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  }
+
   html[data-glass="on"] nav.codit-vt-bottombar {
     left: max(0.875rem, var(--codit-safe-left));
     right: max(0.875rem, var(--codit-safe-right));
