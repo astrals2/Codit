@@ -7,6 +7,7 @@ import {
   sanitizeAudioWaveform,
 } from "@/modules/messaging/messaging-schemas";
 import { getSignedChatAttachmentUrl } from "@/modules/messaging/messaging-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const PLAYBACK_RATES = [1, 1.5, 2] as const;
 const FALLBACK_WAVEFORM = [
@@ -30,6 +31,7 @@ export function ChatAudioAttachment({
   waveform,
   isOwn = false,
 }: ChatAudioAttachmentProps) {
+  const { t } = useI18n();
   const playerId = useId();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
@@ -164,7 +166,7 @@ export function ChatAudioAttachment({
   if (failed || (!storagePath && !srcUrl)) {
     return (
       <div className="rounded-xl border border-dashed border-[var(--border-subtle)]/70 px-3 py-2 text-xs opacity-80">
-        Áudio indisponível
+        {t("chatAudioAttachment.audioUnavailable")}
       </div>
     );
   }
@@ -212,7 +214,7 @@ export function ChatAudioAttachment({
         disabled={!resolvedUrl}
         onClick={() => void handleTogglePlay()}
         aria-label={
-          isPlaying ? "Pausar mensagem de voz" : "Reproduzir mensagem de voz"
+          isPlaying ? t("chatAudioAttachment.pauseVoiceMessage") : t("chatAudioAttachment.playVoiceMessage")
         }
         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
           isOwn
@@ -248,7 +250,7 @@ export function ChatAudioAttachment({
         <div
           role="slider"
           tabIndex={0}
-          aria-label="Progresso da mensagem de voz"
+          aria-label={t("chatAudioAttachment.voiceMessageProgress")}
           aria-valuemin={0}
           aria-valuemax={Math.round(totalDurationSec)}
           aria-valuenow={Math.round(currentTimeSec)}
@@ -295,7 +297,7 @@ export function ChatAudioAttachment({
         <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className="font-mono tabular-nums opacity-85">
             {playbackError
-              ? "Formato não suportado"
+              ? t("chatAudioAttachment.formatNotSupported")
               : `${formatAudioDuration(displayTimeMs)}${
                   totalDurationSec > 0 && (isPlaying || currentTimeSec > 0)
                     ? ` / ${formatAudioDuration(totalDurationSec * 1000)}`
@@ -306,7 +308,7 @@ export function ChatAudioAttachment({
           <button
             type="button"
             onClick={handleCycleRate}
-            aria-label={`Velocidade de reprodução ${playbackRate}x`}
+            aria-label={t("chatAudioAttachment.playbackSpeedPlaybackratex", { playbackRate })}
             className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
               isOwn
                 ? "bg-white/15 text-[var(--accent-primary-fg)] hover:bg-white/25"

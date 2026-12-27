@@ -188,7 +188,7 @@ export function SidebarUserPanelView({
   const showImage =
     plate.mode === "image" && plate.imageUrl !== failedPlateUrl;
   const showPreset = !showImage && plate.mode !== "none" && plate.preset.id !== "none";
-  const name = profile.full_name || "Estudante Codit";
+  const name = profile.full_name || t("community.studentFallback");
 
   return (
     <div
@@ -247,8 +247,8 @@ export function SidebarUserPanelView({
         kind="input"
         icon="mic"
         active={muted}
-        label={muted ? "Ativar microfone" : "Silenciar microfone"}
-        menuLabel="Escolher microfone"
+        label={muted ? t("sidebarUser.unmuteMicrophone") : t("sidebarUser.muteMicrophone")}
+        menuLabel={t("sidebarUser.chooseMicrophone")}
         onToggle={onToggleMute}
         open={openMenu === "input"}
         onOpenChange={setOpenMenu}

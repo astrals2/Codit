@@ -67,7 +67,7 @@ function CodeLookup({ initial }: { initial: string }) {
           onClick={submit}
           className="min-h-10 rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
         >
-          Verificar
+          {t("mfa.verify")}
         </button>
       </div>
       {invalid ? (
@@ -131,7 +131,7 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
             <strong className="font-semibold text-[var(--text-primary)]">
               {certificate.track_title}
             </strong>{" "}
-            em {language}, resolvendo {certificate.lessons_completed}{" "}
+            em {language}, {t("certificateVerifier.solving")} {certificate.lessons_completed}{" "}
             {certificate.lessons_completed === 1 ? t("certificateVerifier.handsOnChallenge") : t("certificateVerifier.handsOnChallenges")} {t("certificateVerifier.withAutomaticGradingForAnEstimated")} {hours}{" "}
             {hours === 1 ? "hora" : "horas"}.
           </p>
@@ -290,7 +290,7 @@ export function CertificateVerifier() {
         <section className="space-y-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="space-y-1">
             <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
-              Verificar certificado
+              {t("home.footer.certificate")}
             </h1>
             <p className="text-sm text-[var(--text-secondary)]">
               {t("certificateVerifier.everyCoditCertificateHasAUnique")}
@@ -298,7 +298,7 @@ export function CertificateVerifier() {
           </div>
           {state.phase === "loading" ? (
             <p role="status" className="text-sm text-[var(--text-secondary)]">
-              Verificando {state.code}…
+              {t("certificateVerifier.checking")} {state.code}…
             </p>
           ) : null}
           {state.phase === "missing" ? (

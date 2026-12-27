@@ -434,8 +434,8 @@ export function PrivacyDataPanel({
                   className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                 >
                   {unblockingId === block.blocked_id
-                    ? "Desbloqueando..."
-                    : "Desbloquear"}
+                    ? t("privacyData.unblocking")
+                    : t("privacyData.unblock")}
                 </button>
               </li>
             ))}
@@ -450,7 +450,7 @@ export function PrivacyDataPanel({
           onClick={() => void handleExportData()}
           className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
         >
-          {exporting ? "Gerando JSON..." : "Exportar meus dados (JSON)"}
+          {exporting ? t("privacyData.generatingJson") : t("privacyData.exportMyDataJson")}
         </button>
 
         <button
@@ -508,7 +508,7 @@ export function PrivacyDataPanel({
                   htmlFor="codit-confirm-delete-username"
                   className="block text-xs font-semibold text-[var(--text-primary)]"
                 >
-                  Digite{" "}
+                  {t("privacyData.type")}{" "}
                   <code className="font-mono text-[var(--status-error)]">
                     @{profile.username}
                   </code>{" "}
@@ -538,7 +538,7 @@ export function PrivacyDataPanel({
                   disabled={deletingAccount || !canConfirmDelete}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[var(--status-error)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--status-error)] disabled:opacity-50"
                 >
-                  {deletingAccount ? "Excluindo..." : t("privacyConsent.deleteConfirmButton")}
+                  {deletingAccount ? t("privacyConsent.deleting") : t("privacyConsent.deleteConfirmButton")}
                 </button>
               </div>
             </form>

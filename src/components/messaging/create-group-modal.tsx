@@ -192,7 +192,7 @@ export function CreateGroupModal({
                 </p>
                 <p className="text-xs text-[var(--text-secondary)]">
                   {t("createGroup.addClassmatesBy")}{" "}
-                  <code className="font-mono">{t("community.handle")}</code> {t("createGroup.toChatOrCreateGroupsOf")} {MAX_GROUP_MEMBERS} pessoas.
+                  <code className="font-mono">{t("community.handle")}</code> {t("createGroup.toChatOrCreateGroupsOf")} {MAX_GROUP_MEMBERS} {t("createGroup.people")}
                 </p>
                 <button
                   type="button"

@@ -110,7 +110,7 @@ export function NotificationPreferencesPanel({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Como exibir alertas
+            {t("notificationPreferences.howToShowAlerts")}
           </span>
           {isSyncingPrefs ? (
             <span className="text-[11px] text-[var(--text-secondary)]">{t("notificationPreferences.saving")}</span>
@@ -203,7 +203,7 @@ export function NotificationPreferencesPanel({
                 disabled={prefs.muteAll}
                 className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Permitir
+                {t("connect.allow")}
               </button>
             ) : (
               <ToggleSwitch
@@ -424,7 +424,7 @@ export function NotificationPreferencesPanel({
                     onClick={() => toggleConversationMute(conversationId)}
                     className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                   >
-                    Reativar
+                    {t("admin.announcements.resume")}
                   </button>
                 </div>
               );

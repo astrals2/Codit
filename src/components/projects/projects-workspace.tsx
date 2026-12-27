@@ -356,7 +356,7 @@ export function ProjectsWorkspace() {
       await respondProjectCollaboratorInvite(userId, projectId, accept, client);
       emitAppToast({
         tone: accept ? "success" : "info",
-        title: accept ? "Convite aceito" : "Convite recusado",
+        title: accept ? t("projects.inviteAccepted") : t("projects.inviteDeclined"),
         detail: accept
           ? t("projects.theProjectIsNowInYour")
           : t("projects.youDeclinedTheCollaborationInvite"),
@@ -457,7 +457,7 @@ export function ProjectsWorkspace() {
         void recordSandboxProjectVersion(
           userId,
           updated,
-          "Salvamento manual",
+          t("projects.manualSave"),
           client,
         );
 
@@ -784,7 +784,7 @@ export function ProjectsWorkspace() {
             disabled={!isOnline}
             className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
           >
-            Tentar novamente
+            {t("common.retry")}
           </button>
         </div>
       ) : null}
@@ -812,7 +812,7 @@ export function ProjectsWorkspace() {
             disabled={loadingProjects || !isOnline}
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-60 sm:text-sm"
           >
-            {loadingProjects ? "Atualizando..." : "Atualizar"}
+            {loadingProjects ? t("community.refreshing") : t("community.refresh")}
           </button>
           <button
             type="button"
@@ -849,7 +849,7 @@ export function ProjectsWorkspace() {
 
           <div className="px-3.5 py-2.5">
             <p className="font-mono text-[11px] text-[var(--text-muted)]">
-              Linguagens
+              {t("liveQuiz.create.tracksLabel")}
             </p>
             <div className="mt-0.5 flex items-center gap-2">
               <p className="font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -872,7 +872,7 @@ export function ProjectsWorkspace() {
 
           <div className="px-3.5 py-2.5">
             <p className="font-mono text-[11px] text-[var(--text-muted)]">
-              Comunidade
+              {t("nav.community")}
             </p>
             <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {publicCount + friendsCount}
@@ -884,7 +884,7 @@ export function ProjectsWorkspace() {
 
           <div className="px-3.5 py-2.5">
             <p className="font-mono text-[11px] text-[var(--text-muted)]">
-              Fixados
+              {t("projects.pinned")}
             </p>
             <p className="mt-0.5 font-mono text-lg font-semibold text-[var(--text-primary)]">
               {pinnedCount}
@@ -966,7 +966,7 @@ export function ProjectsWorkspace() {
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                Compartilhados comigo
+                {t("projects.sharedWithMe")}
               </h2>
               <p className="text-xs text-[var(--text-secondary)]">
                 {t("projects.pairProgrammingInvitesAndFriendsProjects")}
@@ -1004,7 +1004,7 @@ export function ProjectsWorkspace() {
                       </p>
                     </div>
                     <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--text-muted)]">
-                      Dono: {ownerLabel}
+                      {t("projectStudioMetadataBar.owner")} {ownerLabel}
                       {isPending ? t("projects.pendingInvite") : " · Colaborador"}
                     </p>
                   </div>

@@ -5,6 +5,7 @@ import type {
   BadgeIconKey,
   PublicDiscordBadge,
 } from "@/lib/supabase/database.types";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export function BadgeGlyph({
   iconKey,
@@ -135,6 +136,7 @@ export function BadgeList({
   maxVisible,
   className = "",
 }: BadgeListProps) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const tooltipBaseId = useId();
   const [openBadgeId, setOpenBadgeId] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export function BadgeList({
     <div
       ref={containerRef}
       role="list"
-      aria-label="Emblemas do perfil"
+      aria-label={t("badgeList.profileBadges")}
       className={`inline-flex flex-wrap items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/85 px-1 py-0.5 ${className}`}
     >
       {visibleBadges.map((badge) => {
@@ -280,7 +282,7 @@ export function BadgeList({
 
       {overflowCount > 0 ? (
         <span
-          title={`Mais ${overflowCount} emblema(s)`}
+          title={t("badgeList.countMoreBadges", { count: overflowCount })}
           className="px-1 font-mono text-[11px] font-semibold text-[var(--text-muted)]"
         >
           +{overflowCount}

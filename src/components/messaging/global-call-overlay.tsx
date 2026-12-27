@@ -170,7 +170,7 @@ export function GlobalCallOverlay() {
                 icon="phone"
                 tone="accept"
                 label={t("globalCallOverlay.answer")}
-                caption="Atender"
+                caption={t("globalCallOverlay.answer")}
                 onClick={() => void acceptIncomingCall({ withVideo: false })}
               />
             </div>
@@ -196,7 +196,7 @@ export function GlobalCallOverlay() {
               </span>
               <span className="font-mono tabular-nums text-white/70">
                 {isOutgoingRinging
-                  ? "Chamando"
+                  ? t("globalCallOverlay.calling")
                   : formatCallDuration(activeCall.startedAt, nowMs)}
               </span>
             </p>

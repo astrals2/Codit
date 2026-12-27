@@ -902,7 +902,7 @@ export function CommandPalette({
                   <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono">
                     Enter
                   </kbd>{" "}
-                  abrir
+                  {t("commandPalette.openHint")}
                 </span>
                 <span>
                   <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1 py-0.5 font-mono">
@@ -916,7 +916,7 @@ export function CommandPalette({
                 onClick={openShortcutsFromPalette}
                 className="rounded px-1.5 py-0.5 font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
-                Atalhos (?)
+                {t("commandPalette.shortcuts")}
               </button>
             </div>
           </div>

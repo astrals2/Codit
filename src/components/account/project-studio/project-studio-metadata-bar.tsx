@@ -146,11 +146,11 @@ export function ProjectStudioMetadataBar({
                 : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             }`}
           >
-            {showOptionalDetails ? "Ocultar detalhes" : "Detalhes"}
+            {showOptionalDetails ? t("projectStudioMetadataBar.hideDetails") : t("studio.mobile.details")}
           </button>
         ) : (
           <span className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
-            Dono: {ownerUsername ? `@${ownerUsername}` : "colega"}
+            {t("projectStudioMetadataBar.owner")} {ownerUsername ? `@${ownerUsername}` : "colega"}
           </span>
         )}
       </div>
@@ -197,7 +197,7 @@ export function ProjectStudioMetadataBar({
                   value={tagInput}
                   onChange={(event) => onTagInputChange(event.target.value)}
                   onKeyDown={onTagKeyDown}
-                  placeholder="ex.: frontend, algoritmo"
+                  placeholder={t("projectStudioMetadataBar.eGFrontendAlgorithm")}
                   className="min-h-9 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
                 <button
@@ -306,7 +306,7 @@ export function ProjectStudioMetadataBar({
                 onClick={onRequestTemplate}
                 className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
-                Restaurar modelo ({metaFileName})
+                {t("projectStudioMetadataBar.restoreTemplate")} ({metaFileName})
               </button>
             )}
           </div>

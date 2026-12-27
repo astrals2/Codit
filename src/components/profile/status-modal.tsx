@@ -168,7 +168,7 @@ export function StatusModal({
         {showActivity ? (
           <div className="space-y-2">
             <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-              Jogo atual
+              {t("status.currentGame")}
               <input
                 value={activity.manualGame}
                 maxLength={ACTIVITY_NAME_MAX}
@@ -239,7 +239,7 @@ export function StatusModal({
             onClick={() => void save(text, emoji)}
             className="inline-flex min-h-11 items-center rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
           >
-            {saving ? "Salvando..." : t("status.saveStatus")}
+            {saving ? t("common.saving") : t("status.saveStatus")}
           </button>
         </div>
       </div>

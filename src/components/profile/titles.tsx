@@ -9,6 +9,7 @@ import {
   TITLE_RARITY_LABELS,
   type TitleProgress,
 } from "@/modules/profiles/titles";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export function TitleBadge({
   title,
@@ -45,6 +46,7 @@ export function TitlesModal({
   onClose: () => void;
   onChanged: () => unknown;
 }) {
+  const { t } = useI18n();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -64,7 +66,7 @@ export function TitlesModal({
       setError(
         cause instanceof Error
           ? cause.message
-          : "Não foi possível atualizar seu título.",
+          : t("titles.couldNotUpdateYourTitle"),
       );
     } finally {
       setBusyId(null);
@@ -85,14 +87,14 @@ export function TitlesModal({
             id="titles-modal-title"
             className="text-lg font-bold text-[var(--text-primary)]"
           >
-            Meus títulos
+            {t("profileHero.myTitles")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -104,23 +106,21 @@ export function TitlesModal({
 
         {isLoading ? (
           <p role="status" className="text-sm text-[var(--text-muted)]">
-            Carregando títulos...
+            {t("titles.loadingTitles")}
           </p>
         ) : !progress ? (
           <p role="alert" className="text-sm text-[var(--text-secondary)]">
-            Não foi possível carregar seus títulos. Confira a conexão e abra
-            esta janela novamente.
+            {t("titles.couldNotLoadYourTitlesCheck")}
           </p>
         ) : (
           <>
             <section className="space-y-2">
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Desbloqueados ({unlocked.length})
+                {t("titles.unlocked")} ({unlocked.length})
               </h3>
               {unlocked.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">
-                  Nenhum ainda. Crie um projeto ou conclua uma lição para
-                  começar.
+                  {t("titles.noneYetCreateAProjectOr")}
                 </p>
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)]">
@@ -142,11 +142,11 @@ export function TitlesModal({
                           type="button"
                           disabled={busyId !== null}
                           aria-pressed={equipped}
-                          aria-label={`${equipped ? "Desequipar" : "Equipar"} ${title.name}`}
+                          aria-label={`${equipped ? t("titles.unequip") : t("titles.equip")} ${title.name}`}
                           onClick={() => void toggle(title.id, equipped)}
                           className="inline-flex min-h-10 shrink-0 items-center rounded-xl border border-[var(--border-strong)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-transform active:scale-[0.97] disabled:opacity-60 aria-pressed:border-[var(--accent-primary)] aria-pressed:bg-[var(--accent-soft)]"
                         >
-                          {equipped ? "Desequipar" : "Equipar"}
+                          {equipped ? t("titles.unequip") : t("titles.equip")}
                         </button>
                       </li>
                     );
@@ -158,7 +158,7 @@ export function TitlesModal({
             {locked.length > 0 ? (
               <section className="space-y-2">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Bloqueados ({locked.length})
+                  {t("titles.locked")} ({locked.length})
                 </h3>
                 <ul className="divide-y divide-[var(--border-subtle)]">
                   {locked.map((title) => (

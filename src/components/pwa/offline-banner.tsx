@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 function subscribeOnlineStatus(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") {
@@ -49,6 +50,7 @@ function publishBannerHeight(node: HTMLDivElement | null) {
 }
 
 export function OfflineBanner() {
+  const { t } = useI18n();
   const isOnline = useSyncExternalStore(
     subscribeOnlineStatus,
     getOnlineSnapshot,
@@ -66,8 +68,7 @@ export function OfflineBanner() {
       aria-live="polite"
       className="border-b border-[var(--status-warning)]/40 bg-[var(--status-warning)]/15 py-2.5 pl-[calc(1rem+var(--codit-safe-left))] pr-[calc(1rem+var(--codit-safe-right))] text-center text-xs font-medium text-[var(--text-primary)] sm:text-sm"
     >
-      Você está sem conexão com a internet. Recursos que dependem do servidor
-      aguardam reconexão automática.
+      {t("offlineBanner.youHaveNoInternetConnectionFeatures")}
     </div>
   );
 }

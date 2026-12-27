@@ -237,7 +237,7 @@ function GitHubConnectionCard({
             disabled={busy || !isOnline}
             className={SECONDARY_BUTTON}
           >
-            {busy ? "Desconectando…" : "Desconectar"}
+            {busy ? t("professionalProfile.disconnecting") : t("connect.disconnect")}
           </button>
         </div>
       ) : (
@@ -266,7 +266,7 @@ function GitHubConnectionCard({
             className={PRIMARY_BUTTON}
           >
             <GitHubMark size={14} />
-            {busy ? "Abrindo GitHub…" : "Conectar GitHub"}
+            {busy ? t("professionalProfile.openingGithub") : t("professionalProfile.connectGithub")}
           </button>
         </div>
       )}
@@ -564,7 +564,7 @@ function AvailabilityAndLinksCard({
           id="availability-title"
           className="font-display text-base font-semibold text-[var(--text-primary)]"
         >
-          Disponibilidade e redes
+          {t("professionalProfile.availabilityAndLinks")}
         </h2>
         <p className="text-xs text-[var(--text-secondary)]">
           {t("professionalProfile.githubLinkedinAndWebsiteAreUnder")}
@@ -574,7 +574,7 @@ function AvailabilityAndLinksCard({
       <div className="flex items-start justify-between gap-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-3">
         <div className="min-w-0">
           <p id="open-to-work-label" className="text-sm font-medium text-[var(--text-primary)]">
-            Aberto a oportunidades
+            {t("professionalProfile.openToOpportunities")}
           </p>
           <p id="open-to-work-hint" className="text-xs text-[var(--text-secondary)]">
             {t("professionalProfile.showsOnYourProfileThatYou")}

@@ -177,7 +177,7 @@ export function ProjectsShowcasePanel({
               disabled={isLoading || !isOnline}
               className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
             >
-              {isLoading ? "Atualizando..." : "Atualizar"}
+              {isLoading ? t("community.refreshing") : t("community.refresh")}
             </button>
 
             <button
@@ -477,7 +477,7 @@ export function ProjectsShowcasePanel({
                           className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--status-error)] px-2.5 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
                         >
                           {deletingProjectId === project.id
-                            ? "Excluindo..."
+                            ? t("privacyConsent.deleting")
                             : t("privacyConsent.deleteConfirmButton")}
                         </button>
                         <button
@@ -527,9 +527,9 @@ export function ProjectsShowcasePanel({
                               className="flex w-full items-center px-3 py-1.5 text-left text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
                             >
                               {pinningProjectId === project.id
-                                ? "Atualizando..."
+                                ? t("community.refreshing")
                                 : project.is_pinned
-                                  ? "Desafixar"
+                                  ? t("chat.action.unpin")
                                   : t("projectsShowcase.pinToTop")}
                             </button>
                             <button
@@ -545,8 +545,8 @@ export function ProjectsShowcasePanel({
                               className="flex w-full items-center px-3 py-1.5 text-left text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
                             >
                               {duplicatingProjectId === project.id
-                                ? "Duplicando..."
-                                : "Duplicar"}
+                                ? t("projectsShowcase.duplicating")
+                                : t("studio.files.duplicate")}
                             </button>
                             <button
                               type="button"

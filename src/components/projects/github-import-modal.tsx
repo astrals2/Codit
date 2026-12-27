@@ -289,7 +289,7 @@ export function GitHubImportModal({
                 {t("githubImport.connectYourGithubAccountUnderProfessional")}
               </p>
               <Link href="/conta#portfolio" className={PRIMARY_BUTTON}>
-                Conectar GitHub
+                {t("professionalProfile.connectGithub")}
               </Link>
             </div>
           ) : !repo ? (
@@ -374,7 +374,7 @@ export function GitHubImportModal({
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="github-import-root" className="text-xs font-medium text-[var(--text-secondary)]">
-                    Pasta raiz
+                    {t("githubImport.rootFolder")}
                   </label>
                   <select
                     id="github-import-root"
@@ -489,7 +489,7 @@ export function GitHubImportModal({
               disabled={!canImport}
               className={PRIMARY_BUTTON}
             >
-              Importar {summary.files} {summary.files === 1 ? "arquivo" : "arquivos"}
+              {t("studio.import.label")} {summary.files} {summary.files === 1 ? "arquivo" : "arquivos"}
             </button>
           </div>
         ) : null}

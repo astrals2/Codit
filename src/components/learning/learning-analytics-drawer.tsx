@@ -240,7 +240,7 @@ export function LearningAnalyticsDrawer({
               {summary?.topBottleneck ? (
                 <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3.5 text-xs">
                   <p className="font-semibold text-[var(--text-primary)]">
-                    Principal gargalo detectado: {summary.topBottleneck.lessonTitle}
+                    {t("learningAnalytics.mainBottleneckFound")} {summary.topBottleneck.lessonTitle}
                   </p>
                   <p className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
                     {t("learningAnalytics.checkThatFailsMost")}{summary.topBottleneck.assertionLabel}&rdquo; (

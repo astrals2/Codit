@@ -112,7 +112,7 @@ export function GhostRaceCard({
         onClick={onOpenReplays}
         className="min-h-8 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
       >
-        Rever tentativas ({attempts})
+        {t("ghostRace.watchAttempts")} ({attempts})
       </button>
     ) : null;
 
@@ -127,7 +127,7 @@ export function GhostRaceCard({
         </h2>
         {race.phase === "running" ? (
           <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-            {formatDuration(now - race.startedAt)} · recorde {formatDuration(race.targetMs)}
+            {formatDuration(now - race.startedAt)} · {t("ghostRace.record")} {formatDuration(race.targetMs)}
           </span>
         ) : null}
       </div>
@@ -151,7 +151,7 @@ export function GhostRaceCard({
                 disabled={loadingGhost}
                 className="min-h-8 rounded-md bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
               >
-                {loadingGhost ? "Preparando..." : "Correr contra o recorde"}
+                {loadingGhost ? t("share.action.working") : t("ghostRace.raceAgainstTheRecord")}
               </button>
             ) : null}
           </div>

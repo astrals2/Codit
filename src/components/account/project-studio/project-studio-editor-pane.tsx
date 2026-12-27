@@ -414,7 +414,7 @@ export function ProjectStudioEditorPane({
 
   const saveStatusText =
     autoSaveStatus === "saving"
-      ? "salvando..."
+      ? t("studio.status.saving")
       : autoSaveStatus === "conflict"
         ? "conflito"
         : autoSaveStatus === "error"
@@ -423,7 +423,7 @@ export function ProjectStudioEditorPane({
             ? autoSaveStatus === "dirty"
               ? t("projectStudioEditorPane.vversionPending", { version: projectVersion })
               : t("projectStudioEditorPane.vversionSaved", { version: projectVersion })
-            : "novo";
+            : t("projectStudioEditorPane.newProject");
 
   function handleTabDragStart(event: DragEvent<HTMLDivElement>, path: string) {
     setDraggingTab(path);
@@ -498,7 +498,7 @@ export function ProjectStudioEditorPane({
             aria-label={t("commandPalette.runCode")}
             className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)] active:bg-[var(--accent-primary-hover)]"
           >
-            Executar
+            {t("studio.mobile.run")}
           </button>
         ) : null}
       </div>
@@ -519,7 +519,7 @@ export function ProjectStudioEditorPane({
           <div className="flex h-full w-[min(82vw,300px)] flex-col border-r border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-xl">
             <div className="flex min-h-11 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-3">
               <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-                Explorador
+                {t("projectStudioEditorPane.explorer")}
               </span>
               <button
                 type="button"
@@ -766,7 +766,7 @@ export function ProjectStudioEditorPane({
                     onClick={onRunPreview}
                     className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                   >
-                    Executar
+                    {t("studio.mobile.run")}
                   </button>
                 ) : null}
               </div>
@@ -869,9 +869,9 @@ export function ProjectStudioEditorPane({
               <div className="flex shrink-0 items-center gap-1">
                 {(
                   [
-                    ["bottom", "Embaixo"],
+                    ["bottom", t("projectStudioEditorPane.below")],
                     ["right", t("projectStudioEditorPane.sideBySide")],
-                    ["floating", "Janela"],
+                    ["floating", t("projectStudioEditorPane.window")],
                   ] as const
                 ).map(([dock, label]) => (
                   <button
@@ -979,7 +979,7 @@ export function ProjectStudioEditorPane({
             </span>
           </span>
           <span className="shrink-0 rounded-md bg-[var(--octopy-accent)]/15 px-2 py-1 text-[11px] font-semibold text-[var(--octopy-accent-text)]">
-            Perguntar
+            {t("projectStudioEditorPane.ask")}
           </span>
         </button>
       ) : null}

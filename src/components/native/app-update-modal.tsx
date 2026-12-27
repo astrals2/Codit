@@ -176,12 +176,12 @@ export function AppUpdateModal() {
   const progressPercent = progress?.percent;
   const progressText =
     phase === "installing"
-      ? "Instalando e reiniciando o Codit..."
+      ? t("appUpdate.installingAndRestartingCodit")
       : progressPercent !== undefined
         ? t("appUpdate.downloadingUpdatePercent", { percent: progressPercent })
         : progress && progress.downloadedBytes > 0
           ? t("appUpdate.downloadingUpdateSize", { size: formatMegabytes(progress.downloadedBytes) })
-          : "Preparando download...";
+          : t("appUpdate.preparingDownload");
 
   return createPortal(
     <div
@@ -247,7 +247,7 @@ export function AppUpdateModal() {
         {update.platform === "android" ? (
           <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
             {t("appUpdate.afterDownloadingTheFile")} <strong className="text-[var(--text-primary)]">.apk</strong>,
-            toque nele e confirme <strong className="text-[var(--text-primary)]">&ldquo;Atualizar&rdquo;</strong>{" "}
+            {t("appUpdate.tapItAndConfirm")} <strong className="text-[var(--text-primary)]">&ldquo;Atualizar&rdquo;</strong>{" "}
             {t("appUpdate.onAndroid")}
           </p>
         ) : null}
@@ -279,9 +279,9 @@ export function AppUpdateModal() {
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {phase === "error"
-                ? "Tentar novamente"
+                ? t("common.retry")
                 : isBusy
-                  ? "Atualizando..."
+                  ? t("community.refreshing")
                   : t("appUpdate.updateNow")}
             </button>
           ) : update.platform === "desktop" ? (
@@ -292,7 +292,7 @@ export function AppUpdateModal() {
               onClick={() => saveDismissedVersion(update.version)}
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
-              Baixar instalador (.exe)
+              {t("appUpdate.downloadInstallerExe")}
             </a>
           ) : (
             <a

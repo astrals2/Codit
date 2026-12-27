@@ -80,7 +80,7 @@ export function ProjectStudioVersionsDrawer({
               disabled={loadingVersions}
               className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
-              {loadingVersions ? "Atualizando..." : "Atualizar"}
+              {loadingVersions ? t("community.refreshing") : t("community.refresh")}
             </button>
           )}
           <button
@@ -88,7 +88,7 @@ export function ProjectStudioVersionsDrawer({
             onClick={onClose}
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            Ocultar
+            {t("auth.hidePassword")}
           </button>
         </div>
       </div>
@@ -145,10 +145,10 @@ export function ProjectStudioVersionsDrawer({
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="text-[var(--status-success)]">
-                    +{activeDiff.added} linha(s)
+                    +{activeDiff.added} {t("projectStudioVersions.lineS")}
                   </span>
                   <span className="text-[var(--status-error)]">
-                    -{activeDiff.removed} linha(s)
+                    -{activeDiff.removed} {t("projectStudioVersions.lineS")}
                   </span>
                 </span>
               </div>
@@ -218,7 +218,7 @@ export function ProjectStudioVersionsDrawer({
                 className="rounded-md bg-[var(--accent-primary)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {restoringVersionId === comparingSnapshot.id
-                  ? "Restaurando..."
+                  ? t("projectStudioVersions.restoring")
                   : t("projectStudioVersions.confirmRestoreVversion", { version: comparingSnapshot.version })}
               </button>
             </div>
@@ -275,7 +275,7 @@ export function ProjectStudioVersionsDrawer({
                       onClick={() => onOpenVersionDiff(snapshot)}
                       className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Comparar e restaurar
+                      {t("projectStudioVersions.compareAndRestore")}
                     </button>
                   </li>
                 );

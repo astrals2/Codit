@@ -40,6 +40,7 @@ import {
 } from "@/modules/classroom/classroom-service";
 import type { ClassroomLesson } from "@/modules/classroom/classroom-lesson-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface TrackOption {
   id: string;
@@ -75,7 +76,7 @@ function toastError(title: string, error: unknown) {
 
 function downloadText(fileName: string, content: string, mime: string) {
   void saveFile(fileName, new Blob([content], { type: mime })).catch((error) =>
-    toastError("Não foi possível exportar o arquivo", error),
+    toastError(translateForScreen("classrooms.couldNotExportTheFile"), error),
   );
 }
 

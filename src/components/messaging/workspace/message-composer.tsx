@@ -268,7 +268,7 @@ export function MessageComposer({
       {!selectedSummary.canSendMessages ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
           <p>
-            Apenas <strong>{t("messageComposer.acceptedFriends")}</strong> {t("messageComposer.canSendMessagesOrStartVoice")}
+            {t("messageComposer.only")} <strong>{t("messageComposer.acceptedFriends")}</strong> {t("messageComposer.canSendMessagesOrStartVoice")}
           </p>
           {selectedSummary.directPeer ? (
             <Link
@@ -352,7 +352,7 @@ export function MessageComposer({
                   disabled={!isOnline || sendingMessage || !codeContent.trim()}
                   className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
                 >
-                  {sendingMessage ? "Enviando..." : t("messageComposer.sendCode")}
+                  {sendingMessage ? t("chat.outbox.sending") : t("messageComposer.sendCode")}
                 </button>
               </div>
             </form>
@@ -418,8 +418,8 @@ export function MessageComposer({
             <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--accent-primary)] bg-accent-soft px-3 py-1.5 text-xs">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-[var(--accent-primary-hover)]">
-                  Respondendo a{" "}
-                  {replyTarget.sender?.full_name ?? "Participante"}
+                  {t("messageComposer.replyingTo")}{" "}
+                  {replyTarget.sender?.full_name ?? t("discussion.anonymous")}
                 </p>
                 <p className="truncate text-[var(--text-secondary)]">
                   {replyTarget.message.content}
@@ -561,7 +561,7 @@ export function MessageComposer({
                     </svg>
                   )}
                   <span>
-                    {uploadingImage ? t("messageComposer.sendingImage") : "Imagem"}
+                    {uploadingImage ? t("messageComposer.sendingImage") : t("chat.saved.type.image")}
                   </span>
                 </button>
 

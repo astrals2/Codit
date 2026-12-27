@@ -5,6 +5,7 @@ import {
   EDITOR_FONT_SIZES,
   EDITOR_TAB_SIZES,
 } from "@/modules/theme/appearance-catalog";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 type EditorPreferences = typeof DEFAULT_EDITOR_PREFS;
 
@@ -19,19 +20,20 @@ export function ProjectStudioEditorSettingsBar({
   onUpdateEditorPrefs,
   onClose,
 }: ProjectStudioEditorSettingsBarProps) {
+  const { t } = useI18n();
   return (
     <aside
-      aria-label="Configurações do editor de código"
+      aria-label={t("projectStudioEditorSettingsBar.codeEditorSettings")}
       className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2 text-xs"
     >
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-1.5">
           <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-            Fonte:
+            {t("projectStudioEditorSettingsBar.font")}
           </span>
           <div
             role="radiogroup"
-            aria-label="Tamanho da fonte"
+            aria-label={t("appearance.fontSize")}
             className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5"
           >
             {EDITOR_FONT_SIZES.map((size) => {
@@ -62,7 +64,7 @@ export function ProjectStudioEditorSettingsBar({
           </span>
           <div
             role="radiogroup"
-            aria-label="Tamanho do tab"
+            aria-label={t("appearance.tabSize2")}
             className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5"
           >
             {EDITOR_TAB_SIZES.map((tabSize) => {
@@ -96,7 +98,7 @@ export function ProjectStudioEditorSettingsBar({
             }
             className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
           />
-          <span>Quebra de linha</span>
+          <span>{t("appearance.wordWrap")}</span>
         </label>
 
         <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-[var(--text-primary)]">
@@ -108,7 +110,7 @@ export function ProjectStudioEditorSettingsBar({
             }
             className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
           />
-          <span>Números de linha</span>
+          <span>{t("appearance.lineNumbers")}</span>
         </label>
       </div>
 
@@ -117,7 +119,7 @@ export function ProjectStudioEditorSettingsBar({
         onClick={onClose}
         className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
       >
-        Ocultar
+        {t("auth.hidePassword")}
       </button>
     </aside>
   );

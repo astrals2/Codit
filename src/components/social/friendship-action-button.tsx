@@ -143,7 +143,7 @@ export function FriendshipActionButton({
         disabled={busyAction !== null || !isOnline}
         className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busyAction === "add" ? "Enviando..." : t("friendshipActionButton.addFriend")}
+        {busyAction === "add" ? t("chat.outbox.sending") : t("friendshipActionButton.addFriend")}
       </button>
     );
   }
@@ -152,7 +152,7 @@ export function FriendshipActionButton({
     return (
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex min-h-9 items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)]">
-          Pedido enviado
+          {t("friendshipActionButton.requestSent")}
         </span>
         <button
           type="button"
@@ -160,7 +160,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-60"
         >
-          {busyAction === "remove" ? "Cancelando..." : t("common.cancel")}
+          {busyAction === "remove" ? t("friendshipActionButton.canceling") : t("common.cancel")}
         </button>
       </div>
     );
@@ -175,7 +175,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
         >
-          {busyAction === "accept" ? "Aceitando..." : t("friendshipActionButton.acceptRequest")}
+          {busyAction === "accept" ? t("friendshipActionButton.accepting") : t("friendshipActionButton.acceptRequest")}
         </button>
         <button
           type="button"
@@ -199,7 +199,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null || !isOnline}
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-2.5 py-1 font-mono text-xs font-medium text-[var(--status-error)] transition-opacity hover:opacity-85 disabled:opacity-60"
         >
-          {busyAction === "remove" ? "Removendo..." : t("friendshipActionButton.confirmRemoval")}
+          {busyAction === "remove" ? t("projectCollaborators.removing") : t("friendshipActionButton.confirmRemoval")}
         </button>
         <button
           type="button"
@@ -207,7 +207,7 @@ export function FriendshipActionButton({
           disabled={busyAction !== null}
           className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--border-strong)]"
         >
-          Manter
+          {t("friendshipActionButton.keep")}
         </button>
       </div>
     );
@@ -224,7 +224,7 @@ export function FriendshipActionButton({
         disabled={!isOnline}
         className="inline-flex min-h-9 items-center justify-center rounded-md px-2 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--status-error)] disabled:opacity-60"
       >
-        Desfazer
+        {t("friendshipAction.unfriend")}
       </button>
     </div>
   );

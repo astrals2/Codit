@@ -1012,7 +1012,7 @@ export function MessagesWorkspace() {
         <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-6 text-sm text-[var(--text-primary)]">
           <h1 className="text-lg font-bold">{t("messages.messagesUnavailable")}</h1>
           <p className="mt-1 text-xs text-[var(--text-secondary)] sm:text-sm">
-            Configure{" "}
+            {t("messages.set")}{" "}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
             <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> no{" "}
             <code className="font-mono">.env.local</code> {t("messages.toTurnOnChatBetweenFriends")}

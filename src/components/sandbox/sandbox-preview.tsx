@@ -81,7 +81,7 @@ function getRuntimeLabel(language: SandboxLanguage): string {
     return "React JSX (Sucrase + Iframe)";
   }
   if (meta.supportsLivePreview) {
-    return "Sandbox Iframe Isolado";
+    return translateForScreen("sandboxPreview.isolatedIframeSandbox");
   }
   if (meta.defaultRuntimeTarget === "client_pyodide") {
     return "Pyodide WASM (Worker 5s)";
@@ -90,7 +90,7 @@ function getRuntimeLabel(language: SandboxLanguage): string {
     return "SQLite WASM (Worker 5s)";
   }
   if (isRemoteRuntimeTarget(meta.defaultRuntimeTarget)) {
-    return "Sandbox Remoto Isolado";
+    return translateForScreen("sandboxPreview.isolatedRemoteSandbox");
   }
   return translateForScreen("sandboxPreview.staticInspection");
 }
@@ -569,7 +569,7 @@ export function SandboxPreview({
               }}
               className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
-              {python.running ? "Parar" : "Executar Python"}
+              {python.running ? t("assistant.stop") : t("sandboxPreview.runPython")}
             </button>
           </div>
         </div>
@@ -585,7 +585,7 @@ export function SandboxPreview({
             onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
             className="font-mono text-[11px] text-[var(--text-secondary)] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
           >
-            Baixar {meta.fileName}
+            {t("chatImageAttachment.download")} {meta.fileName}
           </button>
         </div>
       </div>
@@ -610,7 +610,7 @@ export function SandboxPreview({
               onClick={() => setShowSqlSchema((v) => !v)}
               className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              {showSqlSchema ? "Ocultar tabelas" : "Tabelas"}
+              {showSqlSchema ? t("sandboxPreview.hideTables") : t("sandboxPreview.tables")}
             </button>
             <button
               type="button"
@@ -618,7 +618,7 @@ export function SandboxPreview({
               disabled={sqlRunning}
               className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
-              {sqlRunning ? "Executando..." : "Executar SQL"}
+              {sqlRunning ? t("lesson.running") : t("sandboxPreview.runSql")}
             </button>
           </div>
         </div>
@@ -812,7 +812,7 @@ export function SandboxPreview({
             onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
             className="font-mono text-[11px] text-[var(--text-secondary)] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
           >
-            Baixar {meta.fileName}
+            {t("chatImageAttachment.download")} {meta.fileName}
           </button>
         </div>
       </div>
@@ -845,7 +845,7 @@ export function SandboxPreview({
               disabled={remoteRunning}
               className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
-              {remoteRunning ? "Executando..." : `Executar ${meta.shortLabel}`}
+              {remoteRunning ? t("lesson.running") : `Executar ${meta.shortLabel}`}
             </button>
           </div>
         </div>
@@ -876,7 +876,7 @@ export function SandboxPreview({
             >
               <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent-primary)]" />
               <p className="font-sans text-xs text-[var(--text-primary)]">
-                Compilando e executando {meta.label} {t("sandboxPreview.inAnIsolatedEnvironment")}
+                {t("sandboxPreview.compilingAndRunning")} {meta.label} {t("sandboxPreview.inAnIsolatedEnvironment")}
               </p>
             </div>
           ) : remoteError ? (
@@ -912,7 +912,7 @@ export function SandboxPreview({
                   onClick={() => void handleRunRemote()}
                   className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 font-sans text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
-                  Tentar novamente
+                  {t("common.retry")}
                 </button>
               </div>
             )
@@ -947,7 +947,7 @@ export function SandboxPreview({
                   </span>
                 ) : null}
                 <span className="text-[var(--text-secondary)]">
-                  tempo: {remoteResult.executionMs}ms
+                  {t("sandboxPreview.time")} {remoteResult.executionMs}ms
                 </span>
               </div>
 
@@ -999,7 +999,7 @@ export function SandboxPreview({
             onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
             className="font-mono text-[11px] text-[var(--text-secondary)] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
           >
-            Baixar {meta.fileName}
+            {t("chatImageAttachment.download")} {meta.fileName}
           </button>
         </div>
       </div>
@@ -1034,7 +1034,7 @@ export function SandboxPreview({
               onClick={() => downloadSourceFile(meta.fileName, sourceCode)}
               className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              Baixar
+              {t("chatImageAttachment.download")}
             </button>
           </div>
         </div>
@@ -1092,10 +1092,10 @@ export function SandboxPreview({
             {isTimedOut
               ? timeoutReason === "handshake"
                 ? t("sandboxPreview.theSandboxDidNotRespond")
-                : "watchdog 4s (tempo limite)"
+                : t("sandboxPreview.4SWatchdogTimeLimit")
               : isReady
                 ? getRuntimeLabel(language)
-                : "executando..."}
+                : t("sandboxPreview.running")}
           </span>
         </div>
 
@@ -1112,7 +1112,7 @@ export function SandboxPreview({
             onClick={handleRerun}
             className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
-            Executar
+            {t("studio.mobile.run")}
           </button>
         </div>
       </div>
@@ -1154,7 +1154,7 @@ export function SandboxPreview({
                   onClick={handleRerun}
                   className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
                 >
-                  Reiniciar sandbox
+                  {t("sandboxPreview.restartSandbox")}
                 </button>
               </>
             )}

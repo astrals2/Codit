@@ -219,7 +219,7 @@ export function ProjectCollaboratorsModal({
           <section className="space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                Colaboradores ({collaborators.length}/
+                {t("projectCollaborators.collaborators")} ({collaborators.length}/
                 {MAX_COLLABORATORS_PER_PROJECT})
               </h3>
             </div>
@@ -251,7 +251,7 @@ export function ProjectCollaboratorsModal({
                         <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
                           {profile?.username ? `@${profile.username} · ` : ""}
                           {membership.status === "accepted"
-                            ? "Aceito"
+                            ? t("projectCollaborators.accepted")
                             : t("projectCollaborators.pendingInvite")}
                         </p>
                       </div>
@@ -266,7 +266,7 @@ export function ProjectCollaboratorsModal({
                         }
                         className="min-h-8 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--danger)] transition-colors hover:border-[var(--danger)] disabled:opacity-50"
                       >
-                        {isBusy ? "Removendo..." : t("classroom.remove")}
+                        {isBusy ? t("projectCollaborators.removing") : t("classroom.remove")}
                       </button>
                     </li>
                   );
@@ -282,7 +282,7 @@ export function ProjectCollaboratorsModal({
               </h3>
               {limitReached ? (
                 <span className="font-mono text-[11px] text-[var(--accent-primary)]">
-                  Limite atingido
+                  {t("projectCollaborators.limitReached")}
                 </span>
               ) : null}
             </div>
@@ -329,7 +329,7 @@ export function ProjectCollaboratorsModal({
                         }
                         className="min-h-8 shrink-0 rounded-md bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-50"
                       >
-                        {isBusy ? "Enviando..." : "Convidar"}
+                        {isBusy ? t("chat.outbox.sending") : t("projectCollaborators.invite")}
                       </button>
                     </li>
                   );

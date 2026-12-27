@@ -445,7 +445,7 @@ export function MessageThreadPanel({
                         ? (formatLastSeenLabel(
                             selectedSummary.directPeer.last_seen_at,
                           ) ?? t("messageThread.friendOnCodit"))
-                        : "Amizade encerrada"
+                        : t("messageThread.friendshipEnded")
                     }`
                   : t("messageThread.directConversation")}
             </p>
@@ -496,7 +496,7 @@ export function MessageThreadPanel({
                 </svg>
                 <span className="hidden sm:inline">
                   {isJoiningCall
-                    ? "Conectando..."
+                    ? t("connect.phone.submitting")
                     : ongoingCall
                       ? t("nav.route.auth")
                       : "Voz"}
@@ -752,7 +752,7 @@ export function MessageThreadPanel({
                       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
                     <span>
-                      Membros ({selectedSummary.activeMemberCount}/
+                      {t("groupMembers.members")} ({selectedSummary.activeMemberCount}/
                       {MAX_GROUP_MEMBERS})
                     </span>
                   </button>
@@ -839,7 +839,7 @@ export function MessageThreadPanel({
             aria-label={t("messageThread.goToThePinnedMessage")}
           >
             <span className="mr-1.5 font-semibold text-[var(--text-primary)]">
-              Fixada
+              {t("messageThread.pinned")}
             </span>
             {selectedSummary.conversation.pinned_preview ?? t("messageThread.pinnedMessage")}
           </button>
@@ -849,7 +849,7 @@ export function MessageThreadPanel({
               onClick={() => onPinMessage(null)}
               className="shrink-0 font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
             >
-              Desafixar
+              {t("chat.action.unpin")}
             </button>
           ) : null}
         </div>
@@ -1350,7 +1350,7 @@ export function MessageThreadPanel({
                     !prevSameSender &&
                     selectedSummary.conversation.kind === "group" ? (
                       <p className="codit-chat-float px-2 text-[11px] font-semibold text-[var(--text-secondary)]">
-                        {sender?.full_name ?? "Participante"}{" "}
+                        {sender?.full_name ?? t("discussion.anonymous")}{" "}
                         {sender?.username ? (
                           <span className="font-mono opacity-80">
                             @{sender.username}
@@ -1377,7 +1377,7 @@ export function MessageThreadPanel({
                         <p className="truncate font-semibold text-[var(--accent-primary-hover)]">
                           {replyTo.isDeleted
                             ? t("messageThread.originalMessage")
-                            : (replyTo.senderName ?? "Participante")}
+                            : (replyTo.senderName ?? t("discussion.anonymous"))}
                         </p>
                         <p className="truncate text-[var(--text-secondary)]">
                           {replyTo.isDeleted
@@ -1491,11 +1491,11 @@ export function MessageThreadPanel({
                               ? (SANDBOX_LANGUAGE_LABELS[
                                   meta.project_language
                                 ] ?? meta.project_language)
-                              : "Mini-projeto"}
+                              : t("messageThread.miniProject")}
                           </span>
                           <span className="text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                             {loadingSharedProjectId === meta?.project_id
-                              ? "Abrindo..."
+                              ? t("callPlus.code.opening")
                               : t("messageThread.openPreview")}
                           </span>
                         </div>
@@ -1569,7 +1569,7 @@ export function MessageThreadPanel({
                             disabled={savingEdit || !editingDraft.trim()}
                             className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
                           >
-                            {savingEdit ? "Salvando..." : t("chat.action.save")}
+                            {savingEdit ? t("common.saving") : t("chat.action.save")}
                           </button>
                         </div>
                       </form>

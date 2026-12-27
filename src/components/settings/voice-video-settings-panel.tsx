@@ -241,14 +241,14 @@ export function VoiceVideoSettingsPanel() {
           <div className="flex items-center gap-2">
             {testState === "running" ? (
               <SecondaryButton onClick={stopMicTest}>
-                Parar teste
+                {t("voiceVideoSettings.stopTest")}
               </SecondaryButton>
             ) : (
               <SecondaryButton
                 onClick={() => void startMicTest()}
                 disabled={testState === "starting"}
               >
-                {testState === "starting" ? "Abrindo..." : "Testar microfone"}
+                {testState === "starting" ? t("callPlus.code.opening") : t("voiceVideoSettings.testMicrophone")}
               </SecondaryButton>
             )}
             <SecondaryButton onClick={() => void playOutputTest()}>

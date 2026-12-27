@@ -158,7 +158,7 @@ function PrimaryVideoCard({
                 onClick={onPin}
                 className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
               >
-                Destacar
+                {t("callStage.spotlight")}
               </button>
             ) : null}
             {hideLivePreview ? null : (
@@ -167,7 +167,7 @@ function PrimaryVideoCard({
                 onClick={handleFullscreen}
                 className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
               >
-                Tela cheia
+                {t("studio.fullscreen.enter")}
               </button>
             )}
           </div>
@@ -253,7 +253,7 @@ export function CallStagePanel({
       userId: remoteUserId,
       label: participant
         ? t("callStage.nameSScreen", { name: participant.fullName })
-        : "Tela compartilhada",
+        : t("callStage.sharedScreen"),
       stream,
       mirror: false,
     });
@@ -333,7 +333,7 @@ export function CallStagePanel({
 
   const callModeLabel =
     activeCall.isScreenSharing || activeCall.remoteScreenStreams.size > 0
-      ? "Tela ativa"
+      ? t("callStage.activeScreen")
       : activeCall.isCameraEnabled || activeCall.remoteCameraStreams.size > 0
         ? t("callStage.videoCall")
         : t("callStage.voiceCall");
@@ -380,11 +380,11 @@ export function CallStagePanel({
 
   const statusLabel =
     activeCall.status !== "connected"
-      ? "Conectando sala..."
+      ? t("callStage.connectingRoom")
       : isWaitingForPeers
         ? isOutgoingRinging
-          ? "Chamando..."
-          : "Aguardando participante"
+          ? t("callStage.calling")
+          : t("callStage.waitingForParticipant")
         : activeCall.mediaStatus === "failed"
           ? t("callStage.networkFailureTryingAgain")
           : activeCall.mediaStatus !== "connected"
@@ -431,7 +431,7 @@ export function CallStagePanel({
       <CallButton
         icon="screen"
         tone={activeCall.isScreenSharing ? "on" : "idle"}
-        label={activeCall.isScreenSharing ? "Parar tela" : "Compartilhar tela"}
+        label={activeCall.isScreenSharing ? t("globalCallOverlay.stopScreen") : t("callStage.shareScreen")}
         onClick={() => void onToggleScreenShare()}
       />
       <CallButton
@@ -512,7 +512,7 @@ export function CallStagePanel({
             onClick={() => void handleRetryMicClick()}
             className="shrink-0 rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--status-warning)] disabled:opacity-60"
           >
-            {retryingMic ? "Verificando..." : "Ativar microfone"}
+            {retryingMic ? t("mfa.verifying") : t("sidebarUser.unmuteMicrophone")}
           </button>
         </div>
       ) : null}
@@ -529,7 +529,7 @@ export function CallStagePanel({
             onClick={onDismissError}
             className="shrink-0 font-semibold text-white underline-offset-2 hover:underline"
           >
-            Ocultar
+            {t("auth.hidePassword")}
           </button>
         </div>
       ) : null}
@@ -631,8 +631,8 @@ export function CallStagePanel({
                       <button
                         type="button"
                         onClick={() => setPipExpanded((prev) => !prev)}
-                        title={pipExpanded ? "Reduzir PiP" : "Ampliar PiP"}
-                        aria-label={pipExpanded ? "Reduzir PiP" : "Ampliar PiP"}
+                        title={pipExpanded ? t("callStage.shrinkPip") : t("callStage.enlargePip")}
+                        aria-label={pipExpanded ? t("callStage.shrinkPip") : t("callStage.enlargePip")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         {pipExpanded ? "-" : "+"}
@@ -644,7 +644,7 @@ export function CallStagePanel({
                         aria-label={t("callStage.showYourCameraOnTheMain")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
-                        Foco
+                        {t("callPlus.pomodoro.focus")}
                       </button>
                     </div>
                   </div>

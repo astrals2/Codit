@@ -93,7 +93,7 @@ export function AccentPicker() {
             role="status"
             className="text-[11px] text-[var(--status-error)]"
           >
-            Use 6 dígitos, como #5865F2.
+            {t("accentPicker.use6DigitsLike5865f2")}
           </span>
         ) : null}
       </div>

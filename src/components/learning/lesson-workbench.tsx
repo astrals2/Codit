@@ -90,6 +90,7 @@ import {
   type LessonDetailBundle,
 } from "@/modules/learning/learning-service";
 import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 
 // Editor do Estúdio carregado sob demanda: a lição abre rápido e ganha realce,
@@ -106,7 +107,7 @@ const LessonCodeEditor = dynamic(
     ssr: false,
     loading: () => (
       <div className="min-h-[18rem] p-4 text-xs text-[var(--text-secondary)]">
-        Carregando editor…
+        {translateForScreen("lessonWorkbench.loadingEditor")}
       </div>
     ),
   },

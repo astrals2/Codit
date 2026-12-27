@@ -108,7 +108,7 @@ function ProfileMediaCropDialog({
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível processar a imagem.",
+          : t("profileMediaCrop.couldNotProcessTheImage"),
       );
     } finally {
       setIsProcessing(false);

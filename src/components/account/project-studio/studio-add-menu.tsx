@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface StudioMenuItem {
   label: string;
@@ -16,6 +17,7 @@ export interface StudioMenuItem {
 
 /** Botão "+" que reúne as ações e ferramentas do estúdio. */
 export function StudioAddMenu({ items }: { items: StudioMenuItem[] }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -33,10 +35,10 @@ export function StudioAddMenu({ items }: { items: StudioMenuItem[] }) {
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        aria-label="Abrir menu de ferramentas"
+        aria-label={t("studioAdd.openToolsMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Ferramentas do estúdio"
+        title={t("studioAdd.studioTools")}
         onClick={() => setOpen((prev) => !prev)}
         className={`inline-flex h-8 w-8 items-center justify-center rounded-full border text-base leading-none transition-colors ${
           open
@@ -58,6 +60,7 @@ function Menu({
   items: StudioMenuItem[];
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const menuRef = useRef<HTMLDivElement | null>(null);
   useDialogA11y({ open: true, containerRef: menuRef, onClose });
 
@@ -65,7 +68,7 @@ function Menu({
     <div
       ref={menuRef}
       role="menu"
-      aria-label="Ferramentas do estúdio"
+      aria-label={t("studioAdd.studioTools")}
       className="absolute right-0 top-full z-[60] mt-1.5 max-h-[60vh] w-60 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 shadow-lg"
     >
       {items.map((item) => (

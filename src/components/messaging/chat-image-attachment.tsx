@@ -6,6 +6,7 @@ import { LinkedText } from "@/components/messaging/linked-text";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getSignedChatAttachmentUrl } from "@/modules/messaging/messaging-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const viewerButtonClass =
   "inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-black/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50";
@@ -28,6 +29,7 @@ interface ImageViewerProps {
 }
 
 function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps) {
+  const { t } = useI18n();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,7 +80,7 @@ function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps)
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
     } catch {
-      setNotice("Não foi possível baixar a imagem.");
+      setNotice(t("chatImageAttachment.couldNotDownloadTheImage"));
     } finally {
       setBusy(false);
     }
@@ -99,7 +101,7 @@ function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps)
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setNotice("Não foi possível compartilhar a imagem.");
+        setNotice(t("chatImageAttachment.couldNotShareTheImage"));
       }
     } finally {
       setBusy(false);
@@ -111,7 +113,7 @@ function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps)
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Imagem em tela cheia"
+      aria-label={t("chatImageAttachment.fullScreenImage")}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90"
       onClick={onClose}
     >
@@ -125,8 +127,8 @@ function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps)
           className={viewerButtonClass}
           onClick={() => void handleDownload()}
           disabled={busy}
-          aria-label="Baixar imagem"
-          title="Baixar"
+          aria-label={t("chatImageAttachment.downloadImage")}
+          title={t("chatImageAttachment.download")}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 3v12" />
@@ -140,8 +142,8 @@ function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps)
             className={viewerButtonClass}
             onClick={() => void handleShare()}
             disabled={busy}
-            aria-label="Compartilhar imagem"
-            title="Compartilhar"
+            aria-label={t("chatImageAttachment.shareImage")}
+            title={t("lessonPlus.victory.share")}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="18" cy="5" r="3" />
@@ -156,8 +158,8 @@ function ImageViewer({ open, url, alt, storagePath, onClose }: ImageViewerProps)
           type="button"
           className={viewerButtonClass}
           onClick={onClose}
-          aria-label="Fechar"
-          title="Fechar"
+          aria-label={t("common.close")}
+          title={t("common.close")}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
@@ -193,6 +195,7 @@ export function ChatImageAttachment({
   storagePath,
   caption,
 }: ChatImageAttachmentProps) {
+  const { t } = useI18n();
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
@@ -235,7 +238,7 @@ export function ChatImageAttachment({
           <button
             type="button"
             onClick={() => setViewerOpen(true)}
-            aria-label="Abrir imagem em tela cheia"
+            aria-label={t("chatImageAttachment.openImageInFullScreen")}
             className="block cursor-zoom-in overflow-hidden rounded-xl border border-[var(--border-subtle)]/60 bg-black/10"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -256,7 +259,7 @@ export function ChatImageAttachment({
         </>
       ) : failed || !storagePath ? (
         <div className="rounded-xl border border-dashed border-[var(--border-subtle)]/70 px-3 py-2 text-xs opacity-80">
-          Imagem indisponível
+          {t("chatImageAttachment.imageUnavailable")}
         </div>
       ) : (
         <div className="h-36 w-56 animate-pulse rounded-xl bg-black/15" />

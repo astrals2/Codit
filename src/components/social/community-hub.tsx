@@ -681,9 +681,9 @@ export function CommunityHub() {
             role="status"
             className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-sm text-[var(--text-primary)]"
           >
-            <p className="font-semibold">Configuração do Supabase pendente</p>
+            <p className="font-semibold">{t("authScreen.supabaseSetupPending")}</p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              Configure{" "}
+              {t("messages.set")}{" "}
               <code className="font-mono text-xs text-[var(--text-primary)]">
                 NEXT_PUBLIC_SUPABASE_URL
               </code>{" "}
@@ -695,7 +695,7 @@ export function CommunityHub() {
               <code className="font-mono text-xs text-[var(--text-primary)]">
                 .env.local
               </code>{" "}
-              para carregar perfis e projetos da Comunidade.
+              {t("communityHub.toLoadCommunityProfilesAndProjects")}
             </p>
           </div>
         ) : null}

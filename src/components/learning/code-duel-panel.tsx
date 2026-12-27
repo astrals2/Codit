@@ -111,7 +111,7 @@ function DuelRow({
         ) : duel.status === "active" ? (
           <>
             <button type="button" disabled={busy} onClick={onCancel} className={SECONDARY_BUTTON}>
-              Desistir
+              {t("codeDuel.giveUp")}
             </button>
             <Link href={lessonHref(duel)} className={PRIMARY_BUTTON}>
               {t("learning.openLesson")}
@@ -254,7 +254,7 @@ export function CodeDuelPanel({
               }
               className={PRIMARY_BUTTON}
             >
-              Desafiar
+              {t("codeDuel.challenge")}
             </button>
           </div>
         ) : null}

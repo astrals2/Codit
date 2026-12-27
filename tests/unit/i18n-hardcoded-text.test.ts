@@ -4,11 +4,22 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /**
- * Catraca de tradução: conta textos com acento escritos direto nas telas.
+ * Catraca de tradução: conta textos com acento, ou com palavras comuns do
+ * português, escritos direto nas telas.
  * O número só pode cair. Traduziu mais uma tela? Baixe o limite.
  * Texto novo vai para os dicionários (`pt-br.ts` e `en.ts`).
  */
-const MAX_HARDCODED = 228;
+const MAX_HARDCODED = 236;
+
+/** Palavras sem acento que só aparecem em texto português. */
+const PORTUGUESE_WORDS =
+  /(^|\s)(de|do|da|dos|das|para|com|sem|em|um|uma|seu|sua|ou|na|ao|por|mais|ver|abrir|abrindo|fechar|salvar|salvando|parar|testar|enviar|enviando|voltar|sair|saindo|entrar|editar|excluir|excluindo|criar|criando|novo|nova|buscar|buscando|carregando|conectando|conectar|atualizar|atualizando|executar|executando|mostrar|ocultar|desafixar|microfone|teste|tudo|nenhum|nenhuma|ainda|agora|hoje|copiar|copiado|baixar|remover|removendo|adicionar|cancelar|confirmar|continuar|permitir|aplicar|todos|todas)(\s|$|[.,:!?…])/i;
+
+function isPortuguese(text: string): boolean {
+  if (/[ãõçáéíóúâêôà]/i.test(text)) return true;
+  // Classes do Tailwind, chaves de dicionário e caminhos não são texto.
+  return !/[[\]{}=_/]|--/.test(text) && PORTUGUESE_WORDS.test(text.trim());
+}
 
 /** Páginas legais existem só em português, de propósito. */
 const LEGAL_PAGES = new Set(["src/app/privacidade/page.tsx", "src/app/termos/page.tsx"]);
@@ -37,7 +48,7 @@ function countHardcoded(file: string): number {
       node.kind === ts.SyntaxKind.TemplateHead ||
       node.kind === ts.SyntaxKind.TemplateMiddle ||
       node.kind === ts.SyntaxKind.TemplateTail;
-    if (isText && /[ãõçáéíóúâêôà]/i.test((node as ts.LiteralLikeNode).text)) count += 1;
+    if (isText && isPortuguese((node as ts.LiteralLikeNode).text)) count += 1;
     ts.forEachChild(node, visit);
   };
   visit(source);

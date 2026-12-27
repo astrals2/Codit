@@ -7,6 +7,7 @@ import {
   buildNativeAppCallbackUrls,
   isAndroidUserAgent,
 } from "@/lib/native-oauth";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 function subscribeNoop(): () => void {
   return () => {};
@@ -35,6 +36,7 @@ function getServerAndroidSnapshot(): boolean {
 }
 
 export default function NativeAuthCallbackPage() {
+  const { t } = useI18n();
   const currentHref = useSyncExternalStore(
     subscribeNoop,
     getClientHrefSnapshot,
@@ -79,10 +81,10 @@ export default function NativeAuthCallbackPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <span className="inline-block rounded-full bg-[var(--status-error)]/15 px-3 py-1 text-xs font-semibold text-[var(--status-error)]">
-                Retorno de autenticação
+                {t("page.authenticationReturn")}
               </span>
               <h1 className="text-xl font-bold text-[var(--text-primary)]">
-                Não foi possível concluir o login
+                {t("page.weCouldNotFinishTheSign")}
               </h1>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 {handoff.errorMessage}
@@ -94,13 +96,13 @@ export default function NativeAuthCallbackPage() {
                 href={primaryHref}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
               >
-                Voltar para o aplicativo Codit
+                {t("page.backToTheCoditApp")}
               </a>
               <Link
                 href="/auth"
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
-                Entrar pela versão Web
+                {t("page.signInOnTheWebVersion")}
               </Link>
             </div>
           </div>
@@ -112,11 +114,10 @@ export default function NativeAuthCallbackPage() {
                 Codit Mobile
               </span>
               <h1 className="text-xl font-bold text-[var(--text-primary)]">
-                Voltando para o aplicativo Codit...
+                {t("page.returningToTheCoditApp")}
               </h1>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                Se o aplicativo não abrir automaticamente em instantes, toque no
-                botão abaixo para concluir seu acesso com o Octopy.
+                {t("page.ifTheAppDoesNotOpen")}
               </p>
             </div>
 
@@ -125,14 +126,14 @@ export default function NativeAuthCallbackPage() {
                 href={primaryHref}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
               >
-                Abrir no aplicativo Codit
+                {t("page.openInTheCoditApp")}
               </a>
               {!isAndroid ? (
                 <a
                   href={handoff.customSchemeUrl}
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
-                  Abrir via link direto
+                  {t("page.openWithADirectLink")}
                 </a>
               ) : null}
             </div>
@@ -141,11 +142,10 @@ export default function NativeAuthCallbackPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <h1 className="text-xl font-bold text-[var(--text-primary)]">
-                Abrir no aplicativo Codit
+                {t("page.openInTheCoditApp")}
               </h1>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                Esta página encaminha o retorno de login do Google diretamente
-                para o aplicativo Codit no seu celular.
+                {t("page.thisPageSendsTheGoogleSign")}
               </p>
             </div>
 
@@ -154,13 +154,13 @@ export default function NativeAuthCallbackPage() {
                 href={primaryHref}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
               >
-                Abrir aplicativo Codit
+                {t("page.openTheCoditApp")}
               </a>
               <Link
                 href="/auth"
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
-                Ir para o login Web
+                {t("page.goToWebSignIn")}
               </Link>
             </div>
           </div>

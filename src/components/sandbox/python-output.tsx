@@ -62,7 +62,7 @@ export function PythonOutput({
             role="status"
             className="font-sans text-xs text-[var(--text-secondary)]"
           >
-            Executando...
+            {t("lesson.running")}
           </p>
         ) : !result ? (
           <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 text-center font-sans">
@@ -107,7 +107,7 @@ export function PythonOutput({
         ) : result.stderr ? (
           <div>
             <p className="mb-1 font-sans text-[11px] text-[var(--status-error)]">
-              Erros e avisos
+              {t("pythonOutput.errorsAndWarnings")}
             </p>
             <pre
               role="alert"

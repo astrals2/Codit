@@ -413,7 +413,7 @@ function QuickPracticeModalContent({
                 </strong>
               </span>
               <span className="text-[var(--text-muted)]">
-                Intervalo {scheduledReview.interval_days}d · Facilidade{" "}
+                {t("quickPractice.interval")} {scheduledReview.interval_days}{t("quickPractice.dEase")}{" "}
                 {scheduledReview.ease_factor.toFixed(2)}
               </span>
             </div>
@@ -439,7 +439,7 @@ function QuickPracticeModalContent({
                       : "text-[var(--status-error)]"
                   }
                 >
-                  {runSummary.passedCount}/{runSummary.totalCount} aprovados ·{" "}
+                  {runSummary.passedCount}/{runSummary.totalCount} {t("quickPractice.passed")} ·{" "}
                   {runSummary.executionMs}ms
                 </span>
               ) : null}
@@ -474,7 +474,7 @@ function QuickPracticeModalContent({
                       {!res
                         ? t("firstSteps.toDo")
                         : res.passed
-                          ? "Aprovado"
+                          ? t("quickPractice.passed2")
                           : res.errorMessage
                             ? t("quickPractice.errorMessage", { message: res.errorMessage })
                             : `Esperado ${res.expectedFormatted}, obtido ${res.actualFormatted}`}

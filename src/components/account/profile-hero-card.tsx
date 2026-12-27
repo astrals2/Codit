@@ -30,6 +30,7 @@ import {
 import { computeLanguageBreakdown } from "@/modules/sandbox/language-catalog";
 import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface ProfileHeroCardProps {
   profile: ProfileRow;
@@ -49,7 +50,7 @@ interface ProfileHeroCardProps {
 function formatMemberSince(isoDate: string): string {
   const parsed = Date.parse(isoDate);
   if (Number.isNaN(parsed)) {
-    return "Recente";
+    return translateForScreen("profileHero.recent");
   }
   return new Intl.DateTimeFormat("pt-BR", {
     month: "short",
@@ -139,7 +140,7 @@ export function ProfileHeroCard({
     ? Date.parse(profile.status_expires_at) <= now
     : false;
   const badges = profile.badges ?? [];
-  const displayName = profile.full_name || "Estudante Codit";
+  const displayName = profile.full_name || t("community.studentFallback");
   const publicHref = profile.username
     ? `/comunidade/perfil?u=${encodeURIComponent(profile.username)}`
     : null;
@@ -150,7 +151,7 @@ export function ProfileHeroCard({
     { label: t("gamePlus.badgeRule.kind.tracks_completed"), value: completedTracks ?? "—" },
     { label: t("profileHero.titles"), value: titlesCount ?? "—" },
     { label: t("profileHero.daysAsAMember"), value: countMemberDays(profile.created_at, now) },
-    { label: "XP total", value: profile.xp_total ?? 0 },
+    { label: t("learning.stats.xp"), value: profile.xp_total ?? 0 },
     { label: t("profileHero.dayStreak"), value: effectiveStreak(profile.current_streak, profile.last_activity_date) },
   ];
 
@@ -334,7 +335,7 @@ export function ProfileHeroCard({
                 className={`${SECONDARY_ACTION} ${publicHref ? "" : "col-span-2"}`}
               >
                 <ProfileIcon name="book" />
-                Trilhas
+                {t("nav.tracks")}
               </Link>
               {publicHref ? (
                 <Link
@@ -361,7 +362,7 @@ export function ProfileHeroCard({
                     {profile.location}
                   </span>
                 ) : null}
-                <span>Membro desde {formatMemberSince(profile.created_at)}</span>
+                <span>{t("profileHero.memberSince")} {formatMemberSince(profile.created_at)}</span>
                 <span className="break-all">
                   {profile.show_email ? userEmail : t("profileHero.emailHiddenOnTheCard")}
                 </span>
@@ -397,7 +398,7 @@ export function ProfileHeroCard({
       <div className={`space-y-3 ${PANEL}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-            Conquistas recentes
+            {t("profileHero.recentAchievements")}
           </h3>
           {onOpenTitles ? (
             <button

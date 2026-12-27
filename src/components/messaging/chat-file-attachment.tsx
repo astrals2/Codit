@@ -5,6 +5,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { downloadFromUrl } from "@/modules/downloads/download-manager";
 import { formatChatFileSize } from "@/modules/messaging/messaging-schemas";
 import { getSignedChatAttachmentUrl } from "@/modules/messaging/messaging-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface ChatFileAttachmentProps {
   storagePath?: string | undefined;
@@ -27,6 +28,7 @@ export function ChatFileAttachment({
   fileSize,
   isOwn = false,
 }: ChatFileAttachmentProps) {
+  const { t } = useI18n();
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -96,15 +98,15 @@ export function ChatFileAttachment({
               isOwn ? "text-[var(--accent-primary-fg)]" : "text-[var(--accent-primary-hover)]"
             }`}
           >
-            Baixar arquivo
+            {t("chatFileAttachment.downloadFile")}
           </button>
         ) : failed || !storagePath ? (
           <span className="mt-1 inline-block text-[11px] opacity-75">
-            Arquivo indisponível
+            {t("chatFileAttachment.fileUnavailable")}
           </span>
         ) : (
           <span className="mt-1 inline-block text-[11px] opacity-75">
-            Preparando link...
+            {t("chatFileAttachment.preparingLink")}
           </span>
         )}
       </div>

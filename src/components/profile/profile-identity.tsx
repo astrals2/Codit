@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { UserAvatar } from "@/components/social/user-avatar";
@@ -6,6 +8,7 @@ import {
   findLanguageForSkill,
   getAvatarFrameMeta,
 } from "@/modules/profiles/profile-themes";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const ICON_PATHS = {
   github:
@@ -106,6 +109,7 @@ export function ProfileSocialLinks({
   /** Redes do perfil profissional (já validadas em `portfolio-service`). */
   extraLinks?: ReadonlyArray<{ id: string; label: string; href: string }>;
 }) {
+  const { t } = useI18n();
   const links = [
     githubUsername
       ? {
@@ -119,7 +123,7 @@ export function ProfileSocialLinks({
       ? { icon: "linkedin" as const, label: "LinkedIn", name: "LinkedIn", href: linkedinUrl }
       : null,
     websiteUrl
-      ? { icon: "globe" as const, label: "Site / Portfólio", name: "Site / Portfólio", href: websiteUrl }
+      ? { icon: "globe" as const, label: t("profileIdentity.websitePortfolio"), name: t("profileIdentity.websitePortfolio"), href: websiteUrl }
       : null,
     ...extraLinks.map((link) => ({
       icon: "link" as const,
@@ -158,12 +162,13 @@ export function ProfileSocialLinks({
 }
 
 export function ProfileSkillChips({ skills }: { skills: readonly string[] }) {
+  const { t } = useI18n();
   if (skills.length === 0) {
     return null;
   }
 
   return (
-    <ul aria-label="Habilidades" className="flex flex-wrap gap-2">
+    <ul aria-label={t("profileCustomizer.skills")} className="flex flex-wrap gap-2">
       {skills.map((skill) => {
         const language = findLanguageForSkill(skill);
         return (

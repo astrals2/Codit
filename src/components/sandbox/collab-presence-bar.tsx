@@ -4,6 +4,8 @@ import type {
   CollabConnectionStatus,
   CollabPresencePeer,
 } from "@/modules/sandbox/collab/collab-schemas";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface CollabPresenceBarProps {
   isOwner: boolean;
@@ -31,7 +33,7 @@ function getStatusLabel(
   }
   if (status === "error") {
     return {
-      text: "Erro na sessão",
+      text: translateForScreen("collabPresenceBar.sessionError"),
       toneClass: "text-[var(--danger)]",
     };
   }
@@ -43,24 +45,24 @@ function getStatusLabel(
   }
   if (status === "connecting") {
     return {
-      text: "Conectando...",
+      text: translateForScreen("connect.phone.submitting"),
       toneClass: "text-[var(--text-muted)]",
     };
   }
   if (!isOwner && !ownerOnline) {
     return {
-      text: "Dono offline (em memória)",
+      text: translateForScreen("collabPresenceBar.ownerOfflineInMemory"),
       toneClass: "text-[var(--accent-primary)]",
     };
   }
   if (!isOwner && lastOwnerSavedVersion !== null) {
     return {
-      text: `Salvo pelo dono (v${lastOwnerSavedVersion})`,
+      text: translateForScreen("collabPresenceBar.savedByTheOwnerVversion", { version: lastOwnerSavedVersion }),
       toneClass: "text-[var(--success)]",
     };
   }
   return {
-    text: "Ao vivo",
+    text: translateForScreen("collabPresenceBar.live"),
     toneClass: "text-[var(--success)]",
   };
 }
@@ -76,6 +78,7 @@ export function CollabPresenceBar({
   onOpenManageModal,
   onLeaveCollaboration,
 }: CollabPresenceBarProps) {
+  const { t } = useI18n();
   const statusMeta = getStatusLabel(
     status,
     isOwner,
@@ -107,7 +110,7 @@ export function CollabPresenceBar({
           {peers.length > 0 ? (
             <div
               className="flex items-center -space-x-1.5 pl-1"
-              aria-label={`${peers.length} pessoa(s) na sessão`}
+              aria-label={t("collabPresenceBar.countPeopleInTheSession", { count: peers.length })}
             >
               {peers.map((peer) => (
                 <span
@@ -133,7 +136,7 @@ export function CollabPresenceBar({
           onClick={onOpenManageModal}
           className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
         >
-          Colaborar{collaboratorCount > 0 ? ` (${collaboratorCount})` : ""}
+          {t("collabPresenceBar.collaborate")}{collaboratorCount > 0 ? ` (${collaboratorCount})` : ""}
         </button>
       ) : null}
 
@@ -143,7 +146,7 @@ export function CollabPresenceBar({
           onClick={onLeaveCollaboration}
           className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)]"
         >
-          Sair do projeto
+          {t("collabPresenceBar.leaveTheProject")}
         </button>
       ) : null}
     </div>

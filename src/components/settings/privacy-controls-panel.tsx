@@ -115,7 +115,7 @@ export function PrivacyControlsPanel({
                 onClick={handleClear}
                 className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--status-error)] px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
               >
-                Confirmar limpeza
+                {t("privacyControls.confirmCleanup")}
               </button>
             </div>
           </div>

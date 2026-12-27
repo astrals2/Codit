@@ -103,7 +103,7 @@ export function TraceStepper({
   const statusText = trace.error
     ? trace.error.message
     : trace.timedOut
-      ? "Tempo limite excedido"
+      ? t("traceStepper.timeLimitExceeded")
       : trace.limitReached
         ? t("traceStepper.stoppedAtMaxSteps", { max: TRACE_MAX_STEPS })
         : `Retornou ${trace.result ?? "undefined"}`;
@@ -123,7 +123,7 @@ export function TraceStepper({
             id="trace-stepper-title"
             className="text-sm font-semibold text-[var(--text-primary)]"
           >
-            Passo a passo: {caseLabel}
+            {t("traceStepper.stepByStep")} {caseLabel}
           </h2>
           <p className="truncate font-mono text-xs text-[var(--text-secondary)]">
             {trace.expression || t("traceStepper.fileRun")}
@@ -181,7 +181,7 @@ export function TraceStepper({
               className="min-w-32 flex-1 accent-[var(--accent-primary)]"
             />
             <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-              Passo {index + 1}/{trace.steps.length} · linha {step?.line ?? "-"}
+              {t("traceStepper.step")} {index + 1}/{trace.steps.length} · {t("traceStepper.line")} {step?.line ?? "-"}
             </span>
           </div>
 
@@ -254,7 +254,7 @@ export function TraceStepper({
                           >
                             {value}
                             {isChanged && index > 0 ? (
-                              <span className="sr-only"> (mudou neste passo)</span>
+                              <span className="sr-only"> {t("traceStepper.changedInThisStep")}</span>
                             ) : null}
                           </dd>
                         </div>

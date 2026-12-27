@@ -67,7 +67,7 @@ export function AudioDeviceList({
         id={titleId}
         className="px-2 py-1 text-xs font-semibold text-[var(--text-primary)]"
       >
-        {kind === "input" ? "Microfone" : t("audioDeviceList.soundOutput")}
+        {kind === "input" ? t("connect.microphone") : t("audioDeviceList.soundOutput")}
       </p>
       {unsupported ? (
         <p className="px-2 py-1 text-xs text-[var(--text-muted)]">

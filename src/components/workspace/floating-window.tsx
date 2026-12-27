@@ -9,6 +9,7 @@ import type {
   WindowRect,
   WorkspaceWindow,
 } from "@/modules/workspace/window-manager";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const KEY_STEP = 16;
 const ARROWS: Record<string, [number, number]> = {
@@ -49,6 +50,7 @@ export function FloatingWindow({
   onDetach,
   onChangeRect,
 }: FloatingWindowProps) {
+  const { t } = useI18n();
   const maximized = item.state === "maximized";
 
   function startDrag(event: ReactPointerEvent<HTMLElement>, resize: boolean) {
@@ -118,7 +120,7 @@ export function FloatingWindow({
       <div
         tabIndex={0}
         role="toolbar"
-        aria-label={`${title}: setas movem, Shift com setas redimensiona`}
+        aria-label={t("floatingWindow.titleArrowKeysMoveShiftWith", { title })}
         onPointerDown={(event) => startDrag(event, false)}
         onKeyDown={handleTitleKeyDown}
         onDoubleClick={onToggleMaximize}
@@ -130,7 +132,7 @@ export function FloatingWindow({
           {onDetach ? (
             <button
               type="button"
-              aria-label={`Destacar ${title} em outra janela`}
+              aria-label={t("floatingWindow.popTitleOutToAnotherWindow", { title })}
               onClick={onDetach}
               className={CONTROL_CLASS}
             >
@@ -147,7 +149,7 @@ export function FloatingWindow({
           </button>
           <button
             type="button"
-            aria-label={`${maximized ? "Restaurar tamanho de" : "Maximizar"} ${title}`}
+            aria-label={`${maximized ? t("floatingWindow.restoreTheSizeOf") : t("floatingWindow.maximize")} ${title}`}
             aria-pressed={maximized}
             onClick={onToggleMaximize}
             className={CONTROL_CLASS}
@@ -156,7 +158,7 @@ export function FloatingWindow({
           </button>
           <button
             type="button"
-            aria-label={`Fechar ${title}`}
+            aria-label={t("floatingWindow.closeTitle", { title })}
             onClick={onClose}
             className={CONTROL_CLASS}
           >

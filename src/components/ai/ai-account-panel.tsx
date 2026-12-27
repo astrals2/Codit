@@ -158,7 +158,7 @@ export function AiAccountPanel() {
                 }
                 className="text-sm font-semibold text-[var(--status-error)]"
               >
-                Revogar
+                {t("aiAccount.revoke")}
               </button>
             </li>
           ))}
@@ -188,7 +188,7 @@ export function AiAccountPanel() {
                 <strong className="text-[var(--text-primary)]">
                   {item.provider}
                 </strong>{" "}
-                (plano {item.plan === "free" ? "gratuito" : "pago"}):{" "}
+                {t("aiAccount.plan")} {item.plan === "free" ? "gratuito" : "pago"}):{" "}
                 {t(TRAINING[item.trainingUse as keyof typeof TRAINING] ?? TRAINING.unconfirmed)}. {t("aiAccount.retention")}{" "}
                 {item.retention || t("aiAccount.notConfirmedByTheProvider")}. {t("aiAccount.region")}{" "}
                 {item.regions || t("aiAccount.notConfirmedByTheProvider")}.{" "}

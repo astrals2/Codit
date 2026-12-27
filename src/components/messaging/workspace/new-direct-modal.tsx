@@ -137,7 +137,7 @@ export function NewDirectModal({
                         <UserStatusLine userId={friend.id} />
                       </div>
                       <span className="rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
-                        Conversar
+                        {t("newDirect.chat")}
                       </span>
                     </button>
                   </li>

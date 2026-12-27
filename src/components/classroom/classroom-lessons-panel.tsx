@@ -119,7 +119,7 @@ function LessonEditorDialog({
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       setFormError(
-        issue ? `${issue.path.join(".") || "rascunho"}: ${issue.message}` : "Rascunho inválido.",
+        issue ? `${issue.path.join(".") || "rascunho"}: ${issue.message}` : t("classroomLessons.invalidDraft"),
       );
       return null;
     }
@@ -377,7 +377,7 @@ function LessonEditorDialog({
                 onChange={(event) =>
                   setFields((current) => ({ ...current, conceptsText: event.target.value }))
                 }
-                placeholder="lacos, listas"
+                placeholder={t("classroomLessons.loopsLists")}
                 className={INPUT}
               />
             </label>

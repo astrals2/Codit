@@ -327,7 +327,7 @@ export function FriendshipsDrawer({
                 id="codit-friendships-drawer-title"
                 className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
               >
-                Amizades
+                {t("friendships.friends")}
               </h2>
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -379,7 +379,7 @@ export function FriendshipsDrawer({
                   onClick={onClose}
                   className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
-                  Explorar Comunidade
+                  {t("friendships.exploreTheCommunity")}
                 </Link>
               </div>
             </div>
@@ -409,7 +409,7 @@ export function FriendshipsDrawer({
                     disabled={isLoading || !isOnline || !isConfigured}
                     className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                   >
-                    {isLoading ? "..." : "Atualizar"}
+                    {isLoading ? "..." : t("community.refresh")}
                   </button>
                 </div>
               </div>
@@ -419,7 +419,7 @@ export function FriendshipsDrawer({
                   role="status"
                   className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 p-3.5 text-xs leading-relaxed text-[var(--text-primary)]"
                 >
-                  Configure{" "}
+                  {t("messages.set")}{" "}
                   <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
                   <code className="font-mono">
                     NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -599,7 +599,7 @@ export function FriendshipsDrawer({
                 <div className="space-y-5">
                   <div className="space-y-2.5">
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">
-                      Pedidos recebidos ({incomingCount})
+                      {t("friendships.receivedRequests")} ({incomingCount})
                     </h3>
                     {incomingCount === 0 ? (
                       <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-4 text-center text-xs text-[var(--text-secondary)]">
@@ -679,7 +679,7 @@ export function FriendshipsDrawer({
 
                   <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">
-                      Pedidos enviados ({outgoingCount})
+                      {t("friendships.sentRequests")} ({outgoingCount})
                     </h3>
                     {outgoingCount === 0 ? (
                       <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-4 text-center text-xs text-[var(--text-secondary)]">

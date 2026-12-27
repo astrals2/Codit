@@ -602,7 +602,7 @@ export function TracksOverview() {
                               }
                               className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                             >
-                              Revisar
+                              {t("lessonPlus.journal.review")}
                             </button>
                           </li>
                         ))}
@@ -770,7 +770,7 @@ export function TracksOverview() {
                         href="/comunidade"
                         className="font-medium text-[var(--accent-primary)] hover:underline"
                       >
-                        Comunidade
+                        {t("nav.community")}
                       </Link>{" "}
                       {t("tracksOverview.toCompareYourWeeklyProgress")}
                     </div>
@@ -899,7 +899,7 @@ export function TracksOverview() {
                   <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Tentativas
+                        {t("analytics.attempts")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                         {analytics.total_attempts}
@@ -923,7 +923,7 @@ export function TracksOverview() {
                     </div>
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Maior dica Octopy
+                        {t("tracksOverview.topOctopyHint")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                         {t("classroom.lessons.level")} {analytics.max_hint_level_used}

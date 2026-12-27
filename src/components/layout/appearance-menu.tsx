@@ -228,7 +228,7 @@ function AppearanceControlsBody({
             {t("appearance.wallpaper")}
           </span>
           <span className="text-[11px] text-[var(--text-secondary)]">
-            Leve, vetorial e offline
+            {t("appearance.lightVectorAndOffline")}
           </span>
         </div>
         <div
@@ -452,7 +452,7 @@ function AppearanceControlsBody({
           disabled={usingDefault}
           className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Restaurar original
+          {t("appearance.restoreOriginal")}
         </button>
       </div>
     </div>

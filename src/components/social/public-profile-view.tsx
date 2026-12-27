@@ -78,7 +78,7 @@ import { translateForScreen } from "@/modules/i18n/i18n-service";
 function formatMemberSince(isoDate: string): string {
   const parsed = Date.parse(isoDate);
   if (Number.isNaN(parsed)) {
-    return "Recente";
+    return translateForScreen("profileHero.recent");
   }
   return new Intl.DateTimeFormat("pt-BR", {
     month: "short",
@@ -364,7 +364,7 @@ export function PublicProfileView() {
         <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-5 text-sm text-[var(--text-primary)]">
           <p className="font-semibold">{t("publicProfile.supabaseIsNotConfigured")}</p>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Configure <code className="font-mono text-xs">.env.local</code> {t("publicProfile.toSeePublicProfiles")}
+            {t("messages.set")} <code className="font-mono text-xs">.env.local</code> {t("publicProfile.toSeePublicProfiles")}
           </p>
         </div>
       ) : missingParams ? (
@@ -411,7 +411,7 @@ export function PublicProfileView() {
               disabled={!isOnline}
               className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
             >
-              Tentar novamente
+              {t("common.retry")}
             </button>
             <Link
               href="/comunidade"
@@ -541,7 +541,7 @@ export function PublicProfileView() {
                         id="public-profile-title"
                         className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)] sm:text-2xl"
                       >
-                        {displayProfile.full_name || "Estudante Codit"}
+                        {displayProfile.full_name || t("community.studentFallback")}
                       </h1>
                       <BadgeList
                         badges={displayProfile.discord_badges}
@@ -638,7 +638,7 @@ export function PublicProfileView() {
                           disabled={!isOnline}
                           className="inline-flex min-h-9 items-center justify-center rounded-md px-2.5 py-1.5 font-mono text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10 disabled:opacity-60"
                         >
-                          Denunciar
+                          {t("chat.action.report")}
                         </button>
                       ) : null}
                     </>
@@ -671,7 +671,7 @@ export function PublicProfileView() {
                   ) : null}
 
                   <span>
-                    Membro desde {formatMemberSince(displayProfile.created_at)}
+                    {t("profileHero.memberSince")} {formatMemberSince(displayProfile.created_at)}
                   </span>
 
                 </div>
@@ -695,7 +695,7 @@ export function PublicProfileView() {
               <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5 [&>div]:rounded-xl [&>div]:border [&>div]:border-[var(--border-subtle)] [&>div]:bg-[var(--bg-surface)]">
                 <div className="px-3 py-3">
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    XP total
+                    {t("learning.stats.xp")}
                   </p>
                   <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                     {displayProfile.xp_total ?? 0}
@@ -727,7 +727,7 @@ export function PublicProfileView() {
                 </div>
                 <div className="col-span-2 px-3 py-3 sm:col-span-1">
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Linguagens
+                    {t("liveQuiz.create.tracksLabel")}
                   </p>
                   <div className="mt-1 flex items-center gap-2">
                     <p className="font-mono text-lg font-semibold text-[var(--text-primary)]">
@@ -779,7 +779,7 @@ export function PublicProfileView() {
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center justify-between font-mono text-xs">
                     <span className="text-[var(--text-secondary)]">
-                      Linguagens compartilhadas
+                      {t("publicProfile.sharedLanguages")}
                     </span>
                     <span className="text-[var(--text-muted)]">
                       {bundle.projects.length}{" "}
@@ -917,7 +917,7 @@ export function PublicProfileView() {
                           <span aria-hidden="true">
                             {item.likedByViewer ? "♥" : "♡"}
                           </span>
-                          <span>Curtir ({item.likesCount})</span>
+                          <span>{t("projectViewer.like")} ({item.likesCount})</span>
                         </button>
 
                         <button
@@ -925,7 +925,7 @@ export function PublicProfileView() {
                           onClick={() => setSelectedProject(item)}
                           className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                         >
-                          <span>Comentar ({item.commentsCount})</span>
+                          <span>{t("projectViewer.comment")} ({item.commentsCount})</span>
                         </button>
 
                         <button

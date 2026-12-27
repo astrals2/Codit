@@ -31,7 +31,7 @@ export function AccessibilitySettingsPanel() {
   return (
     <SettingsPanel
       title={t("accessibilitySettings.title")}
-      description="Ajustes aplicados a todo o aplicativo neste aparelho."
+      description={t("accessibilitySettings.theseSettingsApplyToTheWhole")}
       actions={
         <SecondaryButton
           onClick={() => accessibilityPrefsStore.reset()}

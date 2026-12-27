@@ -9,6 +9,8 @@ import {
   describeCallRoom,
   useCallRoomMemberIds,
 } from "@/modules/messaging/voice-call/call-room-observer";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const MAX_AVATARS = 3;
 
@@ -43,7 +45,7 @@ export function useOngoingCall(
       members: inCall,
       isMineElsewhere,
       label: isMineElsewhere
-        ? "Você está nesta chamada em outro aparelho"
+        ? translateForScreen("ongoingCall.youAreInThisCallOn")
         : describeCallRoom(
             inCall.map(({ profile }) =>
               getFirstName(profile.full_name, profile.username),
@@ -65,6 +67,7 @@ export function OngoingCallBanner({
   isJoining: boolean;
   onJoin: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="mx-3 mt-2 flex shrink-0 items-center gap-3 rounded-xl border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3 py-2 sm:mx-4">
       <span aria-hidden="true" className="flex shrink-0 -space-x-2">
@@ -94,10 +97,10 @@ export function OngoingCallBanner({
       >
         <CallIcon name="phone" size={15} />
         {isJoining
-          ? "Conectando..."
+          ? t("connect.phone.submitting")
           : call.isMineElsewhere
-            ? "Trazer para cá"
-            : "Entrar"}
+            ? t("ongoingCall.bringItHere")
+            : t("nav.route.auth")}
       </button>
     </div>
   );

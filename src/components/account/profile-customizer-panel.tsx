@@ -321,7 +321,7 @@ export function ProfileCustomizerPanel({
                     username: event.target.value,
                   }))
                 }
-                placeholder="ex.: maria.dev"
+                placeholder={t("auth.username.placeholder")}
                 className="w-full bg-transparent py-2.5 font-mono text-sm text-[var(--text-primary)] focus:outline-none disabled:cursor-not-allowed"
               />
             </div>
@@ -338,7 +338,7 @@ export function ProfileCustomizerPanel({
                 <strong>
                   {formatDateTimePtBr(usernameEligibility.nextAllowedAt)}
                 </strong>{" "}
-                (faltam {usernameEligibility.remainingDays}{" "}
+                {t("profileCustomizer.missing")} {usernameEligibility.remainingDays}{" "}
                 {usernameEligibility.remainingDays === 1 ? "dia" : "dias"}).
               </p>
             ) : usernameEligibility.isFirstDefinition ? (
@@ -416,7 +416,7 @@ export function ProfileCustomizerPanel({
                   githubUsername: event.target.value,
                 }))
               }
-              placeholder="ex.: octopy-dev"
+              placeholder={t("profileCustomizer.eGOctopyDev")}
               className="min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
@@ -555,7 +555,7 @@ export function ProfileCustomizerPanel({
         <div className="space-y-4">
           <div>
             <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              Habilidades &amp; Tecnologias ({draft.skills.length}/12)
+              {t("profileCustomizer.skillsTechnologies")} ({draft.skills.length}/12)
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
               {t("profileCustomizer.knownTechnologiesGetTheirLanguageIcon")}

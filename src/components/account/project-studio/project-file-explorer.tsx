@@ -564,7 +564,7 @@ export function ProjectFileExplorer({
                     onClick={() => startRename(node.path)}
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                   >
-                    Renomear
+                    {t("studio.files.rename")}
                   </button>
                   <button
                     type="button"
@@ -576,7 +576,7 @@ export function ProjectFileExplorer({
                     }}
                     className="min-h-8 rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                   >
-                    Duplicar
+                    {t("studio.files.duplicate")}
                   </button>
                   <button
                     type="button"
@@ -672,7 +672,7 @@ export function ProjectFileExplorer({
               aria-label={t("studio.files.newFolder")}
               className="inline-flex min-h-8 items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              + Pasta
+              {t("projectFileExplorer.folder")}
             </button>
           </div>
         ) : null}

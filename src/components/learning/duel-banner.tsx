@@ -76,7 +76,7 @@ export function DuelBanner({ duel, userId }: { duel: CodeDuel; userId: string })
           ? t("duelBanner.youBeatUsername", { username: duel.other_username })
           : outcome === "lost"
             ? `@${duel.other_username} venceu este duelo`
-            : "Duelo encerrado";
+            : t("duelBanner.duelFinished");
 
   return (
     <section

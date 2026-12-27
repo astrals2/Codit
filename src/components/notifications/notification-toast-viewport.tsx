@@ -223,7 +223,7 @@ export function NotificationToastViewport() {
                 >
                   {toast.conversationId && toast.category === "message"
                     ? t("notificationToastViewport.muteConversation")
-                    : "Mutar tipo"}
+                    : t("notificationToastViewport.muteType")}
                 </button>
               </div>
             </div>

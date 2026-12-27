@@ -240,7 +240,7 @@ export function VoiceNoteRecorder({
               onClick={() => void handleStopRecording()}
               className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
             >
-              Parar e ouvir
+              {t("voiceNoteRecorder.stopAndListen")}
             </button>
           </div>
         </div>
@@ -267,7 +267,7 @@ export function VoiceNoteRecorder({
                 onClick={() => void beginRecording()}
                 className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-50"
               >
-                Regravar
+                {t("voiceNoteRecorder.recordAgain")}
               </button>
               <button
                 type="button"
@@ -275,7 +275,7 @@ export function VoiceNoteRecorder({
                 onClick={() => void handleSendClick()}
                 className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
               >
-                {sending ? "Enviando..." : t("voiceNoteRecorder.sendAudio")}
+                {sending ? t("chat.outbox.sending") : t("voiceNoteRecorder.sendAudio")}
               </button>
             </div>
           </div>
@@ -298,7 +298,7 @@ export function VoiceNoteRecorder({
               onClick={() => void beginRecording()}
               className="inline-flex min-h-8 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3 text-xs font-semibold text-[var(--accent-primary-fg)]"
             >
-              Tentar novamente
+              {t("common.retry")}
             </button>
           </div>
         </div>

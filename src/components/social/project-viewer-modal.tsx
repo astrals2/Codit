@@ -387,7 +387,7 @@ export function ProjectViewerModal({
               />
               <span className="flex flex-wrap items-baseline gap-1.5">
                 <strong className="font-medium text-[var(--text-primary)]">
-                  {author?.full_name ?? "Estudante Codit"}
+                  {author?.full_name ?? t("community.studentFallback")}
                 </strong>
                 {author?.username ? (
                   <span className="font-mono text-xs text-[var(--text-muted)]">
@@ -431,7 +431,7 @@ export function ProjectViewerModal({
               >
                 <span aria-hidden="true">{likedByViewer ? "♥" : "♡"}</span>
                 <span>
-                  {likedByViewer ? "Curtido" : "Curtir"} ({likesCount})
+                  {likedByViewer ? t("projectViewer.liked") : t("projectViewer.like")} ({likesCount})
                 </span>
               </button>
 
@@ -454,7 +454,7 @@ export function ProjectViewerModal({
                   disabled={!isOnline}
                   className="inline-flex min-h-8 items-center justify-center rounded-md px-2 py-1 font-mono text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10 disabled:opacity-60"
                 >
-                  Denunciar
+                  {t("chat.action.report")}
                 </button>
               ) : null}
             </div>
@@ -466,7 +466,7 @@ export function ProjectViewerModal({
                 disabled={cloning || !isOnline}
                 className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
               >
-                {cloning ? "Clonando..." : "Clonar"}
+                {cloning ? t("studioPlus.publicPage.cloning") : t("community.clone")}
               </button>
             ) : null}
           </div>
@@ -605,7 +605,7 @@ export function ProjectViewerModal({
                     }
                     className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {submittingComment ? "Publicando..." : "Comentar"}
+                    {submittingComment ? t("classroom.lessons.saving") : t("projectViewer.comment")}
                   </button>
                 </div>
               </form>
@@ -661,7 +661,7 @@ export function ProjectViewerModal({
                           />
                           <div className="min-w-0">
                             <p className="truncate font-medium text-[var(--text-primary)] hover:underline">
-                              {entry.author?.full_name ?? "Estudante Codit"}
+                              {entry.author?.full_name ?? t("community.studentFallback")}
                             </p>
                             <p className="font-mono text-xs text-[var(--text-muted)]">
                               {entry.author?.username
@@ -682,7 +682,7 @@ export function ProjectViewerModal({
                             className="shrink-0 rounded-md px-2 py-1 font-mono text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10 disabled:opacity-60"
                           >
                             {deletingCommentId === entry.comment.id
-                              ? "Excluindo..."
+                              ? t("privacyConsent.deleting")
                               : t("studio.files.delete")}
                           </button>
                         ) : null}

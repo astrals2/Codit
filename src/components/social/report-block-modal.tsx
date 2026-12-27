@@ -252,7 +252,7 @@ export function ReportBlockModal({
                 htmlFor="codit-report-details"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Detalhes adicionais (opcional)
+                {t("reportBlock.additionalDetailsOptional")}
               </label>
               <textarea
                 id="codit-report-details"
@@ -277,7 +277,7 @@ export function ReportBlockModal({
           {canBlock ? (
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Bloqueio bilateral
+                {t("reportBlock.twoWayBlock")}
               </p>
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 {t("reportBlock.blockingRemovesTheFriendshipAndYou")}
@@ -293,7 +293,7 @@ export function ReportBlockModal({
                 }`}
               >
                 {submittingBlock
-                  ? "Atualizando..."
+                  ? t("community.refreshing")
                   : blockedState
                     ? t("reportBlock.unblockUser")
                     : t("reportBlock.blockUser")}

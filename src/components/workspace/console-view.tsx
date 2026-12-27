@@ -7,6 +7,7 @@ import {
   type RunLogEntry,
   type RunLogLevel,
 } from "@/modules/workspace/run-session-store";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const LEVEL_CLASS: Record<RunLogLevel, string> = {
   log: "text-[var(--status-success)]",
@@ -45,6 +46,7 @@ export function ConsoleList({
   className = "",
   bodyClassName = "",
 }: ConsoleListProps) {
+  const { t } = useI18n();
   const listRef = useRef<HTMLDivElement | null>(null);
   const followsEndRef = useRef(true);
 
@@ -65,7 +67,7 @@ export function ConsoleList({
             onClick={onClear}
             className="text-[11px] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
           >
-            Limpar
+            {t("community.search.clear")}
           </button>
         ) : null}
       </div>
@@ -80,7 +82,7 @@ export function ConsoleList({
       >
         {logs.length === 0 ? (
           <p className="text-[var(--text-muted)]">
-            Nenhuma saída. Use console.log(...) para inspecionar valores.
+            {t("console.noOutputUseConsoleLogTo")}
           </p>
         ) : (
           <ul className="space-y-1">

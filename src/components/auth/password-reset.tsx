@@ -81,7 +81,7 @@ export function PasswordResetRequest() {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Não foi possível enviar o link agora. Tente de novo em instantes.",
+          : t("passwordReset.couldNotSendTheLinkRight"),
       );
     } finally {
       setIsSubmitting(false);
@@ -188,7 +188,7 @@ export function PasswordResetForm() {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Não foi possível salvar a nova senha. Tente de novo.",
+          : t("passwordReset.couldNotSaveTheNewPassword"),
       );
     } finally {
       setIsSubmitting(false);

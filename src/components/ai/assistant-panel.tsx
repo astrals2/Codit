@@ -339,7 +339,7 @@ export function AssistantPanel({
         {turns.length === 0 ? (
           <div className="flex flex-col items-center gap-2 pt-6 text-center">
             <OctopyBadge size={48} variant="happy" />
-            <p className="text-sm font-semibold">Sou o Octopy</p>
+            <p className="text-sm font-semibold">{t("assistant.iMOctopy")}</p>
             <p className="max-w-56 text-[var(--text-secondary)]">
               {projectId
                 ? t("assistant.askAboutThisProjectIRead")
@@ -374,7 +374,7 @@ export function AssistantPanel({
                   <Reply text={turn.content} />
                 ) : (
                   <p className="text-[var(--text-muted)]">
-                    {busy ? "Pensando..." : t("assistant.noAnswer")}
+                    {busy ? t("assistant.thinking") : t("assistant.noAnswer")}
                   </p>
                 )}
                 {turn.notes.length ? (
@@ -402,7 +402,7 @@ export function AssistantPanel({
                 {files[item.patch.path] ?? t("assistant.newFile")}
               </pre>
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Proposto
+                {t("assistant.proposed")}
               </p>
               <pre className="max-h-32 overflow-auto codit-code-surface p-2 text-[11px]">
                 {item.patch.content}
@@ -421,7 +421,7 @@ export function AssistantPanel({
                   onClick={() => decide(item, true)}
                   className={PRIMARY}
                 >
-                  Aplicar
+                  {t("chat.wallpaper.apply")}
                 </button>
                 <button
                   type="button"
@@ -438,7 +438,7 @@ export function AssistantPanel({
               </div>
             ) : (
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                {item.decision === "applied" ? "Aplicado." : "Recusado."}
+                {item.decision === "applied" ? t("assistant.applied") : t("assistant.rejected")}
               </p>
             )}
           </div>
@@ -472,7 +472,7 @@ export function AssistantPanel({
           />
           <div className="flex items-center justify-between gap-2 pl-1.5">
             <span className="text-[11px] text-[var(--text-muted)]">
-              Shift+Enter quebra linha
+              {t("assistant.shiftEnterAddsALine")}
             </span>
             {busy ? (
               <button
@@ -480,7 +480,7 @@ export function AssistantPanel({
                 onClick={() => abortRef.current?.abort()}
                 className={BUTTON}
               >
-                Parar
+                {t("assistant.stop")}
               </button>
             ) : (
               <button

@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const DEFAULT_STORAGE_KEY = "codit:call-bar-position";
 const DEFAULT_CLASS =
@@ -53,13 +54,14 @@ export function DraggableCallPanel({
   children,
   storageKey = DEFAULT_STORAGE_KEY,
   className = DEFAULT_CLASS,
-  label = "Chamada em andamento. Arraste ou use as setas para mover.",
+  label,
 }: {
   children: ReactNode;
   storageKey?: string;
   className?: string;
   label?: string;
 }) {
+  const { t } = useI18n();
   const panelRef = useRef<HTMLElement | null>(null);
   const grabRef = useRef<Position | null>(null);
   const [position, setPosition] = useState<Position | null>(() =>

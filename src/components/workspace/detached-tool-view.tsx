@@ -9,8 +9,10 @@ import {
   isValidChannelId,
   type DetachedState,
 } from "@/modules/workspace/cross-window-bus";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export function DetachedToolView() {
+  const { t } = useI18n();
   const channelId = useSearchParams().get("canal");
   const [state, setState] = useState<DetachedState | null>(null);
   const [hostClosed, setHostClosed] = useState(false);
@@ -45,8 +47,8 @@ export function DetachedToolView() {
       {hostClosed || !state ? (
         <p role="status" className="p-4 text-sm text-[var(--text-secondary)]">
           {hostClosed
-            ? "O estúdio foi fechado ou recarregado. Feche esta janela e destaque novamente."
-            : "Aguardando o estúdio. Abra esta janela pelo botão Destacar."}
+            ? t("detachedTool.theStudioWasClosedOrReloaded")
+            : t("detachedTool.waitingForTheStudioOpenThis")}
         </p>
       ) : null}
       {state && !hostClosed ? (

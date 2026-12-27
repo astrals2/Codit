@@ -7,6 +7,8 @@ import {
   type AgentInfo,
   type AuthorizedFolder,
 } from "@/modules/workspace/desktop-bridge";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 type Approval = Extract<AgentEvent, { kind: "approval" }>;
 
@@ -17,6 +19,7 @@ const FIELD =
 const MAX_OUTPUT_CHARS = 60_000;
 
 export function AgentView({ scope }: { scope: string }) {
+  const { t } = useI18n();
   const [folder, setFolder] = useState<AuthorizedFolder | null>(() =>
     desktopBridge.folderFor(scope),
   );
@@ -61,7 +64,7 @@ export function AgentView({ scope }: { scope: string }) {
         };
         if (message.type === "exit") {
           reset();
-          return setError("O componente de agentes encerrou.");
+          return setError(translateForScreen("agent.theAgentsComponentStopped"));
         }
         if (message.sessionId !== sessionRef.current) return;
         const event = message.event;
@@ -145,20 +148,20 @@ export function AgentView({ scope }: { scope: string }) {
           }
           className={BUTTON}
         >
-          {folder ? `Pasta: ${folder.name}` : "Escolher pasta"}
+          {folder ? `Pasta: ${folder.name}` : t("agent.chooseFolder")}
         </button>
         <select
-          aria-label="Agente"
+          aria-label={t("agent.agent")}
           value={agentId}
           disabled={sessionId !== null}
           onChange={(event) => setAgentId(event.target.value)}
           className={FIELD}
         >
-          <option value="">Selecione o agente</option>
+          <option value="">{t("agent.selectTheAgent")}</option>
           {agents.map((agent) => (
             <option key={agent.id} value={agent.id} disabled={!agent.available}>
               {agent.label}
-              {agent.available ? "" : " (indisponível)"}
+              {agent.available ? "" : t("agent.unavailable")}
             </option>
           ))}
         </select>
@@ -168,7 +171,7 @@ export function AgentView({ scope }: { scope: string }) {
             onClick={() => void send({ type: "close", sessionId })}
             className={BUTTON}
           >
-            Encerrar
+            {t("agent.end")}
           </button>
         ) : (
           <>
@@ -178,7 +181,7 @@ export function AgentView({ scope }: { scope: string }) {
               onClick={() => start(false)}
               className={BUTTON}
             >
-              Iniciar
+              {t("agent.start")}
             </button>
             <button
               type="button"
@@ -186,7 +189,7 @@ export function AgentView({ scope }: { scope: string }) {
               onClick={() => start(true)}
               className={BUTTON}
             >
-              Retomar
+              {t("agent.resume")}
             </button>
           </>
         )}
@@ -196,9 +199,7 @@ export function AgentView({ scope }: { scope: string }) {
         {sessionId === null ? (
           <div className="space-y-1 text-[var(--text-secondary)]">
             <p>
-              Os agentes rodam no seu computador, com a sua conta ou chave do
-              fornecedor, e enviam o código dessa pasta a ele. Revise cada
-              pedido antes de permitir.
+              {t("agent.agentsRunOnYourComputerWith")}
             </p>
             {unavailable.map((agent) => (
               <p key={agent.id}>
@@ -207,7 +208,7 @@ export function AgentView({ scope }: { scope: string }) {
             ))}
             {unavailable.length && modulesDir ? (
               <p className="break-all font-mono text-[11px]">
-                Pasta de agentes: {modulesDir}
+                {t("agent.agentsFolder")} {modulesDir}
               </p>
             ) : null}
           </div>
@@ -224,13 +225,13 @@ export function AgentView({ scope }: { scope: string }) {
         <div
           key={item.requestId}
           role="group"
-          aria-label="Pedido de aprovação"
+          aria-label={t("agent.approvalRequest")}
           className="shrink-0 border-t border-[var(--accent-primary)] bg-[var(--bg-elevated)] p-2"
         >
           <p className="break-all font-mono text-[11px]">{item.summary}</p>
           <p className="text-[11px] text-[var(--text-muted)]">em {item.cwd}</p>
           <details>
-            <summary className="cursor-pointer text-[11px]">Detalhes</summary>
+            <summary className="cursor-pointer text-[11px]">{t("studio.mobile.details")}</summary>
             <pre className="max-h-28 overflow-auto whitespace-pre-wrap text-[11px]">
               {item.detail}
             </pre>
@@ -241,14 +242,14 @@ export function AgentView({ scope }: { scope: string }) {
               onClick={() => decide(item, true)}
               className={BUTTON}
             >
-              Permitir
+              {t("connect.allow")}
             </button>
             <button
               type="button"
               onClick={() => decide(item, false)}
               className={BUTTON}
             >
-              Recusar
+              {t("gamePlus.pair.decline")}
             </button>
           </div>
         </div>
@@ -264,7 +265,7 @@ export function AgentView({ scope }: { scope: string }) {
       ) : null}
       <div className="flex shrink-0 gap-1.5 border-t border-[var(--border-subtle)] p-2">
         <textarea
-          aria-label="Tarefa para o agente"
+          aria-label={t("agent.taskForTheAgent")}
           rows={2}
           value={draft}
           disabled={!sessionId}
@@ -283,7 +284,7 @@ export function AgentView({ scope }: { scope: string }) {
             onClick={() => void send({ type: "cancel", sessionId })}
             className={BUTTON}
           >
-            Cancelar
+            {t("common.cancel")}
           </button>
         ) : (
           <button
@@ -292,7 +293,7 @@ export function AgentView({ scope }: { scope: string }) {
             onClick={submit}
             className={BUTTON}
           >
-            Enviar
+            {t("messageComposer.send")}
           </button>
         )}
       </div>

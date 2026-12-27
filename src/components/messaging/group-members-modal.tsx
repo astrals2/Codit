@@ -285,7 +285,7 @@ export function GroupMembersModal({
 
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold text-[var(--text-primary)]">
-              Membros ({summary.activeMemberCount}/{MAX_GROUP_MEMBERS})
+              {t("groupMembers.members")} ({summary.activeMemberCount}/{MAX_GROUP_MEMBERS})
             </h3>
             <ul className="space-y-2">
               {summary.members.map(({ member, profile }) => {
@@ -355,14 +355,14 @@ export function GroupMembersModal({
                 {t("groupMembers.addFriends")}
               </h3>
               <span className="text-[11px] text-[var(--text-secondary)]">
-                Vagas: {remainingSlots}
+                {t("groupMembers.spots")} {remainingSlots}
               </span>
             </div>
 
             {remainingSlots === 0 ? (
               <p className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
                 {t("groupMembers.thisGroupReachedTheLimitOf")} {MAX_GROUP_MEMBERS}{" "}
-                pessoas.
+                {t("createGroup.people")}
               </p>
             ) : availableFriends.length === 0 ? (
               <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-3.5 text-center text-xs text-[var(--text-secondary)]">
@@ -426,7 +426,7 @@ export function GroupMembersModal({
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                 >
                   {busyAction === "add"
-                    ? "Adicionando..."
+                    ? t("groupMembers.adding")
                     : t("groupMembers.addSelectedCount", { count: selectedNewIds.length })}
                 </button>
               </div>
@@ -446,7 +446,7 @@ export function GroupMembersModal({
                 onClick={() => void handleLeave()}
                 className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--status-error)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--status-error)] disabled:opacity-60"
               >
-                {busyAction === "leave" ? "Saindo..." : t("account.confirmSignOut")}
+                {busyAction === "leave" ? t("groupMembers.leaving") : t("account.confirmSignOut")}
               </button>
               <button
                 type="button"

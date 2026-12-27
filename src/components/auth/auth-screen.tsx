@@ -298,7 +298,7 @@ export function AuthScreen() {
     const client = getSupabaseClient();
     if (!client) {
       setResendError(
-        "O Supabase ainda não foi configurado neste ambiente (.env.local).",
+        t("page.supabaseIsNotSetUpIn"),
       );
       return;
     }
@@ -348,7 +348,7 @@ export function AuthScreen() {
     const client = getSupabaseClient();
     if (!client) {
       setFormError(
-        "O Supabase ainda não foi configurado neste ambiente (.env.local).",
+        t("page.supabaseIsNotSetUpIn"),
       );
       return;
     }
@@ -445,7 +445,7 @@ export function AuthScreen() {
     const client = getSupabaseClient();
     if (!client) {
       setFormError(
-        "O Supabase ainda não foi configurado neste ambiente (.env.local).",
+        t("page.supabaseIsNotSetUpIn"),
       );
       return;
     }
@@ -561,9 +561,9 @@ export function AuthScreen() {
               role="status"
               className="mb-4 rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 px-4 py-3 text-xs leading-relaxed text-[var(--text-primary)]"
             >
-              <p className="font-semibold">Configuração do Supabase pendente</p>
+              <p className="font-semibold">{t("authScreen.supabaseSetupPending")}</p>
               <p className="mt-1 text-[var(--text-secondary)]">
-                Adicione{" "}
+                {t("authScreen.add")}{" "}
                 <code className="font-mono text-[var(--text-primary)]">
                   NEXT_PUBLIC_SUPABASE_URL
                 </code>{" "}
@@ -571,8 +571,7 @@ export function AuthScreen() {
                 <code className="font-mono text-[var(--text-primary)]">
                   NEXT_PUBLIC_SUPABASE_ANON_KEY
                 </code>{" "}
-                em <code className="font-mono">.env.local</code> para ativar o
-                login.
+                em <code className="font-mono">.env.local</code> {t("authScreen.toTurnOnSignIn")}
               </p>
             </div>
           ) : null}
@@ -793,7 +792,7 @@ export function AuthScreen() {
                         htmlFor="codit-auth-username"
                         className="block text-xs font-semibold text-[var(--text-primary)]"
                       >
-                        @usuário na Comunidade (opcional)
+                        {t("authScreen.usernameInTheCommunityOptional")}
                       </label>
                       <div
                         data-field-shell
@@ -886,7 +885,7 @@ export function AuthScreen() {
                       onClick={() => setShowPassword((current) => !current)}
                       className="text-xs font-medium text-[var(--accent-primary-hover)] hover:underline"
                     >
-                      {showPassword ? "Ocultar" : "Mostrar"}
+                      {showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
                     </button>
                   </div>
                   <input

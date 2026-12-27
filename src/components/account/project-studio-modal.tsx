@@ -1006,7 +1006,7 @@ export function ProjectStudioModal({
           entryFile: restoredEntry,
         };
         setAutoSaveStatus("saving");
-        await onAutoSave(restoredPayload, `Restaurado da v${snapshot.version}`);
+        await onAutoSave(restoredPayload, t("projectStudio.restoredFromVversion", { version: snapshot.version }));
         lastSavedSignatureRef.current = JSON.stringify(restoredPayload);
         setSavedFilesSnapshot(restoredFiles);
         setAutoSaveStatus("saved");

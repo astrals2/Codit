@@ -5,6 +5,7 @@ import {
   openLocalToolsWindow,
   type LocalTool,
 } from "@/modules/workspace/local-tools-window";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 /**
  * Terminal e agentes não rodam na janela principal (SEC-01): ela mostra chat,
@@ -17,6 +18,7 @@ export function LocalToolsLauncher({
   scope: string;
   tool: LocalTool;
 }) {
+  const { t } = useI18n();
   const [status, setStatus] = useState<"opening" | "open" | "failed">("opening");
   const openedRef = useRef(false);
 
@@ -41,8 +43,8 @@ export function LocalToolsLauncher({
         {status === "opening"
           ? `Abrindo ${label} numa janela separada...`
           : status === "open"
-            ? `Abrimos ${label} numa janela separada. Por segurança, ela não mostra chat nem comunidade.`
-            : `Não foi possível abrir ${label}. Tente de novo.`}
+            ? t("localToolsLauncher.weOpenedLabelInASeparate", { label })
+            : t("localToolsLauncher.couldNotOpenLabelTryAgain", { label })}
       </p>
       <button
         type="button"
@@ -50,7 +52,7 @@ export function LocalToolsLauncher({
         disabled={status === "opening"}
         className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
       >
-        Abrir janela de novo
+        {t("localToolsLauncher.openTheWindowAgain")}
       </button>
     </div>
   );

@@ -63,7 +63,7 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
             onClick={live.dismissNote}
             className="shrink-0 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
           >
-            Entendi
+            {t("whatsNew.ok")}
           </button>
         </div>
       ) : null}
@@ -107,7 +107,7 @@ export function LiveSessionBanner({ live }: { live: ClassroomLiveReporter }) {
             }}
             className="min-h-9 shrink-0 rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)]"
           >
-            Pedir ajuda
+            {t("chatPlus.help.ask")}
           </button>
         </div>
       )}

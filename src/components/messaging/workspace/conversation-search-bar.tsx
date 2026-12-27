@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import type { ChatMessageItem } from "@/modules/messaging/messaging-service";
 import { formatInboxTimestamp } from "@/components/messaging/workspace/messages-formatters";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface ConversationSearchBarProps {
   searchQuery: string;
@@ -23,6 +24,7 @@ export function ConversationSearchBar({
   onSearchQueryChange,
   onSubmitSearch,
 }: ConversationSearchBarProps) {
+  const { t } = useI18n();
   return (
     <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/45 px-3 py-2 sm:px-4">
       <form onSubmit={onSubmitSearch} className="flex items-center gap-2">
@@ -30,8 +32,8 @@ export function ConversationSearchBar({
           type="search"
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder="Buscar texto nesta conversa..."
-          aria-label="Buscar texto nesta conversa"
+          placeholder={t("conversationSearchBar.searchTextInThisConversation")}
+          aria-label={t("conversationSearchBar.searchTextInThisConversation2")}
           className="min-h-9 flex-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
         />
         <button
@@ -39,7 +41,7 @@ export function ConversationSearchBar({
           disabled={searchingMessages || !searchQuery.trim()}
           className="inline-flex min-h-9 items-center justify-center rounded-full bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
         >
-          {searchingMessages ? "Buscando..." : "Buscar"}
+          {searchingMessages ? t("community.people.searching") : t("nav.search")}
         </button>
       </form>
       {searchResults.length > 0 ? (
@@ -53,7 +55,7 @@ export function ConversationSearchBar({
               >
                 <span className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {hitSender?.full_name ?? "Participante"}
+                    {hitSender?.full_name ?? t("discussion.anonymous")}
                   </span>
                   <span>{formatInboxTimestamp(hit.created_at)}</span>
                 </span>
@@ -66,7 +68,7 @@ export function ConversationSearchBar({
         </ul>
       ) : searchFoundNothing ? (
         <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
-          Nenhuma mensagem encontrada para &ldquo;{searchQuery.trim()}&rdquo;.
+          {t("conversationSearchBar.noMessagesFoundFor")}{searchQuery.trim()}&rdquo;.
         </p>
       ) : null}
     </div>

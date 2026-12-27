@@ -719,12 +719,12 @@ export function ProfileStyleSections({
               subtitle={
                 draft.headline.trim() ||
                 (draft.username.trim()
-                  ? `@${draft.username.trim().replace(/^@+/, "")} · Estudando no Codit`
+                  ? t("profileStyleSections.usernameStudyingOnCodit", { username: draft.username.trim().replace(/^@+/, "") })
                   : t("profileStyleSections.readyToCodeOnCodit"))
               }
               metaRight={
                 <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                  agora
+                  {t("notificationsBell.justNow")}
                 </span>
               }
               selected
@@ -820,7 +820,7 @@ export function ProfileStyleSections({
                   className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {uploadingSlot === "nameplate"
-                    ? "Enviando..."
+                    ? t("chat.outbox.sending")
                     : t("profileStyleSections.uploadImage")}
                 </button>
               </div>

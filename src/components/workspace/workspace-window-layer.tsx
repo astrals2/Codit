@@ -33,6 +33,7 @@ import {
   type WorkspaceState,
   type WorkspaceWindow,
 } from "@/modules/workspace/window-manager";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface WorkspaceWindowLayerProps {
   workspace: WorkspaceState;
@@ -63,6 +64,7 @@ export function WorkspaceWindowLayer({
   assistant,
   projectScope,
 }: WorkspaceWindowLayerProps) {
+  const { t } = useI18n();
   const layerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => disposeRunSessions(`${sessionScope}:`), [sessionScope]);
@@ -103,7 +105,7 @@ export function WorkspaceWindowLayer({
     if (item.kind === "assistant") return "Octopy";
     if (item.kind === "terminal" || item.kind === "agent") {
       const same = workspace.windows.filter((w) => w.kind === item.kind);
-      const label = item.kind === "terminal" ? "Terminal" : "Agente";
+      const label = item.kind === "terminal" ? "Terminal" : t("agent.agent");
       return `${label} ${same.indexOf(item) + 1}`;
     }
     return item.kind === "preview"
@@ -176,7 +178,7 @@ export function WorkspaceWindowLayer({
           toolbar={
             item.kind === "console" && previews.length > 0 ? (
               <select
-                aria-label="Origem do console"
+                aria-label={t("workspaceWindowLayer.consoleSource")}
                 value={item.source}
                 onChange={(event) => {
                   const source = event.target.value;
@@ -200,7 +202,7 @@ export function WorkspaceWindowLayer({
           ) : item.kind === "terminal" || item.kind === "agent" ? (
             !isTauriDesktop() ? (
               <p className="p-3 text-xs text-[var(--text-secondary)]">
-                Disponível apenas no aplicativo desktop do Codit.
+                {t("workspaceWindowLayer.onlyAvailableInTheCoditDesktop")}
               </p>
             ) : (
               <LocalToolsLauncher scope={projectScope} tool={item.kind} />
@@ -213,8 +215,7 @@ export function WorkspaceWindowLayer({
             />
           ) : !getLanguageMeta(language).supportsLivePreview ? (
             <p className="p-3 text-xs text-[var(--text-secondary)]">
-              Previews adicionais estão disponíveis para HTML, JavaScript,
-              TypeScript e React.
+              {t("workspaceWindowLayer.extraPreviewsAreAvailableForHtml")}
             </p>
           ) : (
             <SandboxPreview
@@ -253,7 +254,7 @@ export function WorkspaceWindowLayer({
 
       {minimized.length > 0 ? (
         <div
-          aria-label="Janelas minimizadas"
+          aria-label={t("workspaceWindowLayer.minimizedWindows")}
           role="group"
           className="pointer-events-auto absolute bottom-2 left-2 z-[999] flex flex-wrap gap-1"
         >

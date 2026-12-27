@@ -41,6 +41,7 @@ import {
 } from "@/modules/profiles/profile-media-service";
 import { updateProfile } from "@/modules/profiles/profile-service";
 import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 export function AccountSignOutSection({
   onSignOut,
@@ -126,7 +127,7 @@ export function AccountSignOutSection({
               onClick={() => void handleConfirmSignOut()}
               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--status-error)] px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSigningOut ? "Saindo..." : t("account.confirmSignOut")}
+              {isSigningOut ? t("auth.signingOut") : t("account.confirmSignOut")}
             </button>
           </div>
         </div>
@@ -248,7 +249,7 @@ export function AccountWorkspace() {
     const baseRow: ProfileRow = profile ?? {
       id: user.id,
       email: user.email ?? "",
-      full_name: baseProfileDraft.fullName || "Estudante Codit",
+      full_name: baseProfileDraft.fullName || translateForScreen("community.studentFallback"),
       username: baseProfileDraft.username,
       username_changed_at: null,
       avatar_url: baseProfileDraft.avatarUrl || null,
@@ -504,7 +505,7 @@ export function AccountWorkspace() {
             disabled={!isOnline}
             className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
-            Tentar novamente
+            {t("common.retry")}
           </button>
         </div>
       ) : null}

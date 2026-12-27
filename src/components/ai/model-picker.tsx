@@ -136,7 +136,7 @@ function PickerList({
         })
         .catch((err: unknown) => {
           if (cancelled) return;
-          const message = err instanceof Error ? err.message : "Falha.";
+          const message = err instanceof Error ? err.message : translateForScreen("modelPicker.failed");
           setFailures((prev) => ({ ...prev, [provider]: message }));
         });
     }

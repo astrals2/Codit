@@ -61,7 +61,7 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={togglePlay} className={BUTTON} aria-pressed={playing}>
-          {playing ? "Pausar" : timeMs >= duration ? "Rever" : "Reproduzir"}
+          {playing ? t("admin.announcements.pause") : timeMs >= duration ? t("attemptReplayDialog.watchAgain") : t("lesson.explainer.play")}
         </button>
         <div role="group" aria-label={t("attemptReplay.speed")} className="flex items-center gap-1">
           {SPEEDS.map((value) => (
@@ -172,7 +172,7 @@ function ReplayPlayer({ detail }: { detail: AttemptTimelineDetail }) {
         <div>
           <dt className="text-[var(--text-muted)]">{t("attemptReplayDialog.pastedText")}</dt>
           <dd className="font-mono tabular-nums text-[var(--text-primary)]">
-            {detail.pastedChars > 0 ? `${detail.pastedChars} caracteres` : "nenhum"}
+            {detail.pastedChars > 0 ? `${detail.pastedChars} caracteres` : t("attemptReplayDialog.none")}
           </dd>
         </div>
       </dl>

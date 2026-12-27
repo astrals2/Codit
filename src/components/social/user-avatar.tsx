@@ -10,6 +10,7 @@ import {
 import { reportClientError } from "@/lib/telemetry/error-reporter";
 import { resolveProfileMediaUrl } from "@/modules/profiles/profile-media-service";
 import { isAllowedAvatarPath } from "@/modules/profiles/profile-themes";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export function extractSafeAvatarOrigin(rawUrl: string): string {
   try {
@@ -92,6 +93,7 @@ export function UserAvatar({
   className = "",
   userId,
 }: UserAvatarProps) {
+  const { t } = useI18n();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const spec = SIZE_CLASSES[size];
 
@@ -107,7 +109,7 @@ export function UserAvatar({
       {hasValidImage && effectiveSrc ? (
         <Image
           src={effectiveSrc}
-          alt={`Avatar de ${name}`}
+          alt={t("userAvatar.nameSAvatar", { name })}
           width={spec.px}
           height={spec.px}
           unoptimized

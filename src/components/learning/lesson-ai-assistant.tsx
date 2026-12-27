@@ -60,7 +60,7 @@ export function LessonAiAssistant({
 
     const client = getSupabaseClient();
     if (!client) {
-      setErrorMessage("Serviço do assistente indisponível no momento.");
+      setErrorMessage(t("lessonAiAssistant.theAssistantServiceIsUnavailableRight"));
       return;
     }
 
@@ -98,7 +98,7 @@ export function LessonAiAssistant({
       setErrorMessage(
         err instanceof LessonAiTutorError
           ? err.message
-          : "Não foi possível consultar o assistente agora.",
+          : t("lessonAiAssistant.couldNotReachTheAssistantRight"),
       );
     } finally {
       setLoading(false);
@@ -138,8 +138,10 @@ export function LessonAiAssistant({
             </div>
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {failedCases.length > 0
-                ? `${failedCases.length} ${failedCases.length === 1 ? "teste falhando" : "testes falhando"} no contexto`
-                : "Orienta sem entregar a resposta pronta"}
+                ? failedCases.length === 1
+                  ? t("lessonAi.failingOne")
+                  : t("lessonAi.failingMany", { count: failedCases.length })
+                : t("lessonAiAssistant.guidesYouWithoutHandingOverThe")}
             </p>
           </div>
         </div>
@@ -151,7 +153,7 @@ export function LessonAiAssistant({
           aria-controls="octopy-tutor-dock-body"
           className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
         >
-          {expanded ? "Recolher" : "Expandir"}
+          {expanded ? t("lessonAiAssistant.collapse") : t("lessonAiAssistant.expand")}
         </button>
       </div>
 
@@ -169,11 +171,11 @@ export function LessonAiAssistant({
                 >
                   {item.question ? (
                     <p className="mb-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                      Você: {item.question}
+                      {t("lessonAiAssistant.you")} {item.question}
                     </p>
                   ) : (
                     <p className="mb-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                      Análise #{idx + 1}
+                      {t("lessonAiAssistant.analysis")}{idx + 1}
                     </p>
                   )}
                   <LessonMarkdownBlocks
@@ -224,8 +226,8 @@ export function LessonAiAssistant({
             <>
             {traceSummary ? (
               <p className="text-[11px] text-[var(--text-secondary)]">
-                O Octopy vai ler o passo a passo
-                {traceLabel ? ` de “${traceLabel}”` : ""} junto com seu código.
+                {t("lessonAiAssistant.octopyWillReadTheStepBy")}
+                {traceLabel ? ` de “${traceLabel}”` : ""} {t("lessonAiAssistant.alongWithYourCode")}
               </p>
             ) : null}
             <form
