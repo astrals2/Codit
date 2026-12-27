@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   CompeteSignInGate,
@@ -25,12 +26,10 @@ import { PairStreakCard } from "@/components/gamification/pair-streak-card";
 import { ConceptMasteryPanel } from "@/components/learning/concept-mastery-panel";
 import { LearningAnalyticsDrawer } from "@/components/learning/learning-analytics-drawer";
 import { LearningPath } from "@/components/learning/learning-path";
-import {
-  QuickPracticeModal,
-  type QuickPracticeTarget,
-} from "@/components/learning/quick-practice-modal";
+import type { QuickPracticeTarget } from "@/components/learning/quick-practice-modal";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { importWithRetry } from "@/lib/lazy-import";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -68,6 +67,15 @@ import {
   sortTutorialFirst,
   type TrackUnlockMap,
 } from "@/modules/learning/track-unlock";
+
+// O editor só é baixado ao abrir uma revisão ou o desafio do dia.
+const QuickPracticeModal = dynamic(
+  () =>
+    importWithRetry(() => import("@/components/learning/quick-practice-modal")).then(
+      (module) => module.QuickPracticeModal,
+    ),
+  { ssr: false },
+);
 
 type LearningTab = "path" | "practice" | "compete" | "progress";
 
@@ -442,7 +450,8 @@ export function TracksOverview() {
       >
         {tab === "path" ? (
           <>
-            {!user && !isAuthLoading ? signInPrompt : null}
+            {/* Entra junto com as trilhas: antes disso empurraria o esqueleto. */}
+            {!user && !isAuthLoading && !loading ? signInPrompt : null}
             {!continueTarget && !loading ? (
               <FirstStepsCard completedLessonsCount={totalCompletedLessons} />
             ) : null}
@@ -934,11 +943,13 @@ export function TracksOverview() {
           onClose={() => setAnalyticsDrawerOpen(false)}
         />
       ) : null}
-      <QuickPracticeModal
-        target={practiceTarget}
-        onClose={() => setPracticeTarget(null)}
-        onCompleted={reloadRetentionWidgets}
-      />
+      {practiceTarget ? (
+        <QuickPracticeModal
+          target={practiceTarget}
+          onClose={() => setPracticeTarget(null)}
+          onCompleted={reloadRetentionWidgets}
+        />
+      ) : null}
     </main>
   );
 }

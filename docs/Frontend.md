@@ -217,3 +217,6 @@
 
 ## Tradução (2026-12-27)
 Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t`, fora do React use `translateForScreen`. Parâmetros com chaves duplas (`{{nome}}`). Tabelas de módulo guardam a chave (`TranslationKey`) e traduzem no uso. `tests/unit/i18n-hardcoded-text.test.ts` limita os textos fixos: o número só pode cair. Falta traduzir admin, retorno do login e as mensagens de erro dos serviços em `src/modules`.
+
+## Peso inicial (2026-12-27)
+`mapFilePathToEditorLanguage` mora em `components/sandbox/editor-language.ts`: importar de `sandbox-code-editor.tsx` fora de um `dynamic()` leva o CodeMirror (150 KB) para o carregamento inicial. `QuickPracticeModal` também só baixa ao abrir.

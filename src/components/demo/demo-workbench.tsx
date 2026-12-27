@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePagePreview } from "@/components/demo/use-page-preview";
-import { mapFilePathToEditorLanguage } from "@/components/sandbox/sandbox-code-editor";
+import { mapFilePathToEditorLanguage } from "@/components/sandbox/editor-language";
 import { SandboxFrame } from "@/components/sandbox/sandbox-frame";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { importWithRetry } from "@/lib/lazy-import";

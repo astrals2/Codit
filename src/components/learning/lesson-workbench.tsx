@@ -33,10 +33,8 @@ import { StudyBuddyBanner } from "@/components/learning/study-buddy-banner";
 import { useStudyBuddy } from "@/components/learning/use-study-buddy";
 import { LessonExplainerStage } from "@/components/learning/lesson-explainer-stage";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
-import type {
-  CodeEditorLanguage,
-  SandboxCodeEditorHandle,
-} from "@/components/sandbox/sandbox-code-editor";
+import type { CodeEditorLanguage } from "@/components/sandbox/editor-language";
+import type { SandboxCodeEditorHandle } from "@/components/sandbox/sandbox-code-editor";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { SkeletonList } from "@/components/ui/skeleton";

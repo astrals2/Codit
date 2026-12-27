@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { LanguageBadge } from "@/components/sandbox/language-icon";
-import { mapFilePathToEditorLanguage } from "@/components/sandbox/sandbox-code-editor";
+import { mapFilePathToEditorLanguage } from "@/components/sandbox/editor-language";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { SkeletonList } from "@/components/ui/skeleton";

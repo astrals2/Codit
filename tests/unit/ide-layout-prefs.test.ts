@@ -5,7 +5,7 @@ import {
   DEFAULT_IDE_LAYOUT_PREFS,
 } from "@/components/account/project-studio/ide-layout-prefs";
 import { MOBILE_CODE_SHORTCUTS } from "@/components/account/project-studio/mobile-code-toolbar";
-import { mapFilePathToEditorLanguage } from "@/components/sandbox/sandbox-code-editor";
+import { mapFilePathToEditorLanguage } from "@/components/sandbox/editor-language";
 
 describe("IDE layout prefs & mobile toolbar helpers", () => {
   it("clamps sidebar width and bottom panel height within safe bounds", () => {

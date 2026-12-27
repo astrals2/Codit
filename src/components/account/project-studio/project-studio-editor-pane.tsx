@@ -35,11 +35,11 @@ import { ProjectFileExplorer } from "@/components/account/project-studio/project
 import { StudioAddMenu } from "@/components/account/project-studio/studio-add-menu";
 import type { AutoSaveStatus } from "@/components/account/project-studio/project-studio-types";
 import {
-  mapFilePathToEditorLanguage,
   SandboxCodeEditor,
   type EditorCursorPosition,
   type SandboxCodeEditorHandle,
 } from "@/components/sandbox/sandbox-code-editor";
+import { mapFilePathToEditorLanguage } from "@/components/sandbox/editor-language";
 import { SandboxPreview } from "@/components/sandbox/sandbox-preview";
 import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import {

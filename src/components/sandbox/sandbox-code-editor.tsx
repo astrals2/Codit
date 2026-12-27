@@ -1,5 +1,6 @@
 "use client";
 
+import type { CodeEditorLanguage } from "@/components/sandbox/editor-language";
 import {
   forwardRef,
   useImperativeHandle,
@@ -21,7 +22,6 @@ import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { yCollab } from "y-codemirror.next";
-import type { SandboxLanguage } from "@/lib/supabase/database.types";
 import type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/use-project-collaboration";
 import {
   DEFAULT_EDITOR_PREFS,
@@ -55,57 +55,6 @@ export function buildEditorPreferenceConfig(
   };
 }
 
-export type CodeEditorLanguage =
-  | "html"
-  | "css"
-  | "javascript"
-  | "typescript"
-  | "jsx"
-  | "plain";
-
-export function mapSandboxLanguageToEditor(
-  language: SandboxLanguage,
-): CodeEditorLanguage {
-  if (language === "html_css_js" || language === "html") {
-    return "html";
-  }
-  if (language === "css") {
-    return "css";
-  }
-  if (language === "javascript" || language === "nodejs") {
-    return "javascript";
-  }
-  if (language === "typescript") {
-    return "typescript";
-  }
-  if (language === "react") {
-    return "jsx";
-  }
-  return "plain";
-}
-
-export function mapFilePathToEditorLanguage(
-  filePath: string,
-  fallbackLanguage: SandboxLanguage,
-): CodeEditorLanguage {
-  const lower = filePath.toLowerCase();
-  if (lower.endsWith(".html") || lower.endsWith(".htm")) {
-    return "html";
-  }
-  if (lower.endsWith(".css")) {
-    return "css";
-  }
-  if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".json")) {
-    return "javascript";
-  }
-  if (lower.endsWith(".ts")) {
-    return "typescript";
-  }
-  if (lower.endsWith(".jsx") || lower.endsWith(".tsx")) {
-    return "jsx";
-  }
-  return mapSandboxLanguageToEditor(fallbackLanguage);
-}
 
 const coditEditorTheme = EditorView.theme({
   "&": {
