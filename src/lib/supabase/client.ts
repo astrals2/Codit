@@ -10,7 +10,7 @@ import { keepRealtimeAlive } from "@/lib/supabase/realtime-keepalive";
 
 export type CoditSupabaseClient = SupabaseClient<Database>;
 
-const AUTH_STORAGE_KEY = "codit-supabase-auth";
+export const AUTH_STORAGE_KEY = "codit-supabase-auth";
 
 let cachedClient: CoditSupabaseClient | null = null;
 let cachedConfigKey: string | null = null;

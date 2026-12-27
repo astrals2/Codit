@@ -1,17 +1,17 @@
 "use client";
 
-import { buttonClasses } from "@/components/ui/button";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { TodayPanel } from "@/components/today/today-panel";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { TintedCode } from "@/components/home/tinted-code";
 import { useAuth } from "@/modules/auth/auth-provider";
+import type { DemoExampleId } from "@/modules/demo/demo-examples";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { AppLocale } from "@/modules/i18n/locale-catalog";
-import { learningAuthHref, TUTORIAL_FIRST_LESSON_HREF } from "@/modules/learning/track-unlock";
 import {
   getContinueLearningLesson,
   type ContinueLearningTarget,
@@ -28,6 +28,8 @@ interface HeroChallengeItem {
   languageLabel: string;
   fileName: string;
   code: string;
+  /** Exemplo parecido da demonstração, para mexer e rodar de verdade. */
+  demoExample: DemoExampleId;
   options: ReadonlyArray<HeroChallengeOption>;
 }
 
@@ -38,6 +40,7 @@ const HERO_CHALLENGES: Record<AppLocale, ReadonlyArray<HeroChallengeItem>> = {
   "pt-BR": [
     {
       id: "media",
+      demoExample: "javascript",
       languageLabel: "JavaScript",
       fileName: "media.js",
       code: `const notas = [7, 9, 8];
@@ -56,6 +59,7 @@ console.log(soma / notas.length);`,
     },
     {
       id: "lista",
+      demoExample: "python",
       languageLabel: "Python",
       fileName: "lista.py",
       code: `nomes = ["Ana", "Bia", "Caio"]
@@ -72,6 +76,7 @@ print(len(nomes))`,
   en: [
     {
       id: "media",
+      demoExample: "javascript",
       languageLabel: "JavaScript",
       fileName: "average.js",
       code: `const grades = [7, 9, 8];
@@ -90,6 +95,7 @@ console.log(sum / grades.length);`,
     },
     {
       id: "lista",
+      demoExample: "python",
       languageLabel: "Python",
       fileName: "names.py",
       code: `names = ["Ana", "Bia", "Caio"]
@@ -104,6 +110,9 @@ print(len(names))`,
     },
   ],
 };
+
+const FOLLOW_UP =
+  "inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]";
 
 export function HeroChallenge() {
   const { locale, t } = useI18n();
@@ -126,9 +135,9 @@ export function HeroChallenge() {
       className="min-w-0 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
     >
       <div className="flex min-h-10 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2">
-        <h2 id={headingId} className="text-sm font-semibold text-[var(--text-primary)]">
+        <h3 id={headingId} className="text-sm font-semibold text-[var(--text-primary)]">
           {t("home.challenge.title")}
-        </h2>
+        </h3>
         <span className="shrink-0 text-xs text-[var(--text-secondary)]">
           {challenge.languageLabel}
         </span>
@@ -137,7 +146,9 @@ export function HeroChallenge() {
       <div className="codit-code-surface bg-[var(--bg-code)] px-4 py-3.5 text-[var(--text-primary)]">
         <p className="mb-2 font-mono text-[11px] text-[var(--text-muted)]">{challenge.fileName}</p>
         <pre className="overflow-x-auto font-mono text-xs leading-relaxed sm:text-[13px]">
-          <code>{challenge.code}</code>
+          <code>
+            <TintedCode code={challenge.code} path={challenge.fileName} />
+          </code>
         </pre>
       </div>
 
@@ -178,13 +189,14 @@ export function HeroChallenge() {
                 : t("home.challenge.intro")}
             </p>
             {solved ? (
-              <button
-                type="button"
-                onClick={nextChallenge}
-                className="text-xs font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
-              >
-                {t("home.challenge.next")}
-              </button>
+              <div className="flex flex-wrap gap-x-5">
+                <Link href={`/demo?exemplo=${challenge.demoExample}`} className={FOLLOW_UP}>
+                  {t("home.challenge.run")}
+                </Link>
+                <button type="button" onClick={nextChallenge} className={FOLLOW_UP}>
+                  {t("home.challenge.next")}
+                </button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -265,45 +277,6 @@ export function ContinueLearningCard({
         </div>
       </div>
     </section>
-  );
-}
-
-/** Ações do hero: visitante vê o convite; quem tem conta vai para as trilhas. */
-export function HomeHeroActions() {
-  const { user } = useAuth();
-  const { t } = useI18n();
-
-  if (user) {
-    return (
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        <Link
-          href="/trilhas"
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
-        >
-          {t("home.hero.browseTracks")}
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        <Link
-          href={learningAuthHref()}
-          className={buttonClasses({ size: "lg" })}
-        >
-          {t("home.hero.startFirstLesson")}
-        </Link>
-        <Link
-          href={`/auth?mode=login&next=${encodeURIComponent(TUTORIAL_FIRST_LESSON_HREF)}`}
-          className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)]"
-        >
-          {t("home.hero.login")}
-        </Link>
-      </div>
-      <p className="text-sm text-[var(--text-secondary)]">{t("home.hero.signupNote")}</p>
-    </>
   );
 }
 

@@ -1,15 +1,15 @@
 {
-  "name": "Codit — Programação, IA e Carreira Tech",
+  "name": "Codit",
   "short_name": "Codit",
-  "description": "Plataforma educacional Mobile-First para aprender programação, Inteligência Artificial, Git/GitHub e carreira tech com o tutor Octopy.",
+  "description": "Aprenda a programar, crie projetos e colabore ao vivo no mesmo espaço.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#000000",
-  "theme_color": "#7c3aed",
+  "orientation": "any",
+  "background_color": "#0D0E11",
+  "theme_color": "#0D0E11",
   "categories": ["education", "developer", "productivity"],
   "icons": [
     {

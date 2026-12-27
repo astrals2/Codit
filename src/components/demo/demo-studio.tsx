@@ -18,20 +18,31 @@ import type { SandboxProjectFiles } from "@/modules/sandbox/sandbox-files";
 
 const subscribeNever = () => () => undefined;
 
+/** `/demo?exemplo=python` abre direto nesse exemplo (a URL nunca leva código). */
+function readRequestedExample(): DemoExampleId | null {
+  if (typeof window === "undefined") return null;
+  const id = new URLSearchParams(window.location.search).get("exemplo");
+  return DEMO_EXAMPLES.find((item) => item.id === id)?.id ?? null;
+}
+
 /** `/demo`: editar e rodar código de verdade, sem conta e sem gravar no banco. */
 export function DemoStudio() {
   const { t, locale } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<DemoExampleId | null>(null);
-  const [storedDraft, setDraft] = useState(() => findLatestGuestDraft());
+  const requestedId = useSyncExternalStore(subscribeNever, readRequestedExample, () => null);
+  const [storedDraft, setDraft] = useState(() => {
+    const requested = readRequestedExample();
+    return requested ? readGuestDraft(requested) : findLatestGuestDraft();
+  });
   // Muda a cada pedido de salvar, para o cartão reler o rascunho pedido agora.
   const [importRequest, setImportRequest] = useState(0);
   // O HTML exportado não conhece o rascunho: ele entra logo depois da hidratação.
   const isHydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const draft = isHydrated ? storedDraft : null;
 
-  const exampleId = selectedId ?? draft?.exampleId ?? "web";
+  const exampleId = selectedId ?? requestedId ?? draft?.exampleId ?? "web";
   const example = DEMO_EXAMPLES.find((item) => item.id === exampleId) ?? DEMO_EXAMPLES[0]!;
   const activeDraft = draft?.exampleId === example.id ? draft : null;
   // O rascunho manda no idioma do código: trocar a interface não apaga o que foi escrito.
