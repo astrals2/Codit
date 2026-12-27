@@ -66,7 +66,9 @@ test.describe("Demonstração sem conta", () => {
       expect(before.data).toEqual([]);
 
       await card.getByRole("button", { name: "Salvar projeto" }).click();
-      await expect(page).toHaveURL(/\/projetos\/?\?projeto=/, { timeout: 20_000 });
+      // O `?projeto=` some do endereço assim que o estúdio abre: vale o projeto aberto.
+      await expect(page).toHaveURL(/\/projetos\/?(\?|$)/, { timeout: 20_000 });
+      await expect(page.locator(".cm-content").first()).toContainText("rascunho da visita", { timeout: 20_000 });
       const after = await admin
         .from("sandbox_projects")
         .select("visibility, files")
