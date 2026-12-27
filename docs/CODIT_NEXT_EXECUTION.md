@@ -5,6 +5,8 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 **Estados:** `TODO`, `IN_PROGRESS`, `VERIFIED`, `BLOCKED` (depende do dono ou de aparelho físico).
 **Limites:** nada aqui publica produção, aplica migração em produção, cria cobrança ou faz push na `master`.
 
+**Relatório final:** [[CODIT_NEXT_REPORT]].
+
 ## Linha de base (commit `1a8d8f0`)
 
 | Verificação | Resultado |

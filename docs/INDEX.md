@@ -70,6 +70,7 @@ TCC-Codit/
 | :--- | :--- | :--- |
 | [[ONBOARDING]] | Guia para pessoas novas no projeto: rodar local, comandos, onde fica cada coisa e regras que evitam retrabalho. | **Primeiro dia no projeto.** |
 | [[CODIT_NEXT_EXECUTION]] | Itens P0, P1 e P2 da evolução Codit Next, com aceite, estado e arquivos. | Ao continuar qualquer fatia do Codit Next. |
+| [[CODIT_NEXT_REPORT]] | Resultado do Codit Next: recomendação de beta e produção, migrações propostas, testes, medições, riscos e passos para publicar. Divulgação em `docs/marketing/`. | Antes de aprovar o beta, aplicar as migrações `20261230*` ou publicar. |
 | [[STATE]] | Versão `0.1.47`, inventário consolidado de todas as entregas na `master`, pendências externas de secrets e próximos passos. | **No início de qualquer sessão ou planejamento.** |
 | [[Arquitetura]] | Padrões client-first, árvore de providers em `layout.tsx`, 4 motores de execução de código, **matriz de 5 arquivos CSP**, `.env`, Tauri/Instalador e `DEC-XXX`. | Ao alterar build, CSP, runners WASM/iframe, variáveis de ambiente, Tauri ou arquitetura de módulos. |
 | [[Backend]] | Endpoints e payloads das Edge Functions (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`, `ai-gateway`, `storage-cleanup`, `github-bridge`), `/api/v1/health`, 3 buckets Storage, 5 canais Realtime privados e assinaturas das RPCs. | Ao editar Edge Functions, chamadas `supabase.rpc(...)`, uploads Storage, Web Push/FCM ou Realtime. |
