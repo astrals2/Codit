@@ -297,3 +297,6 @@ Exclusão de conta com conversas, dia de estudo em Brasília (liga semanal e cot
 
 ## Codit Connect (`20261230000001`, ainda não aplicada em produção)
 `companion_sessions` e `companion_claim_failures`: RLS ligada, sem policy e sem grant (acesso só por RPC). RPCs `create/claim/get/approve/end_companion_session` derivam a conta de `auth.uid()`; segredos só em hash, uso único. Canal privado `codit:companion:<id>` liberado por `can_use_companion_topic`. Decisão e limites em [[ADR-codit-connect]].
+
+## Leituras sem conta (`20261230000002`, ainda não aplicada em produção)
+Tira de `anon` a leitura de `public_profiles`, `profile_portfolios`, `user_badges`, `get_profile_friend_count` e `get_study_heatmap`: a tela já exigia conta, mas a API listava todos os perfis com a chave pública do site. Seguem abertos trilhas e lições publicadas, `get_public_project`, `verify_track_certificate` e avisos. Só mexe em privilégios; o cabeçalho traz o desfazer.

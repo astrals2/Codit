@@ -147,6 +147,33 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(failures).toEqual([]);
   });
 
+  it("quem não tem conta não lê dados de pessoas, mas segue vendo o que é público", async () => {
+    const { data: someone } = await admin.from("public_profiles").select("id").limit(1).single();
+    const target = (someone as { id: string }).id;
+
+    for (const table of ["public_profiles", "profile_portfolios", "user_badges"]) {
+      const { data, error } = await anon.from(table).select("*").limit(1);
+      expect(error, table).not.toBeNull();
+      expect(data, table).toBeNull();
+    }
+    expect((await anon.rpc("get_profile_friend_count", { p_user_id: target })).error).not.toBeNull();
+    expect((await anon.rpc("get_study_heatmap", { p_user_id: target })).error).not.toBeNull();
+    expect((await anon.from("app_announcements").insert({ message: "x" })).error).not.toBeNull();
+
+    // Com conta continua funcionando.
+    const signedIn = await userA.client.from("public_profiles").select("id").eq("id", target);
+    expect(signedIn.error).toBeNull();
+    expect(signedIn.data).toHaveLength(1);
+    expect(
+      (await userA.client.rpc("get_profile_friend_count", { p_user_id: target })).error,
+    ).toBeNull();
+
+    // Páginas públicas de verdade.
+    expect((await anon.from("tracks").select("id").limit(1)).data).toHaveLength(1);
+    expect((await anon.rpc("verify_track_certificate", { p_code: "CDT-0000-0000-0000" })).error).toBeNull();
+    expect((await anon.rpc("get_public_project", { p_id: target })).error).toBeNull();
+  });
+
   it("enforces strict user_id isolation on profiles and private sandbox_projects", async () => {
     const { data: anonProfiles } = await anon.from("profiles").select("id");
     expect(anonProfiles ?? []).toHaveLength(0);
