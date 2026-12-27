@@ -159,7 +159,7 @@ export function StatusModal({
           >
             {STATUS_EXPIRY_OPTIONS.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -208,10 +208,10 @@ export function StatusModal({
               />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-[var(--text-primary)]">
-                  {option.label}
+                  {t(option.labelKey)}
                 </span>
                 <span className="block text-xs text-[var(--text-muted)]">
-                  {option.description}
+                  {t(option.descriptionKey)}
                 </span>
               </span>
             </label>

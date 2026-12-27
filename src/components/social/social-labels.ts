@@ -1,3 +1,5 @@
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 import type {
   SandboxLanguage,
   SandboxVisibility,
@@ -22,20 +24,20 @@ export const SANDBOX_LANGUAGE_LABELS: Record<SandboxLanguage, string> = {
   php: LANGUAGE_CATALOG.php.label,
 };
 
-export const SANDBOX_VISIBILITY_LABELS: Record<SandboxVisibility, string> = {
-  private: "Privado",
-  friends: "Somente amigos",
-  unlisted: "Não listado",
-  public_portfolio: "Portfólio público",
+export const SANDBOX_VISIBILITY_LABEL_KEYS: Record<SandboxVisibility, TranslationKey> = {
+  private: "visibility.private",
+  friends: "visibility.friends",
+  unlisted: "visibility.unlisted",
+  public_portfolio: "visibility.public",
 };
 
 export function formatDatePtBr(isoDate: string): string {
   const parsed = Date.parse(isoDate);
   if (Number.isNaN(parsed)) {
-    return "Agora";
+    return translateForScreen("projectsShowcase.now");
   }
 
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     dateStyle: "short",
     timeStyle: "short",
   }).format(parsed);

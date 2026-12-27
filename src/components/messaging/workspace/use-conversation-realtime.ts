@@ -1,5 +1,6 @@
 "use client";
 
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 import {
   useCallback,
   useEffect,
@@ -104,7 +105,7 @@ export function useConversationRealtime({
           if (!verifiedUsername) {
             return;
           }
-          setTypingLabel(`@${verifiedUsername} está digitando...`);
+          setTypingLabel(translateForScreen("messages.typing", { name: verifiedUsername }));
           if (typingTimeoutRef.current !== null) {
             clearTimeout(typingTimeoutRef.current);
           }

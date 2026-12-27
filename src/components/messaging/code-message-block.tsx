@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { emitProblemToast } from "@/lib/app-toast";
+import { createProblemDetails } from "@/lib/problem-details";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
@@ -8,6 +11,10 @@ import {
   runChatSnippet,
   type ChatRunResult,
 } from "@/modules/messaging/chat-code-runner";
+import {
+  createProjectFromSnippet,
+  resolveProjectLanguage,
+} from "@/modules/messaging/chat-code-project";
 
 export interface CodeMessageBlockProps {
   code: string;
@@ -16,6 +23,8 @@ export interface CodeMessageBlockProps {
   compact?: boolean | undefined;
   /** Mostra "Rodar" para JS/TS/Python/SQL (padrão: sim). */
   allowRun?: boolean | undefined;
+  /** Conta de quem lê: permite guardar o trecho como projeto. */
+  userId?: string | undefined;
 }
 
 type TokenKind = "plain" | "keyword" | "string" | "number" | "comment" | "tag";
@@ -157,8 +166,11 @@ export function CodeMessageBlock({
   filename,
   compact = false,
   allowRun = true,
+  userId,
 }: CodeMessageBlockProps) {
   const { t } = useI18n();
+  const router = useRouter();
+  const [openingProject, setOpeningProject] = useState(false);
   const [copied, setCopied] = useState(false);
   const [run, setRun] = useState<RunState>({ status: "idle" });
   const [hint, setHint] = useState<HintState>({ status: "idle" });
@@ -178,6 +190,7 @@ export function CodeMessageBlock({
   }, [code]);
 
   const runner = allowRun ? resolveChatRunner(language) : null;
+  const projectLanguage = userId ? resolveProjectLanguage(language) : null;
   const lineCountLabel =
     lines.length === 1
       ? t("chatPlus.code.linesOne")
@@ -204,6 +217,30 @@ export function CodeMessageBlock({
       },
     });
     if (mountedRef.current) setRun({ status: "done", result });
+  }
+
+  async function handleOpenProject() {
+    const client = getSupabaseClient();
+    if (!client || !userId || !projectLanguage) return;
+    setOpeningProject(true);
+    try {
+      const projectId = await createProjectFromSnippet(
+        userId,
+        { title: filename ?? t("chatPlus.code.projectTitle"), language: projectLanguage, code },
+        client,
+      );
+      router.push(`/projetos?projeto=${encodeURIComponent(projectId)}`);
+    } catch (error) {
+      emitProblemToast(
+        createProblemDetails({
+          type: "https://codit.app/problems/chat-code-project",
+          title: t("chatPlus.code.openProjectFailed"),
+          status: 500,
+          detail: error instanceof Error && error.message ? error.message : t("studio.tryAgainSoon"),
+        }),
+      );
+      if (mountedRef.current) setOpeningProject(false);
+    }
   }
 
   async function handleHint(error: string) {
@@ -235,7 +272,7 @@ export function CodeMessageBlock({
 
   return (
     <div className="codit-code-surface w-full min-w-[220px] max-w-full overflow-hidden rounded-lg border border-[var(--border-subtle)]">
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] py-1 pl-3 pr-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-[var(--border-subtle)] py-1 pl-3 pr-1.5 text-[11px]">
         <div className="flex min-w-0 items-center gap-1.5 font-mono text-[var(--text-secondary)]">
           <span className="font-semibold text-[var(--text-primary)]">{language}</span>
           <span aria-hidden="true">·</span>
@@ -255,6 +292,16 @@ export function CodeMessageBlock({
           >
             {copied ? t("chatPlus.code.copied") : t("chatPlus.code.copy")}
           </button>
+          {projectLanguage ? (
+            <button
+              type="button"
+              onClick={() => void handleOpenProject()}
+              disabled={openingProject}
+              className={`${HEADER_BUTTON} text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]`}
+            >
+              {openingProject ? t("chatPlus.code.openingProject") : t("chatPlus.code.openProject")}
+            </button>
+          ) : null}
           {runner ? (
             <button
               type="button"

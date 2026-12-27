@@ -1,5 +1,6 @@
 "use client";
 
+import { readScreenLocale } from "@/modules/i18n/i18n-service";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GitHubMark } from "@/components/account/professional-profile-panel";
@@ -37,7 +38,7 @@ const SECONDARY_BUTTON =
   "inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60";
 
 function formatKb(bytes: number): string {
-  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString("pt-BR")} KB`;
+  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString(readScreenLocale())} KB`;
 }
 
 export function GitHubImportModal({

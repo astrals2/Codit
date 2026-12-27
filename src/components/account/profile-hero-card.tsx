@@ -30,7 +30,7 @@ import {
 import { computeLanguageBreakdown } from "@/modules/sandbox/language-catalog";
 import { getWallpaperPresetMeta } from "@/modules/theme/appearance-catalog";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface ProfileHeroCardProps {
   profile: ProfileRow;
@@ -52,7 +52,7 @@ function formatMemberSince(isoDate: string): string {
   if (Number.isNaN(parsed)) {
     return translateForScreen("profileHero.recent");
   }
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     month: "short",
     year: "numeric",
   }).format(parsed);

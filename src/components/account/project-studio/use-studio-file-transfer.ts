@@ -1,5 +1,6 @@
 "use client";
 
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
 import { saveFile } from "@/modules/downloads/download-manager";
 import { emitAppToast, emitProblemToast } from "@/lib/app-toast";
@@ -53,20 +54,20 @@ export function useStudioFileTransfer({
 
       emitAppToast({
         tone: "success",
-        title: "Projeto exportado",
-        detail: `Arquivo ${fileName} salvo com ${Object.keys(files).length} arquivo(s).`,
+        title: translateForScreen("studio.export.done"),
+        detail: translateForScreen("studio.export.doneBody", { name: fileName, count: Object.keys(files).length }),
         durationMs: 2500,
       });
     } catch (err) {
       emitProblemToast(
         createProblemDetails({
           type: "https://codit.app/problems/sandbox-export-error",
-          title: "Não foi possível exportar o projeto",
+          title: translateForScreen("studio.export.failed"),
           status: 500,
           detail:
             err instanceof Error
               ? err.message
-              : "Tente novamente em instantes.",
+              : translateForScreen("studio.tryAgainSoon"),
         }),
       );
     }
@@ -102,27 +103,30 @@ export function useStudioFileTransfer({
 
       const skippedSummary =
         imported.skippedFiles.length > 0
-          ? ` Ignorados (${imported.skippedFiles.length}): ${imported.skippedFiles
-              .slice(0, 3)
-              .map((s) => `${s.name} (${s.reason})`)
-              .join("; ")}.`
+          ? ` ${translateForScreen("studio.import.skipped", {
+              count: imported.skippedFiles.length,
+              names: imported.skippedFiles
+                .slice(0, 3)
+                .map((s) => `${s.name} (${s.reason})`)
+                .join("; "),
+            })}`
           : "";
 
       emitAppToast({
         tone: imported.skippedFiles.length > 0 ? "warning" : "success",
-        title: "Arquivos importados",
-        detail: `${imported.importedFileNames.length} arquivo(s) carregado(s).${skippedSummary}`,
+        title: translateForScreen("studio.import.done"),
+        detail: `${translateForScreen("studio.import.doneBody", { count: imported.importedFileNames.length })}${skippedSummary}`,
         durationMs: imported.skippedFiles.length > 0 ? 6000 : 3000,
       });
     } catch (err) {
       const detail =
         err instanceof SandboxFileImportError
           ? err.message
-          : "Não foi possível ler os arquivos selecionados.";
+          : translateForScreen("studio.import.failedBody");
       emitProblemToast(
         createProblemDetails({
           type: "https://codit.app/problems/sandbox-import-error",
-          title: "Falha ao importar arquivos",
+          title: translateForScreen("studio.import.failed"),
           status: 422,
           detail,
         }),

@@ -14,7 +14,7 @@ import {
 } from "@/modules/sandbox/language-catalog";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface ProjectsShowcasePanelProps {
   projects: readonly SandboxProjectRow[];
@@ -52,7 +52,7 @@ function formatDatePtBr(isoDate: string): string {
   if (Number.isNaN(parsed)) {
     return translateForScreen("projectsShowcase.now");
   }
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     dateStyle: "short",
     timeStyle: "short",
   }).format(parsed);
@@ -411,7 +411,7 @@ export function ProjectsShowcasePanel({
                         {meta.fileName}
                       </span>
                       <span className="shrink-0">
-                        {project.source_code.length.toLocaleString("pt-BR")}{" "}
+                        {project.source_code.length.toLocaleString(readScreenLocale())}{" "}
                         chars
                       </span>
                     </div>

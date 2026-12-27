@@ -1,5 +1,6 @@
 "use client";
 
+import { readScreenLocale } from "@/modules/i18n/i18n-service";
 import { ProfileIcon } from "@/components/profile/profile-identity";
 import type { FeaturedRepo } from "@/modules/github/github-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
@@ -8,7 +9,7 @@ function formatRelativeMonth(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(
+  return new Intl.DateTimeFormat(readScreenLocale(), { month: "short", year: "numeric" }).format(
     date,
   );
 }

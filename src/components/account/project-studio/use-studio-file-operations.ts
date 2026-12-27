@@ -1,5 +1,6 @@
 "use client";
 
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import {
   getTotalFilesLength,
@@ -62,19 +63,19 @@ export function useStudioFileOperations({
     (rawPath: string): string | null => {
       const check = validateProjectFilePath(rawPath);
       if (!check.valid) {
-        return check.error ?? "Nome de arquivo inválido.";
+        return check.error ?? translateForScreen("studio.files.invalidName");
       }
       const normalized = check.normalized;
       if (
         Object.keys(files).length >= SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT
       ) {
-        return `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos por projeto atingido.`;
+        return translateForScreen("studio.files.limit", { max: SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT });
       }
       const duplicate = Object.keys(files).some(
         (key) => key.toLowerCase() === normalized.toLowerCase(),
       );
       if (duplicate) {
-        return `Já existe um arquivo "${normalized}".`;
+        return translateForScreen("studio.files.exists", { name: normalized });
       }
       setFiles((prev) => ({ ...prev, [normalized]: "" }));
       setOpenTabs((prev) =>
@@ -90,7 +91,7 @@ export function useStudioFileOperations({
     (rawPath: string): string | null => {
       const check = validateProjectFolderPath(rawPath);
       if (!check.valid) {
-        return check.error ?? "Nome de pasta inválido.";
+        return check.error ?? translateForScreen("studio.files.invalidFolder");
       }
       const normalized = check.normalized;
       setFolders((prev) =>
@@ -105,7 +106,7 @@ export function useStudioFileOperations({
     (oldPath: string, rawNewPath: string): string | null => {
       const check = validateProjectFilePath(rawNewPath);
       if (!check.valid) {
-        return check.error ?? "Novo nome inválido.";
+        return check.error ?? translateForScreen("studio.files.invalidName");
       }
       const newPath = check.normalized;
       if (newPath === oldPath) return null;
@@ -113,7 +114,7 @@ export function useStudioFileOperations({
         (k) => k !== oldPath && k.toLowerCase() === newPath.toLowerCase(),
       );
       if (collision) {
-        return `Já existe um arquivo "${newPath}".`;
+        return translateForScreen("studio.files.exists", { name: newPath });
       }
       setFiles((prev) => {
         const next: SandboxProjectFiles = {};
@@ -146,12 +147,12 @@ export function useStudioFileOperations({
     (folderPath: string, rawNewPath: string): string | null => {
       const check = validateProjectFolderPath(rawNewPath);
       if (!check.valid) {
-        return check.error ?? "Destino inválido.";
+        return check.error ?? translateForScreen("studio.files.invalidDestination");
       }
       const newPath = check.normalized;
       if (newPath === folderPath) return null;
       if (newPath.startsWith(`${folderPath}/`)) {
-        return "Não é possível mover uma pasta para dentro dela mesma.";
+        return translateForScreen("studio.files.folderInsideItself");
       }
       const oldPrefix = `${folderPath}/`;
       const remap = (p: string): string =>
@@ -165,14 +166,14 @@ export function useStudioFileOperations({
       for (const key of nextKeys) {
         const low = key.toLowerCase();
         if (lowered.has(low)) {
-          return `Já existe um arquivo com o mesmo nome em "${newPath}".`;
+          return translateForScreen("studio.files.exists", { name: newPath });
         }
         lowered.add(low);
       }
       for (const key of nextKeys) {
         const fileCheck = validateProjectFilePath(key);
         if (!fileCheck.valid) {
-          return fileCheck.error ?? "Caminho resultante inválido.";
+          return fileCheck.error ?? translateForScreen("studio.files.invalidDestination");
         }
       }
       setFiles((prev) => {
@@ -199,18 +200,20 @@ export function useStudioFileOperations({
       if (
         Object.keys(files).length >= SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT
       ) {
-        return `Limite de ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos por projeto atingido.`;
+        return translateForScreen("studio.files.limit", { max: SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT });
       }
       const content = files[filePath] ?? "";
       if (
         getTotalFilesLength(files) + content.length >
         SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS
       ) {
-        return `Limite total de ${SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS.toLocaleString("pt-BR")} caracteres no projeto atingido.`;
+        return translateForScreen("studio.files.charLimit", {
+          max: SANDBOX_FILE_LIMITS.MAX_TOTAL_PROJECT_CHARS.toLocaleString(readScreenLocale()),
+        });
       }
       const nextPath = buildDuplicatePath(filePath, files);
       if (!nextPath) {
-        return "Não foi possível gerar nome para a cópia.";
+        return translateForScreen("studio.files.noCopyName");
       }
       setFiles((prev) => ({ ...prev, [nextPath]: content }));
       setOpenTabs((prev) => [...prev, nextPath]);
@@ -261,7 +264,7 @@ export function useStudioFileOperations({
       const keys = Object.keys(files);
       const remaining = keys.filter((k) => !k.startsWith(prefix));
       if (remaining.length === 0) {
-        return "Não é possível excluir a pasta porque o projeto precisa manter pelo menos 1 arquivo.";
+        return translateForScreen("studio.files.keepOne");
       }
       setFolders((prev) =>
         prev.filter((f) => f !== folderPath && !f.startsWith(prefix)),

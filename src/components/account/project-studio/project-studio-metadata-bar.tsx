@@ -130,7 +130,7 @@ export function ProjectStudioMetadataBar({
         >
           {VISIBILITY_OPTIONS.map((option) => (
             <option key={option.id} value={option.id}>
-              {option.label}
+              {t(option.labelKey)}
             </option>
           ))}
         </select>

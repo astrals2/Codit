@@ -28,7 +28,7 @@ import {
   type PortfolioSocialNetworkId,
   type ProfilePortfolio,
 } from "@/modules/profiles/portfolio-service";
-import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const MAX_FEATURED = 6;
@@ -43,7 +43,7 @@ const INPUT_CLASS =
   "min-h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
 
 function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(
+  return new Intl.DateTimeFormat(readScreenLocale(), { dateStyle: "medium" }).format(
     new Date(iso),
   );
 }

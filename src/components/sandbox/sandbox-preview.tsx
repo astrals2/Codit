@@ -57,7 +57,7 @@ import {
 import { usePythonSession } from "@/modules/sandbox/use-python-session";
 import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface SandboxPreviewProps {
   language: SandboxLanguage;
@@ -66,6 +66,8 @@ interface SandboxPreviewProps {
   entryFile?: string | null;
   projectTitle?: string;
   runTrigger?: number;
+  /** Código de outra pessoa: nada roda até alguém mandar executar. */
+  startPaused?: boolean;
   isVisible?: boolean;
   embedded?: boolean;
   /** Sessão compartilhada com consoles; quem a informa também a descarta. */
@@ -149,6 +151,7 @@ export function SandboxPreview({
   entryFile = null,
   projectTitle = "",
   runTrigger = 0,
+  startPaused = false,
   isVisible = true,
   embedded = false,
   sessionId: sharedSessionId,
@@ -182,6 +185,7 @@ export function SandboxPreview({
   const deliveredRunIdRef = useRef<string | null>(null);
   /** Cresce só quando a pessoa manda executar; a prévia automática não conta. */
   const [requestedRuns, setRequestedRuns] = useState(0);
+  const isPaused = startPaused && requestedRuns === 0;
   const [copied, setCopied] = useState(false);
 
   const isPythonPyodide = meta.defaultRuntimeTarget === "client_pyodide";
@@ -449,11 +453,12 @@ export function SandboxPreview({
     };
   }, [activeRunId, executedPayload, needsAsyncTranspile]);
 
-  const srcDoc = needsAsyncTranspile
+  const readyDoc = needsAsyncTranspile
     ? transpiledDoc?.runId === activeRunId
       ? transpiledDoc.html
       : ""
     : syncSrcDoc;
+  const srcDoc = isPaused ? "" : readyDoc;
   // Enquanto o React ainda está sendo baixado, a demora não é do código do aluno.
   const hasDocument = srcDoc !== "";
 
@@ -1063,7 +1068,7 @@ export function SandboxPreview({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
           <span>
             {lineCount} {lineCount === 1 ? "linha" : "linhas"} ·{" "}
-            {sourceCode.length.toLocaleString("pt-BR")} chars
+            {sourceCode.length.toLocaleString(readScreenLocale())} chars
           </span>
           <span className="truncate text-[var(--text-muted)]">
             {t("sandboxPreview.savedSafelyToYourAccount")}
@@ -1158,6 +1163,19 @@ export function SandboxPreview({
                 </button>
               </>
             )}
+          </div>
+        ) : isPaused ? (
+          <div className="flex h-full min-h-[72px] flex-col items-center justify-center gap-3 bg-[var(--bg-surface)] p-5 text-center">
+            <p className="max-w-sm text-sm leading-relaxed text-[var(--text-secondary)]">
+              {t("sandboxPreview.receivedCode")}
+            </p>
+            <button
+              type="button"
+              onClick={handleRerun}
+              className="min-h-9 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+            >
+              {t("studio.mobile.run")}
+            </button>
           </div>
         ) : (
           <SandboxFrame

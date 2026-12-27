@@ -16,7 +16,7 @@ import {
 } from "@/modules/notifications/notifications-provider";
 import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
-import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 
 type BellTab = "activity" | "preferences";
 type ActivityFilter = "all" | "unread";
@@ -53,7 +53,7 @@ function formatNotificationTime(iso: string): string {
   if (diffHours > 0 && diffHours < 24) {
     return `${diffHours} h`;
   }
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     day: "2-digit",
     month: "2-digit",
   }).format(timestamp);

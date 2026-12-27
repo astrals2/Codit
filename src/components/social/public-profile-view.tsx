@@ -31,7 +31,7 @@ import { ProfileCertificates } from "@/components/social/profile-certificates";
 import { StudyHeatmap } from "@/components/social/study-heatmap";
 import {
   formatDatePtBr,
-  SANDBOX_VISIBILITY_LABELS,
+  SANDBOX_VISIBILITY_LABEL_KEYS,
 } from "@/components/social/social-labels";
 import {
   emitFriendshipsChanged,
@@ -73,14 +73,14 @@ import {
   type CommunityProjectCard,
   type PublicProfileBundle,
 } from "@/modules/social/social-service";
-import { translateForScreen } from "@/modules/i18n/i18n-service";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 
 function formatMemberSince(isoDate: string): string {
   const parsed = Date.parse(isoDate);
   if (Number.isNaN(parsed)) {
     return translateForScreen("profileHero.recent");
   }
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     month: "short",
     year: "numeric",
   }).format(parsed);
@@ -858,7 +858,7 @@ export function PublicProfileView() {
                             size="xs"
                           />
                           <span className="font-mono text-xs text-[var(--text-muted)]">
-                            {SANDBOX_VISIBILITY_LABELS[item.project.visibility]}
+                            {t(SANDBOX_VISIBILITY_LABEL_KEYS[item.project.visibility])}
                           </span>
                         </div>
                         <span className="font-mono text-xs text-[var(--text-muted)]">
@@ -891,7 +891,7 @@ export function PublicProfileView() {
                           </span>
                           <span className="shrink-0">
                             {item.project.source_code.length.toLocaleString(
-                              "pt-BR",
+                              readScreenLocale(),
                             )}{" "}
                             chars
                           </span>

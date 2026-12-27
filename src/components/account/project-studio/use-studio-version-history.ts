@@ -1,5 +1,6 @@
 "use client";
 
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 import { useCallback, useMemo, useState } from "react";
 
 import { emitProblemToast } from "@/lib/app-toast";
@@ -62,7 +63,7 @@ export function useStudioVersionHistory({
       emitProblemToast(
         buildSandboxProblemDetails(
           err,
-          "Não foi possível carregar o histórico de versões",
+          translateForScreen("studio.versions.failed"),
         ),
       );
     } finally {

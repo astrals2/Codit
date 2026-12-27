@@ -1,3 +1,5 @@
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { readScreenLocale } from "@/modules/i18n/i18n-service";
 import type {
   SandboxLanguage,
   SandboxProjectFilesJson,
@@ -49,30 +51,18 @@ export interface ProjectStudioModalProps {
   onLeaveCollaboration?: () => Promise<void>;
 }
 
-export const VISIBILITY_OPTIONS: ReadonlyArray<{
-  id: SandboxVisibility;
-  label: string;
-  hint: string;
-}> = [
-  { id: "private", label: "Privado", hint: "Visível apenas para você" },
-  {
-    id: "friends",
-    label: "Somente amigos",
-    hint: "Visível na Comunidade apenas para amigos aceitos",
-  },
-  { id: "unlisted", label: "Não listado", hint: "Acesso apenas por link" },
-  {
-    id: "public_portfolio",
-    label: "Portfólio público",
-    hint: "Destaque no seu portfólio e na Comunidade",
-  },
+export const VISIBILITY_OPTIONS: ReadonlyArray<{ id: SandboxVisibility; labelKey: TranslationKey }> = [
+  { id: "private", labelKey: "visibility.private" },
+  { id: "friends", labelKey: "visibility.friends" },
+  { id: "unlisted", labelKey: "visibility.unlisted" },
+  { id: "public_portfolio", labelKey: "visibility.public" },
 ];
 
 export const AUTO_SAVE_DEBOUNCE_MS = 1500;
 
 export function formatVersionTimestamp(isoDate: string): string {
   try {
-    return new Intl.DateTimeFormat("pt-BR", {
+    return new Intl.DateTimeFormat(readScreenLocale(), {
       day: "2-digit",
       month: "2-digit",
       hour: "2-digit",

@@ -382,7 +382,7 @@ export function ProjectFileExplorer({
                   }
                 }}
                 enterKeyHint="done"
-                aria-label={`Renomear ${node.name}`}
+                aria-label={t("studio.files.renameName", { name: node.name })}
                 className="min-h-8 min-w-0 flex-1 rounded border border-[var(--accent-primary)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-xs text-[var(--text-primary)] focus:outline-none"
               />
               <button

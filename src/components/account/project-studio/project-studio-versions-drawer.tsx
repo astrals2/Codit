@@ -55,7 +55,10 @@ export function ProjectStudioVersionsDrawer({
         <div>
           <h3 className="font-mono text-xs font-medium text-[var(--text-primary)]">
             {comparingSnapshot
-              ? `Comparar atual (v${editingProject.version}) vs v${comparingSnapshot.version}`
+              ? t("studio.versions.compare", {
+                  current: editingProject.version,
+                  version: comparingSnapshot.version,
+                })
               : t("studio.history.full")}
           </h3>
           <p className="text-[11px] text-[var(--text-secondary)]">
@@ -128,7 +131,7 @@ export function ProjectStudioVersionsDrawer({
                       </span>
                     ) : (
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        igual
+                        {t("studio.versions.same")}
                       </span>
                     )}
                   </button>
@@ -250,7 +253,7 @@ export function ProjectStudioVersionsDrawer({
                         </span>
                         {isCurrent ? (
                           <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--accent-primary)]">
-                            atual
+                            {t("studio.versions.current")}
                           </span>
                         ) : null}
                         <span className="font-mono text-[11px] text-[var(--text-muted)]">
@@ -260,8 +263,7 @@ export function ProjectStudioVersionsDrawer({
                       <p className="truncate text-[11px] text-[var(--text-secondary)]">
                         {snapshot.summary || snapshot.title} ·{" "}
                         <span className="font-mono">
-                          {snapshot.source_code.length.toLocaleString("pt-BR")}{" "}
-                          chars
+                          {t("studio.versions.chars", { count: snapshot.source_code.length })}
                         </span>
                       </p>
                     </div>

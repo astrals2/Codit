@@ -38,6 +38,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P0-10 | Material de divulgação, sem publicar | P0-06 | 12 capturas reais, textos PT/EN, roteiro de 40 s, guia de beta, métricas só com totais | `VERIFIED` (vídeo não gravado) | `docs/marketing/` |
 | P0-17 | Barras do celular legíveis sobre código e prévias, nos dois temas | nada | Contraste medido nos pixels | `VERIFIED` | `globals.css`, `tests/e2e/mobile-bars.spec.ts` |
 | P0-18 | Arquivo longo rola na IDE e na demonstração, com roda e dedo | nada | Reproduzido também na versão original; 3 telas em 2 tamanhos | `VERIFIED` | `sandbox-code-editor.tsx`, `tests/e2e/editor-scroll.spec.ts` |
+| P0-19 | Datas, "visto por último", presença, visibilidade e avisos do estúdio no idioma da tela | P0-09 | Dicionários com as mesmas chaves | `VERIFIED` (faltam validações de formulário, catálogos de estilo e admin) | `i18n-service.ts` (`readScreenLocale`) |
 
 ## P1
 
@@ -53,6 +54,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P1-08 | Removido do grupo para de ouvir a chamada, mesmo com aplicativo modificado | nada | Reproduzido antes da correção; três contas em chamada real | `VERIFIED` | `use-call-inbox-channel.ts`, `tests/e2e/group-call-removal.spec.ts` |
 | P1-09 | Aproximar, arrastar e destacar em janela a tela compartilhada | P1-02 | Duas contas, tela transmitida, pinça de dois dedos | `VERIFIED` (navegador; iPhone e APK: `NEEDS_DEVICE_TEST`) | `zoomable-screen.tsx`, `screen-zoom.ts`, `tests/e2e/shared-screen.spec.ts` |
 | P1-10 | Sessão em dupla não cai ao trocar de arquivo; seguir o colega | P1-04 | Queda reproduzida antes; duas contas | `VERIFIED` | `follow-peer.ts`, `use-follow-peer.ts`, `tests/e2e/collab-follow.spec.ts` |
+| P1-11 | Trecho do chat vira projeto privado; código recebido só roda por ação da pessoa | nada | Duas contas; nada executa antes de Executar | `VERIFIED` | `chat-code-project.ts`, `received-projects.ts`, `tests/e2e/received-code.spec.ts` |
 
 ## P2
 

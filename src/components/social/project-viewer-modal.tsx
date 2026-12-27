@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   formatDatePtBr,
   SANDBOX_LANGUAGE_LABELS,
-  SANDBOX_VISIBILITY_LABELS,
+  SANDBOX_VISIBILITY_LABEL_KEYS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
@@ -359,7 +359,7 @@ export function ProjectViewerModal({
                 {SANDBOX_LANGUAGE_LABELS[project.primary_language]}
               </span>
               <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
-                {SANDBOX_VISIBILITY_LABELS[project.visibility]}
+                {t(SANDBOX_VISIBILITY_LABEL_KEYS[project.visibility])}
               </span>
               <span className="text-[11px] text-[var(--text-muted)]">
                 {t("publicProfile.updatedOn")} {formatDatePtBr(project.updated_at)}

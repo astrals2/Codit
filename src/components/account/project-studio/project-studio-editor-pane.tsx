@@ -121,6 +121,7 @@ interface ProjectStudioEditorPaneProps {
   canFormatCurrentEditor: boolean;
   isFormatting: boolean;
   runTrigger: number;
+  startPaused: boolean;
   runSessionId: string;
   onOpenWindow: (kind: WorkspaceWindowKind) => void;
   octopyDockOpen: boolean;
@@ -195,6 +196,7 @@ export function ProjectStudioEditorPane({
   canFormatCurrentEditor,
   isFormatting,
   runTrigger,
+  startPaused,
   runSessionId,
   onOpenWindow,
   octopyDockOpen,
@@ -420,7 +422,7 @@ export function ProjectStudioEditorPane({
     autoSaveStatus === "saving"
       ? t("studio.status.saving")
       : autoSaveStatus === "conflict"
-        ? "conflito"
+        ? t("studio.status.conflict")
         : autoSaveStatus === "error"
           ? t("projectStudioEditorPane.saveError")
           : projectVersion
@@ -919,6 +921,7 @@ export function ProjectStudioEditorPane({
                 entryFile={entryFile}
                 projectTitle={title}
                 runTrigger={runTrigger}
+                startPaused={startPaused}
                 isVisible={mobilePane === "preview" || ideLayout.bottomOpen}
               />
             </div>

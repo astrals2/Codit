@@ -101,6 +101,7 @@ import {
 import {
   useProjectCollaboration,
 } from "@/modules/sandbox/collab/use-project-collaboration";
+import { isReceivedProject } from "@/modules/sandbox/received-projects";
 import {
   getLanguageMeta,
   isStarterCodeSample,
@@ -251,6 +252,7 @@ export function ProjectStudioModal({
   );
 
   const [runTrigger, setRunTrigger] = useState(0);
+  const [startPaused] = useState(() => isCollaboratorMode || isReceivedProject(editingProject?.id));
   const [isFormatting, setIsFormatting] = useState(false);
 
   const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>(
@@ -1753,6 +1755,7 @@ export function ProjectStudioModal({
             canFormatCurrentEditor={canFormatCurrentEditor}
             isFormatting={isFormatting}
             runTrigger={runTrigger}
+            startPaused={startPaused}
             runSessionId={`${sessionScope}:${MAIN_SOURCE}`}
             onOpenWindow={(kind) =>
               handleUpdateWorkspace((prev) => openWindow(prev, kind))
@@ -1869,6 +1872,7 @@ export function ProjectStudioModal({
           entryFile={entryFile}
           projectTitle={title}
           runTrigger={runTrigger}
+          startPaused={startPaused}
           onChange={handleUpdateWorkspace}
           projectScope={editingProject?.id ?? sessionScope}
           assistant={renderOctopy()}

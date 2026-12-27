@@ -1425,6 +1425,7 @@ export function MessageThreadPanel({
                           language={meta?.language ?? "javascript"}
                           filename={meta?.filename}
                           compact
+                          userId={userId}
                         />
                       </>
                     ) : message.message_type === "image" ? (

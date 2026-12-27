@@ -9,6 +9,7 @@ import {
   assertAuthenticatedUserMatches,
   assertHasAuthenticatedSession,
 } from "@/lib/supabase/session-guard";
+import { markProjectAsReceived } from "@/modules/sandbox/received-projects";
 import {
   createSandboxProject,
   normalizeSandboxProjectRow,
@@ -642,7 +643,7 @@ export async function cloneProjectToMySandbox(
   const hasFiles = Boolean(files && Object.keys(files).length > 0);
   const entryFile = sourceFiles?.entry_file ?? sourceProject.entry_file ?? null;
 
-  return createSandboxProject(
+  const clone = await createSandboxProject(
     validUserId,
     {
       title: clonedTitle,
@@ -655,6 +656,8 @@ export async function cloneProjectToMySandbox(
     },
     client,
   );
+  markProjectAsReceived(clone.id);
+  return clone;
 }
 
 export async function getCommunityProjectCardById(

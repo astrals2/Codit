@@ -45,6 +45,7 @@ interface WorkspaceWindowLayerProps {
   entryFile: string;
   projectTitle: string;
   runTrigger: number;
+  startPaused: boolean;
   onChange: (updater: (prev: WorkspaceState) => WorkspaceState) => void;
   assistant: ReactNode;
   /** Escopo das pastas autorizadas no desktop (um por projeto). */
@@ -60,6 +61,7 @@ export function WorkspaceWindowLayer({
   entryFile,
   projectTitle,
   runTrigger,
+  startPaused,
   onChange,
   assistant,
   projectScope,
@@ -227,6 +229,7 @@ export function WorkspaceWindowLayer({
               entryFile={entryFile}
               projectTitle={projectTitle}
               runTrigger={runTrigger}
+              startPaused={startPaused}
               isVisible={item.state !== "minimized"}
             />
           )}
