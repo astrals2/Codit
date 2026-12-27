@@ -36,7 +36,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 
 | ID | Escopo | Depende de | Aceite | Estado | Onde |
 | --- | --- | --- | --- | --- | --- |
-| P1-01 | Qualidade adaptativa de vídeo e tela, com perfis e histerese | nada | Testes unitários do controlador; indicador simples na chamada | `TODO` | `src/modules/messaging/` |
+| P1-01 | Qualidade adaptativa nas chamadas: indicador Boa/Instável/Fraca, presets, teto por número de pessoas | nada | Medido em WebRTC real com rede simulada; falta aparelho de verdade | `NEEDS_DEVICE_TEST` (flag `adaptiveCallQuality` desligada; o indicador vale para todos) | `src/modules/messaging/voice-call/{media-window,call-quality,quality-presets,quality-controller,quality-preference}.ts`, `call-diagnostics-panel.tsx`, `tests/e2e/voice-call.spec.ts` |
 | P1-02 | Codit Connect: celular como câmera e microfone, atrás de flag desligada | nada | Código de uso único, token só como hash no banco, RLS testada; `NEEDS_DEVICE_TEST` | `TODO` | migração aditiva, `src/modules/connect/` |
 
 ## P2

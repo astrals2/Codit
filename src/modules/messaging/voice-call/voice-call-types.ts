@@ -1,3 +1,7 @@
+import type {
+  MediaWindowReader,
+  PeerMediaWindow,
+} from "@/modules/messaging/voice-call/media-window";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
 import type {
   CallLocalProtocol,
@@ -46,6 +50,8 @@ export interface PeerCallDiagnostics {
   rttMs: number | null;
   jitterMs: number | null;
   connectMs: number | null;
+  /** Mídia da última janela de medição; ausente antes da segunda leitura. */
+  media?: PeerMediaWindow | null;
 }
 
 export interface CallDiagnosticsSummary {
@@ -114,6 +120,7 @@ export interface PeerConnectionEntry {
   everFailed: boolean;
   watchdogExhausted: boolean;
   lastDiagnostics: PeerCallDiagnostics | null;
+  mediaWindow: MediaWindowReader;
 }
 
 export interface VoiceCallManagerOptions {

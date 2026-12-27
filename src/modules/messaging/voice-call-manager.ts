@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { CoditSupabaseClient } from "@/lib/supabase/client";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import {
   openResilientChannel,
   type ChannelStatus,
@@ -64,6 +65,11 @@ import {
 import {
   CallTelemetry,
 } from "@/modules/messaging/voice-call/voice-call-telemetry";
+import { CallQualityController } from "@/modules/messaging/voice-call/quality-controller";
+import {
+  readCallQualityPreset,
+  subscribeCallQualityPreset,
+} from "@/modules/messaging/voice-call/quality-preference";
 import {
   applyCallStateOverrides,
   createCallPresenceTracker,
@@ -154,8 +160,20 @@ export class VoiceCallSessionManager {
     watchdogRestarts: () => this.watchdogRestarts,
     isDisposed: () => this.disposed,
     markPeerFailed: (userId) => this.everFailedPeers.add(userId),
+    onSample: () => void this.quality?.tick(),
     onChange: () => this.emit(),
   });
+  /** `null` com o recurso desligado: valem os limites fixos de sempre. */
+  private readonly quality = isFeatureEnabled("adaptiveCallQuality")
+    ? new CallQualityController({
+        peers: () => this.peers,
+        localTrack: (kind) =>
+          (kind === "camera" ? this.localCameraStream : this.localScreenStream)?.getVideoTracks()[0] ??
+          null,
+        preset: readCallQualityPreset,
+      })
+    : null;
+  private unsubscribeQuality: () => void = () => {};
   
   
   
@@ -399,6 +417,9 @@ export class VoiceCallSessionManager {
     }
     this.telemetry.refreshTurnStatus();
     this.telemetry.startPolling();
+    if (this.quality) {
+      this.unsubscribeQuality = subscribeCallQualityPreset(() => void this.quality?.apply());
+    }
 
     this.unregisterPomodoro = registerPomodoroSender(this.conversationId, async (payload) => {
       if (!this.channel || this.disposed) return false;
@@ -1377,6 +1398,7 @@ export class VoiceCallSessionManager {
         renegotiate: (entry) => this.renegotiatePeer(entry),
       });
 
+      void this.quality?.apply();
       await this.publishPresence();
       this.emit();
       return true;
@@ -1438,6 +1460,7 @@ export class VoiceCallSessionManager {
       });
 
       stopMediaStream(previousStream);
+      void this.quality?.apply();
       await this.publishPresence();
       this.emit();
       return true;
@@ -1518,6 +1541,7 @@ export class VoiceCallSessionManager {
         renegotiate: (entry) => this.renegotiatePeer(entry),
       });
 
+      void this.quality?.apply();
       await this.publishPresence();
       this.emit();
       return true;
@@ -1581,6 +1605,7 @@ export class VoiceCallSessionManager {
       this.absenceTimer = null;
     }
     this.telemetry.stopPolling();
+    this.unsubscribeQuality();
     this.presenceTracker.reset();
     this.rosterWaiters.forEach((resolve) => resolve());
 

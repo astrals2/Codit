@@ -1,4 +1,5 @@
 import type { CallSignalEnvelope } from "@/modules/messaging/messaging-schemas";
+import { MediaWindowReader } from "@/modules/messaging/voice-call/media-window";
 import {
   isPolitePeer,
   DROPPED_ROUTE_RETRY_MS,
@@ -50,6 +51,7 @@ export function createPeerConnectionEntry(params: {
     everFailed: false,
     watchdogExhausted: false,
     lastDiagnostics: null,
+    mediaWindow: new MediaWindowReader(),
   };
 }
 

@@ -125,3 +125,26 @@ WHERE problem_type = 'webrtc:call_summary'
 
 ## 5. Navegação
 [[INDEX]] · [[Backend]] · [[Fluxos-Criticos]] · [[Capacitor-Android]] · [[Banco-Dados]] · [[STATE]]
+
+## Qualidade adaptativa (2026-12-27)
+
+- **Medição por janela:** `MediaWindowReader` compara duas leituras de `getStats()` (a cada 2,5 s). O indicador da chamada usa a pior conexão: perda, latência, variação, travadas e limite de rede ou processador.
+- **Limite de rede:** o Chrome responde `bandwidth` também quando quem segura é o teto do próprio Codit ou nos primeiros segundos. Só contamos como internet fraca depois de 20 s e com a meta do codificador abaixo da metade do teto.
+- **Ajuste (flag `adaptiveCallQuality`, desligada):** cada preset define envio total, dividido pelo número de pessoas. O teto cai 30% depois de duas leituras com perda **e** latência subindo, e volta em passos de 15% depois de quatro leituras boas. Perda sem fila não derruba o teto: na medição, enviar menos não a reduziu.
+- **Diagnóstico copiado:** não leva nome, identificador, endereço IP nem SDP.
+
+Tela 1080p com código rolando, duas conexões WebRTC reais no Chromium, rede simulada por relé UDP, uma rodada por caso (`scripts/call-quality-bench/run.mjs`):
+
+| Rede | Modo | kbps | Linhas | fps | PSNR (dB) | Espera da voz (ms) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20 Mbps, 30 ms | fixo (hoje) | 1204 | 1080 | 14,8 | 33,8 | 37 |
+| 20 Mbps, 30 ms | Automática | 2010 | 1080 | 15 | 37,5 | 39 |
+| 20 Mbps, 30 ms | Código e leitura | 3009 | 1080 | 15 | 42,2 | 39 |
+| 20 Mbps, 30 ms | Econômica | 601 | 720 | 10 | 23,6 | 30 |
+| 900 kbps, 60 ms | fixo (hoje) | 485 | 1080 | 4,3 | 25,2 | 124 |
+| 900 kbps, 60 ms | Automática | 627 | 1080 | 6,3 | 33,4 | 115 |
+| 900 kbps, 60 ms | Econômica | 598 | 720 | 10 | 23,5 | 48 |
+| 7% de perda | fixo (hoje) | 1183 | 1080 | 5 | 33,4 | 34 |
+| 7% de perda | Automática | 3103 | 1080 | 15 | 26,9 | 123 |
+
+O caso com perda varia muito entre rodadas e não mostra ganho para a voz. Faltam medir: grupo de 4 ou mais, Android, câmera real, processador e bateria.

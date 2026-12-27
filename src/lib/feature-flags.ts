@@ -16,6 +16,8 @@ export const FEATURE_FLAGS = [
   "nameplates",
   /** Terminal local e sidecar de agentes no aplicativo desktop. */
   "localTools",
+  /** Presets de qualidade e ajuste automático de vídeo nas chamadas (P1-01). */
+  "adaptiveCallQuality",
   /** Interface em inglês (I18N-01). */
   "englishLocale",
 ] as const;

@@ -7,6 +7,10 @@ import {
   CallIcon,
   MicrophoneControl,
 } from "@/components/messaging/call-controls";
+import {
+  CallDiagnosticsPanel,
+  CallQualityButton,
+} from "@/components/messaging/call-diagnostics-panel";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
 
@@ -466,23 +470,15 @@ export function CallStagePanel({
           </span>
         </p>
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            aria-label="Diagnóstico da conexão"
-            title="Diagnóstico da conexão"
-            aria-expanded={diagnosticsOpen}
-            onClick={() => {
+          <CallQualityButton
+            peers={activeCall.diagnostics?.peers ?? []}
+            hasWarning={Boolean(activeCall.diagnostics?.failureHint)}
+            isOpen={diagnosticsOpen}
+            onToggle={() => {
               setDiagnosticsOpen((prev) => !prev);
               setStageCollapsed(false);
             }}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/15 ${
-              activeCall.diagnostics?.failureHint
-                ? "text-[var(--status-warning)]"
-                : "text-white/70"
-            }`}
-          >
-            <CallIcon name="signal" size={16} />
-          </button>
+          />
           <button
             type="button"
             aria-label={
@@ -537,91 +533,8 @@ export function CallStagePanel({
 
       {extras && !stageCollapsed ? extras : null}
 
-      {/* B6: Painel recolhível de diagnóstico da chamada (RTCPeerConnection.getStats) */}
       {diagnosticsOpen && !stageCollapsed ? (
-        <div
-          aria-label="Diagnóstico técnico da chamada"
-          className="space-y-2 rounded-xl border border-white/15 bg-black/35 p-3 text-xs text-[var(--text-primary)]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-white">Diagnóstico WebRTC</span>
-            <span
-              className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                activeCall.diagnostics?.hasTurnConfigured
-                  ? "bg-[var(--status-success)]/20 text-[var(--status-success)]"
-                  : "bg-[var(--status-warning)]/20 text-[var(--status-warning)]"
-              }`}
-            >
-              TURN:{" "}
-              {activeCall.diagnostics?.hasTurnConfigured
-                ? "configurado"
-                : "ausente (só STUN)"}
-            </span>
-          </div>
-
-          {activeCall.diagnostics?.failureHint ? (
-            <p
-              role="status"
-              className="rounded-lg border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/15 px-2.5 py-1.5 text-[11px] text-[var(--status-warning)]"
-            >
-              {activeCall.diagnostics.failureHint}
-            </p>
-          ) : null}
-
-          {!activeCall.diagnostics ||
-          activeCall.diagnostics.peers.length === 0 ? (
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Aguardando conexão peer-to-peer para coletar métricas ICE.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {activeCall.diagnostics.peers.map((peer) => (
-                <li
-                  key={peer.remoteUserId}
-                  className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-white">
-                      {peer.remoteLabel}
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                      ICE: {peer.iceConnectionState} · Conn:{" "}
-                      {peer.connectionState}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)] sm:grid-cols-4">
-                    <span>
-                      Candidato:{" "}
-                      <strong className="text-white">
-                        {peer.candidateType}
-                      </strong>
-                    </span>
-                    <span>
-                      Relay/TURN:{" "}
-                      <strong className="text-white">
-                        {peer.usingTurn ? "Sim" : "Não"}
-                      </strong>
-                    </span>
-                    <span>
-                      Perda:{" "}
-                      <strong className="text-white">
-                        {peer.packetLossPct !== null
-                          ? `${peer.packetLossPct}% (${peer.packetsLost ?? 0})`
-                          : "—"}
-                      </strong>
-                    </span>
-                    <span>
-                      Latência:{" "}
-                      <strong className="text-white">
-                        {peer.rttMs !== null ? `${peer.rttMs} ms` : "—"}
-                      </strong>
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <CallDiagnosticsPanel diagnostics={activeCall.diagnostics} />
       ) : null}
 
       {/* Palco responsivo de vídeo e tela com PiP local flutuante */}
