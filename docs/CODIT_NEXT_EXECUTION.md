@@ -35,7 +35,8 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P0-14 | API sem listar perfis para quem não tem conta | migração `20261230000002` | RLS testada; 15 rotas de visitante sem leitura negada | `VERIFIED` no banco local, sem aplicar em produção | `docs/Banco-Dados.md` |
 | P0-15 | JavaScript inicial menor em `/trilhas` (816 para 571 KB) e sem salto de layout | nada | Medido em laboratório, mediana de 3 | `VERIFIED`; LCP de visitante ainda em 5,4 s na rede simulada | `editor-language.ts`, `tracks-overview.tsx` |
 | P0-16 | Toque dado antes de a página carregar por completo não se perde | nada | Toque em 1,4 s vale quando o botão acorda, uma vez só | `VERIFIED` | `early-tap.ts`, `tests/e2e/early-tap.spec.ts` |
-| P0-10 | Material de divulgação, sem publicar | P0-06 | Capturas reais, textos PT/EN, roteiro de vídeo | `TODO` | `docs/marketing/` |
+| P0-10 | Material de divulgação, sem publicar | P0-06 | 12 capturas reais, textos PT/EN, roteiro de 40 s, guia de beta, métricas só com totais | `VERIFIED` (vídeo não gravado) | `docs/marketing/` |
+| P0-17 | Barras do celular legíveis sobre código e prévias, nos dois temas | nada | Contraste medido nos pixels | `VERIFIED` | `globals.css`, `tests/e2e/mobile-bars.spec.ts` |
 
 ## P1
 
@@ -48,6 +49,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P1-05 | Aprender do começo ao fim (jornada B): dicas escritas em três níveis, sem depender de IA, com a regra de XP no servidor | migração `20261230000005` | Erra, abre dica, passa, progresso continua em outro navegador; 3 testes de RLS | `VERIFIED` no banco local, sem aplicar em produção | `lesson-hints.tsx`, `tests/e2e/learning-journey.spec.ts` |
 | P1-06 | Turma do começo ao fim (jornada E): criar, entrar, acompanhar e pedir ajuda; a lista do professor se atualiza sozinha | nada | Professor de outra turma não vê nada | `VERIFIED` | `classrooms-workspace.tsx`, `tests/e2e/classroom-journey.spec.ts` |
 | P1-07 | Falhas do servidor: sem carregamento infinito, sem mensagem falsa e sem desconectar por rede ruim | nada | Banco com erro e banco mudo em 8 telas; token vencido com servidor de contas fora do ar | `VERIFIED` | `fetch-with-deadline.ts`, `stored-session.ts`, `tests/e2e/database-down.spec.ts` |
+| P1-08 | Removido do grupo para de ouvir a chamada, mesmo com aplicativo modificado | nada | Reproduzido antes da correção; três contas em chamada real | `VERIFIED` | `use-call-inbox-channel.ts`, `tests/e2e/group-call-removal.spec.ts` |
 
 ## P2
 
