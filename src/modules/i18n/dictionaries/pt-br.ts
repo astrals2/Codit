@@ -3827,6 +3827,11 @@ export const PT_BR_DICTIONARY = {
   "callStage.zoomOut": "Diminuir a tela",
   "callStage.zoomReset": "Voltar a tela ao tamanho normal",
   "callStage.floatingWindow": "Janela flutuante",
+  "collabPresenceBar.revoked": "Acesso revogado",
+  "collabPresenceBar.reconnecting": "Reconectando...",
+  "collabPresenceBar.followName": "Seguir {{name}} (em {{file}})",
+  "collabPresenceBar.stopFollowingName": "Parar de seguir {{name}}",
+  "collabPresenceBar.followingName": "Seguindo {{name}}",
 } as const;
 
 export type TranslationKey = keyof typeof PT_BR_DICTIONARY;

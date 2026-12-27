@@ -46,6 +46,8 @@
    - **Um `Y.Doc` por sessão (`collab-session.ts`, sem React):** a lista de arquivos vive dentro do documento, então criar, renomear, mover e excluir não recria a sessão. Trocar de aba, cair e voltar também não.
    - **Nada some calado:** quem abre só escreve por cima depois de receber o documento de quem já está lá; o texto escrito sem rede é unido por linha ao voltar (`mergeThreeWay` guarda as duas versões quando as duas pessoas mexeram na mesma linha); a dona confirma o que recebeu (`yjs:ack`) e, sem confirmação, fechar o Estúdio pede para confirmar.
    - **Perda de acesso troca a sala:** remoção, bloqueio ou amizade desfeita muda o endereço no banco e o servidor avisa a sala antiga. Quem ficou segue para a nova; um cliente modificado que ignore o aviso fica numa sala vazia.
+   - **Seguir colega (2026-12-27):** tocar no avatar em `collab-presence-bar.tsx` abre o arquivo da pessoa e leva a tela ao cursor dela (`use-follow-peer.ts`, `collab/follow-peer.ts`). Clicar, rolar, digitar ou abrir outro arquivo devolve o controle.
+   - O arquivo aberto viaja pelo awareness, junto do cursor. **Não chame `track()` a cada troca:** o Realtime encerra o canal acima de 5 em 30 s, e trocar de arquivo derrubava a sessão. Teste: `tests/e2e/collab-follow.spec.ts`.
 
 ---
 

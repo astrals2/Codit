@@ -235,7 +235,7 @@ export function DemoWorkbench({
                 ))}
               </div>
             ) : null}
-            <div className="codit-code-surface h-[380px] bg-[var(--bg-code)] lg:h-[440px]">
+            <div className="flex h-[380px] flex-col lg:h-[440px] codit-code-surface bg-[var(--bg-code)]">
               <SandboxCodeEditor
                 key={activeFile}
                 value={files[activeFile] ?? ""}

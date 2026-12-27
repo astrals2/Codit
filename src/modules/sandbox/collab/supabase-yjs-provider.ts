@@ -232,11 +232,13 @@ export class SupabaseYjsProvider {
   private attachDoc(): void {
     this.doc.on("update", this.handleDocUpdate);
     this.awareness.on("update", this.handleAwarenessUpdate);
+    this.awareness.on("change", this.handleAwarenessChange);
   }
 
   private detachDoc(): void {
     this.doc.off("update", this.handleDocUpdate);
     this.awareness.off("update", this.handleAwarenessUpdate);
+    this.awareness.off("change", this.handleAwarenessChange);
     try {
       removeAwarenessStates(this.awareness, [this.doc.clientID], "local");
     } catch {
@@ -441,11 +443,30 @@ export class SupabaseYjsProvider {
       ...this.localPeer,
       activeTab,
     };
+    // Sem `track()`: o Realtime encerra o canal de quem atualiza a presença mais de
+    // 5 vezes em 30 s, e trocar de arquivo derrubava a sessão.
     this.announceUser();
-    if (this.channel && this.status === "connected") {
-      void this.channel.track(this.localPeer);
-    }
+    this.emitPresencePeers();
   }
+
+  /** O arquivo aberto de cada pessoa, pela mesma via do cursor. */
+  private readActiveTabs(): Map<string, string> {
+    const tabs = new Map<string, string>();
+    for (const state of this.awareness.getStates().values()) {
+      const user = state.user as { userId?: unknown; activeTab?: unknown } | undefined;
+      if (typeof user?.userId === "string" && typeof user.activeTab === "string") {
+        tabs.set(user.userId, user.activeTab);
+      }
+    }
+    return tabs;
+  }
+
+  private handleAwarenessChange = (): void => {
+    const tabs = this.readActiveTabs();
+    if (this.peers.some((peer) => (tabs.get(peer.userId) ?? peer.activeTab) !== peer.activeTab)) {
+      this.emitPresencePeers();
+    }
+  };
 
   broadcastOwnerSaved(version: number, savedAt = new Date().toISOString()): void {
     if (this.destroyed || !this.channel || this.status !== "connected") {
@@ -1038,6 +1059,7 @@ export class SupabaseYjsProvider {
       return;
     }
     const state = this.channel.presenceState();
+    const activeTabs = this.readActiveTabs();
     const byUserId = new Map<string, CollabPresencePeer>();
 
     for (const entries of Object.values(state)) {
@@ -1059,7 +1081,8 @@ export class SupabaseYjsProvider {
               : "Estudante",
           color: typeof entry.color === "string" ? entry.color : "#F59E0B",
           activeTab:
-            typeof entry.activeTab === "string" ? entry.activeTab : "main",
+            activeTabs.get(entry.userId) ??
+            (typeof entry.activeTab === "string" ? entry.activeTab : "main"),
           isOwner: Boolean(entry.isOwner),
           joinedAt:
             typeof entry.joinedAt === "string"

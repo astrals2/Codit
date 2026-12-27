@@ -129,6 +129,8 @@ interface ProjectStudioEditorPaneProps {
   octopyAssistant: ReactNode;
   readOnlyFiles?: boolean;
   collabBindings: Record<string, CollabBindingValue> | null;
+  followUserId: string | null;
+  onFollowStop: () => void;
   onSelectMobilePane: (pane: "editor" | "preview") => void;
   onSelectFile: (filePath: string) => void;
   onCloseTab: (filePath: string) => void;
@@ -200,6 +202,8 @@ export function ProjectStudioEditorPane({
   octopyAssistant,
   readOnlyFiles = false,
   collabBindings,
+  followUserId,
+  onFollowStop,
   onSelectMobilePane,
   onSelectFile,
   onCloseTab,
@@ -789,6 +793,8 @@ export function ProjectStudioEditorPane({
                 ariaLabel={t("projectStudioEditorPane.codeEditorFile", { file: activeFile })}
                 minHeight="0px"
                 collabBinding={activeCollabBinding}
+                followUserId={followUserId}
+                onFollowStop={onFollowStop}
                 onChange={(nextVal) => onUpdateFileContent(activeFile, nextVal)}
                 onRunShortcut={onRunPreview}
                 onFormatShortcut={

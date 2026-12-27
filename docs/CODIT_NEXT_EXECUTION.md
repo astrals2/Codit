@@ -37,6 +37,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P0-16 | Toque dado antes de a página carregar por completo não se perde | nada | Toque em 1,4 s vale quando o botão acorda, uma vez só | `VERIFIED` | `early-tap.ts`, `tests/e2e/early-tap.spec.ts` |
 | P0-10 | Material de divulgação, sem publicar | P0-06 | 12 capturas reais, textos PT/EN, roteiro de 40 s, guia de beta, métricas só com totais | `VERIFIED` (vídeo não gravado) | `docs/marketing/` |
 | P0-17 | Barras do celular legíveis sobre código e prévias, nos dois temas | nada | Contraste medido nos pixels | `VERIFIED` | `globals.css`, `tests/e2e/mobile-bars.spec.ts` |
+| P0-18 | Arquivo longo rola na IDE e na demonstração, com roda e dedo | nada | Reproduzido também na versão original; 3 telas em 2 tamanhos | `VERIFIED` | `sandbox-code-editor.tsx`, `tests/e2e/editor-scroll.spec.ts` |
 
 ## P1
 
@@ -51,6 +52,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P1-07 | Falhas do servidor: sem carregamento infinito, sem mensagem falsa e sem desconectar por rede ruim | nada | Banco com erro e banco mudo em 8 telas; token vencido com servidor de contas fora do ar | `VERIFIED` | `fetch-with-deadline.ts`, `stored-session.ts`, `tests/e2e/database-down.spec.ts` |
 | P1-08 | Removido do grupo para de ouvir a chamada, mesmo com aplicativo modificado | nada | Reproduzido antes da correção; três contas em chamada real | `VERIFIED` | `use-call-inbox-channel.ts`, `tests/e2e/group-call-removal.spec.ts` |
 | P1-09 | Aproximar, arrastar e destacar em janela a tela compartilhada | P1-02 | Duas contas, tela transmitida, pinça de dois dedos | `VERIFIED` (navegador; iPhone e APK: `NEEDS_DEVICE_TEST`) | `zoomable-screen.tsx`, `screen-zoom.ts`, `tests/e2e/shared-screen.spec.ts` |
+| P1-10 | Sessão em dupla não cai ao trocar de arquivo; seguir o colega | P1-04 | Queda reproduzida antes; duas contas | `VERIFIED` | `follow-peer.ts`, `use-follow-peer.ts`, `tests/e2e/collab-follow.spec.ts` |
 
 ## P2
 

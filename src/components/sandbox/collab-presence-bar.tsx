@@ -12,6 +12,9 @@ interface CollabPresenceBarProps {
   isCollabActive: boolean;
   status: CollabConnectionStatus;
   peers: CollabPresencePeer[];
+  currentUserId: string;
+  followedUserId: string | null;
+  onToggleFollow: (userId: string) => void;
   ownerOnline: boolean;
   collaboratorCount: number;
   lastOwnerSavedVersion: number | null;
@@ -27,7 +30,7 @@ function getStatusLabel(
 ): { text: string; toneClass: string } {
   if (status === "revoked") {
     return {
-      text: "Acesso revogado",
+      text: translateForScreen("collabPresenceBar.revoked"),
       toneClass: "text-[var(--danger)]",
     };
   }
@@ -39,7 +42,7 @@ function getStatusLabel(
   }
   if (status === "reconnecting") {
     return {
-      text: "Reconectando...",
+      text: translateForScreen("collabPresenceBar.reconnecting"),
       toneClass: "text-[var(--accent-primary)]",
     };
   }
@@ -72,6 +75,9 @@ export function CollabPresenceBar({
   isCollabActive,
   status,
   peers,
+  currentUserId,
+  followedUserId,
+  onToggleFollow,
   ownerOnline,
   collaboratorCount,
   lastOwnerSavedVersion,
@@ -85,6 +91,7 @@ export function CollabPresenceBar({
     ownerOnline,
     lastOwnerSavedVersion,
   );
+  const followed = peers.find((peer) => peer.userId === followedUserId);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -104,27 +111,61 @@ export function CollabPresenceBar({
             }`}
           />
           <span className={`font-mono text-[11px] font-medium ${statusMeta.toneClass}`}>
-            {statusMeta.text}
+            {followed
+              ? t("collabPresenceBar.followingName", { name: followed.displayName })
+              : statusMeta.text}
           </span>
 
           {peers.length > 0 ? (
             <div
-              className="flex items-center -space-x-1.5 pl-1"
+              role="group"
+              className="flex items-center gap-1 pl-1"
               aria-label={t("collabPresenceBar.countPeopleInTheSession", { count: peers.length })}
             >
-              {peers.map((peer) => (
-                <span
-                  key={peer.userId}
-                  title={`${peer.displayName} (@${peer.username})${peer.isOwner ? ` · ${t("projectCollaborators.owner")}` : ""} · ${peer.activeTab}`}
-                  style={{
-                    backgroundColor: peer.color,
-                    borderColor: "var(--bg-elevated)",
-                  }}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[11px] font-bold text-[#111318]"
-                >
-                  {(peer.displayName || peer.username).slice(0, 1).toUpperCase()}
-                </span>
-              ))}
+              {peers.map((peer) => {
+                const initial = (peer.displayName || peer.username).slice(0, 1).toUpperCase();
+                const about = `${peer.displayName} (@${peer.username})${peer.isOwner ? ` · ${t("projectCollaborators.owner")}` : ""}`;
+                const avatarClass =
+                  "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold text-[#111318]";
+                if (peer.userId === currentUserId) {
+                  return (
+                    <span
+                      key={peer.userId}
+                      title={about}
+                      style={{ backgroundColor: peer.color }}
+                      className={avatarClass}
+                    >
+                      {initial}
+                    </span>
+                  );
+                }
+                const isFollowed = peer.userId === followedUserId;
+                return (
+                  <button
+                    key={peer.userId}
+                    type="button"
+                    aria-pressed={isFollowed}
+                    aria-label={
+                      isFollowed
+                        ? t("collabPresenceBar.stopFollowingName", { name: peer.displayName })
+                        : t("collabPresenceBar.followName", {
+                            name: peer.displayName,
+                            file: peer.activeTab,
+                          })
+                    }
+                    title={`${about} · ${peer.activeTab}`}
+                    onClick={() => onToggleFollow(peer.userId)}
+                    style={{ backgroundColor: peer.color }}
+                    className={`${avatarClass} transition-shadow ${
+                      isFollowed
+                        ? "ring-2 ring-[var(--text-primary)] ring-offset-1 ring-offset-[var(--bg-elevated)]"
+                        : "hover:ring-2 hover:ring-[var(--border-strong)]"
+                    }`}
+                  >
+                    {initial}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>

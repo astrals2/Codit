@@ -3825,4 +3825,9 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "callStage.zoomOut": "Zoom out",
   "callStage.zoomReset": "Reset zoom",
   "callStage.floatingWindow": "Floating window",
+  "collabPresenceBar.revoked": "Access revoked",
+  "collabPresenceBar.reconnecting": "Reconnecting...",
+  "collabPresenceBar.followName": "Follow {{name}} (in {{file}})",
+  "collabPresenceBar.stopFollowingName": "Stop following {{name}}",
+  "collabPresenceBar.followingName": "Following {{name}}",
 };

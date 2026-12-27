@@ -228,6 +228,9 @@ Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t
 ## Câmera nas chamadas
 A câmera escolhida fica em `voicePrefsStore.cameraDeviceId` (por aparelho). `acquireCameraVideoStream(…, deviceId)` usa `exact` e volta para a padrão quando ela não está mais ligada; virar para a traseira ignora a escolha. `components/settings/camera-settings.tsx` mostra a prévia local, aberta só pelo botão e desligada ao sair ou esconder a aba. Trocar durante a chamada vale na hora. Teste: `tests/e2e/camera-settings.spec.ts`.
 
+## Rolagem do editor (2026-12-27)
+- `SandboxCodeEditor` só rola por dentro se o contêiner for flex em coluna com altura definida; sem altura ele cresce e quem rola é a página, como na lição. Antes faltava a altura no elemento do meio: na IDE, um arquivo maior que a tela era cortado e nem roda nem dedo rolavam. Teste: `tests/e2e/editor-scroll.spec.ts`, no computador e no celular.
+
 ## Barras do celular (2026-12-27)
 - Topo e barra inferior usam vidro com 92% de preenchimento em `globals.css`. Com 40%, os nomes tinham contraste de 1,6 para 1 sobre o editor escuro e 1 para 1 no tema escuro sobre prévia clara. O axe não mede vidro: `tests/e2e/mobile-bars.spec.ts` compara o texto com os pixels.
 

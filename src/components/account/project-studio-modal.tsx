@@ -63,6 +63,7 @@ import {
 import {
   ProjectStudioVersionsDrawer,
 } from "@/components/account/project-studio/project-studio-versions-drawer";
+import { useFollowPeer } from "@/components/account/project-studio/use-follow-peer";
 import {
   useStudioVersionHistory,
 } from "@/components/account/project-studio/use-studio-version-history";
@@ -630,6 +631,14 @@ export function ProjectStudioModal({
       prev.includes(filePath) ? prev : [...prev, filePath],
     );
   }, []);
+
+  const { followedUserId, toggleFollow, stopFollowing } = useFollowPeer({
+    peers: collab.peers,
+    connected: collab.status === "connected",
+    files,
+    activeFile,
+    onSelectFile: handleSelectFile,
+  });
 
   const handleCloseTab = useCallback(
     (filePath: string) => {
@@ -1590,6 +1599,9 @@ export function ProjectStudioModal({
                 isCollabActive={collab.isActive}
                 status={collab.status}
                 peers={collab.peers}
+                currentUserId={userId}
+                followedUserId={followedUserId}
+                onToggleFollow={toggleFollow}
                 ownerOnline={collab.ownerOnline}
                 collaboratorCount={collaborators.length}
                 lastOwnerSavedVersion={
@@ -1750,6 +1762,8 @@ export function ProjectStudioModal({
             octopyAssistant={renderOctopy()}
             readOnlyFiles={isCollaboratorMode}
             collabBindings={collab.bindings}
+            followUserId={followedUserId}
+            onFollowStop={stopFollowing}
             onSelectMobilePane={setMobilePane}
             onSelectFile={handleSelectFile}
             onCloseTab={handleCloseTab}

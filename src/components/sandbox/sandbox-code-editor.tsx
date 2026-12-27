@@ -22,6 +22,7 @@ import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { yCollab, ySyncAnnotation } from "y-codemirror.next";
+import { followPeer } from "@/modules/sandbox/collab/follow-peer";
 import type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/use-project-collaboration";
 import {
   DEFAULT_EDITOR_PREFS,
@@ -194,6 +195,9 @@ interface SandboxCodeEditorProps {
   minHeight?: string;
   readOnly?: boolean;
   collabBinding?: SandboxCollabEditorBinding | null;
+  /** Colega cujo cursor a tela acompanha. */
+  followUserId?: string | null;
+  onFollowStop?: () => void;
 }
 
 export const SandboxCodeEditor = forwardRef<
@@ -212,6 +216,8 @@ export const SandboxCodeEditor = forwardRef<
     minHeight = "280px",
     readOnly = false,
     collabBinding = null,
+    followUserId = null,
+    onFollowStop,
   },
   ref,
 ) {
@@ -410,7 +416,7 @@ export const SandboxCodeEditor = forwardRef<
       syntaxHighlighting(coditHighlightStyle),
       Prec.high(EditorState.tabSize.of(prefConfig.tabSize)),
       Prec.high(indentUnit.of(prefConfig.indentString)),
-      EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+      EditorView.contentAttributes.of({ "aria-label": ariaLabel, tabindex: "0" }),
       shortcutsExt,
       cursorListenerExt,
     ];
@@ -421,6 +427,11 @@ export const SandboxCodeEditor = forwardRef<
           undoManager: collabBinding.undoManager,
         }),
       );
+      if (followUserId && onFollowStop) {
+        baseExtensions.push(
+          followPeer({ ...collabBinding, userId: followUserId, onStop: onFollowStop }),
+        );
+      }
     }
 
     if (prefConfig.lineWrapping) {
@@ -431,8 +442,10 @@ export const SandboxCodeEditor = forwardRef<
   }, [
     ariaLabel,
     collabBinding,
+    followUserId,
     language,
     onCursorChange,
+    onFollowStop,
     onFormatShortcut,
     onRunShortcut,
     onSaveShortcut,
@@ -464,6 +477,8 @@ export const SandboxCodeEditor = forwardRef<
         }}
         key={collabBinding ? `collab-${collabBinding.yText.doc?.clientID}` : "local"}
         value={isCollab ? initialCollabValue : value}
+        // Sem altura aqui, o editor cresce com o código e nada rola: o excesso fica cortado.
+        className="h-full"
         height="100%"
         minHeight={minHeight}
         theme="none"
