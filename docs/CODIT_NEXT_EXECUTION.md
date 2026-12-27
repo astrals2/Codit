@@ -34,6 +34,7 @@ Roteiro vivo da evolução pedida em "Codit Next". Um item só vira `VERIFIED` c
 | P0-13 | Telas com conta em inglês, com trava contra texto fixo novo | nada | 25 rotas × 6 tamanhos sem estouro, axe limpo; a trava conta também palavras sem acento | `VERIFIED` (restam 236 trechos, quase todos nas abas de admin, e mensagens de erro de serviços) | `src/modules/i18n/`, `tests/unit/i18n-hardcoded-text.test.ts` |
 | P0-14 | API sem listar perfis para quem não tem conta | migração `20261230000002` | RLS testada; 15 rotas de visitante sem leitura negada | `VERIFIED` no banco local, sem aplicar em produção | `docs/Banco-Dados.md` |
 | P0-15 | JavaScript inicial menor em `/trilhas` (816 para 571 KB) e sem salto de layout | nada | Medido em laboratório, mediana de 3 | `VERIFIED`; LCP de visitante ainda em 5,4 s na rede simulada | `editor-language.ts`, `tracks-overview.tsx` |
+| P0-16 | Toque dado antes de a página carregar por completo não se perde | nada | Toque em 1,4 s vale quando o botão acorda, uma vez só | `VERIFIED` | `early-tap.ts`, `tests/e2e/early-tap.spec.ts` |
 | P0-10 | Material de divulgação, sem publicar | P0-06 | Capturas reais, textos PT/EN, roteiro de vídeo | `TODO` | `docs/marketing/` |
 
 ## P1

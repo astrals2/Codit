@@ -2803,3 +2803,9 @@ html[data-glass="on"][data-high-contrast="true"] :is(.codit-code-surface, [aria-
     mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   }
 }
+
+/* Toque dado antes de o React assumir: o botão mostra que foi ouvido (early-tap.ts). */
+[data-tap-queued] {
+  cursor: progress;
+  opacity: 0.6;
+}

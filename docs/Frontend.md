@@ -220,6 +220,7 @@ Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t
 
 ## Peso inicial (2026-12-27)
 `mapFilePathToEditorLanguage` mora em `components/sandbox/editor-language.ts`: importar de `sandbox-code-editor.tsx` fora de um `dynamic()` leva o CodeMirror (150 KB) para o carregamento inicial. `QuickPracticeModal` também só baixa ao abrir.
+- **Toque antes da hora:** no celular lento de laboratório a tela aparece em 1,1 s e só responde aos 4,5 s (já era assim antes). `src/modules/theme/early-tap.ts`, no `<head>`, guarda o último toque em botão, mostra o botão mais claro (`data-tap-queued`) e o repete uma vez quando o React assume. Teste: `tests/e2e/early-tap.spec.ts`.
 
 ## Nivelamento
 `/trilhas/prova?trilha=<slug>&nivelamento=1` reaproveita `track-exam.tsx`. Entradas: painel de quem já programa (`onboarding/placement-picker.tsx`) e aviso de trilha bloqueada (`pickPlacementTrack` em `track-unlock.ts` escolhe a prova que abre a trilha). Teste: `tests/e2e/placement.spec.ts`, só com teclado.
