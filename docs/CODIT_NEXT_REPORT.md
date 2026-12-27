@@ -17,7 +17,7 @@ Andamento por item, com arquivos e aceite: [[CODIT_NEXT_EXECUTION]].
 2. Conferir a branch na prévia. A Vercel já cria uma a cada envio, com login obrigatório. **Não conferi a que banco ela está ligada**: veja isso antes de usar, porque pode ser o de produção.
 3. Fazer uma chamada de 5 minutos entre dois aparelhos reais, um deles em rede móvel.
 
-As cinco migrações estão em produção. O site novo não foi publicado e nenhuma cobrança foi criada.
+As cinco migrações estão em produção. O site novo foi publicado no mesmo dia, por decisão de quem é dono do projeto, antes do beta e do teste em aparelhos reais. Nenhuma cobrança foi criada.
 
 ## 2. Estado por item
 
