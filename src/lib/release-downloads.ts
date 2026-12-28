@@ -4,14 +4,14 @@
  * `gh api repos/astrals2/codit/releases/latest`.
  */
 export const PUBLIC_RELEASE = {
-  version: "0.1.61",
+  version: "0.1.62",
   windows: {
-    href: "https://github.com/astrals2/Codit/releases/download/v0.1.61/Codit_0.1.61_x64-setup.exe",
-    bytes: 24_441_344,
+    href: "https://github.com/astrals2/Codit/releases/download/v0.1.62/Codit_0.1.62_x64-setup.exe",
+    bytes: 24_703_488,
   },
   android: {
-    href: "https://github.com/astrals2/Codit/releases/download/v0.1.61/Codit-mobile.apk",
-    bytes: 11_998_380,
+    href: "https://github.com/astrals2/Codit/releases/download/v0.1.62/Codit-mobile.apk",
+    bytes: 12_234_609,
   },
 } as const;
 

@@ -34,7 +34,7 @@ describe("páginas públicas", () => {
     for (const asset of [PUBLIC_RELEASE.windows, PUBLIC_RELEASE.android]) {
       expect(asset.href).toContain(`/astrals2/Codit/releases/download/v${PUBLIC_RELEASE.version}/`);
     }
-    expect(formatDownloadSize(PUBLIC_RELEASE.android.bytes, "pt-BR")).toBe("12,0 MB");
-    expect(formatDownloadSize(PUBLIC_RELEASE.windows.bytes, "en")).toBe("24.4 MB");
+    expect(formatDownloadSize(PUBLIC_RELEASE.android.bytes, "pt-BR")).toBe("12,2 MB");
+    expect(formatDownloadSize(PUBLIC_RELEASE.windows.bytes, "en")).toBe("24.7 MB");
   });
 });

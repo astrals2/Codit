@@ -7,7 +7,7 @@ import {
 } from "./desktop-updater";
 
 export const CURRENT_APP_VERSION =
-  process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.61";
+  process.env.NEXT_PUBLIC_APP_VERSION ?? "0.1.62";
 
 const RELEASES_REPO = "astrals2/Codit";
 /** Nome antigo da conta: manifestos já publicados ainda apontam para ele. */

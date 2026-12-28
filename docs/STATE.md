@@ -1,8 +1,9 @@
 # Codit — Estado Real do Projeto (`STATE`)
 
-## 1. Status de Build, Release & Qualidade (`v0.1.61`)
+## 1. Status de Build, Release & Qualidade (`v0.1.62`)
 
-- **Versão sincronizada em todas as plataformas:** `0.1.61` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `android/app/build.gradle` `versionName "0.1.61"` / `versionCode 62`).
+- **Versão sincronizada em todas as plataformas:** `0.1.62` (`package.json`, `/api/v1/health`, `src-tauri/tauri.conf.json`, `installer/`, `src/lib/release-downloads.ts`, `android/app/build.gradle` `versionName "0.1.62"` / `versionCode 63`).
+- **v0.1.62 (2026-12-27):** vidro líquido só no celular, tema natalino removido, mais 25 commits do `master` (chamadas, estúdio, i18n em inglês, trilhas sem conta).
 - **v0.1.61 em produção (conferido por leitura em 2026-12-27):** as migrações até `20261229000004` estão aplicadas, e `send-push` e `storage-cleanup` foram atualizadas em 2026-12-26.
 - **Codit Next (branch `claude/modest-shannon-y6vyg5`):** andamento por item em [[CODIT_NEXT_EXECUTION]]; recomendação, riscos e passos para publicar em [[CODIT_NEXT_REPORT]]. Cinco migrações (`20261230000001` a `…05`) foram aplicadas em produção em 2026-12-27, com autorização, e o site novo foi publicado no mesmo dia (`a20da46` na `master`).
 - **Artefatos de distribuição (`astrals2/Codit` GitHub Releases):**
