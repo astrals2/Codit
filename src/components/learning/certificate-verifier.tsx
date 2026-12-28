@@ -14,6 +14,7 @@ import {
   verifyTrackCertificate,
 } from "@/modules/learning/certificate-service";
 import { getLessonLanguageMeta } from "@/modules/learning/lesson-language-meta";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 type LookupState =
   | { phase: "idle" }
@@ -23,6 +24,7 @@ type LookupState =
   | { phase: "error"; message: string };
 
 function CodeLookup({ initial }: { initial: string }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [value, setValue] = useState(initial);
   const [invalid, setInvalid] = useState(false);
@@ -40,7 +42,7 @@ function CodeLookup({ initial }: { initial: string }) {
   return (
     <div className="space-y-2">
       <label htmlFor="certificate-code" className="text-sm font-medium text-[var(--text-primary)]">
-        Código do certificado
+        {t("certificateVerifier.certificateCode")}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -65,12 +67,12 @@ function CodeLookup({ initial }: { initial: string }) {
           onClick={submit}
           className="min-h-10 rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
         >
-          Verificar
+          {t("mfa.verify")}
         </button>
       </div>
       {invalid ? (
         <p id="certificate-code-error" className="text-xs text-[var(--status-error)]">
-          O código tem o formato CDT seguido de 12 letras ou números (0 a 9, A a F).
+          {t("certificateVerifier.theCodeIsCdtFollowedBy")}
         </p>
       ) : null}
     </div>
@@ -88,14 +90,14 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
       await navigator.clipboard.writeText(window.location.href);
       emitAppToast({
         tone: "success",
-        title: "Link copiado",
-        detail: "Qualquer pessoa com o link pode verificar este certificado.",
+        title: t("studioPlus.publicLink.copied"),
+        detail: t("certificateVerifier.anyoneWithTheLinkCanCheck"),
       });
     } catch {
       emitAppToast({
         tone: "error",
-        title: "Não foi possível copiar o link",
-        detail: "Copie o endereço direto da barra do navegador.",
+        title: t("certificateVerifier.couldNotCopyTheLink"),
+        detail: t("certificateVerifier.copyTheAddressFromTheBrowser"),
       });
     }
   }
@@ -113,9 +115,9 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
         <div className="relative space-y-8 text-center">
           <div className="space-y-2">
             <p className="text-xs text-[var(--text-secondary)]">
-              Codit · Certificado de conclusão
+              {t("certificateVerifier.coditCertificateOfCompletion")}
             </p>
-            <p className="text-sm text-[var(--text-secondary)]">Certificamos que</p>
+            <p className="text-sm text-[var(--text-secondary)]">{t("certificateVerifier.weCertifyThat")}</p>
             <h1
               id="certificate-holder"
               className="font-display text-3xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl"
@@ -129,15 +131,14 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
             <strong className="font-semibold text-[var(--text-primary)]">
               {certificate.track_title}
             </strong>{" "}
-            em {language}, resolvendo {certificate.lessons_completed}{" "}
-            {certificate.lessons_completed === 1 ? "desafio prático" : "desafios práticos"} com
-            correção automática, em uma carga estimada de {hours}{" "}
+            em {language}, {t("certificateVerifier.solving")} {certificate.lessons_completed}{" "}
+            {certificate.lessons_completed === 1 ? t("certificateVerifier.handsOnChallenge") : t("certificateVerifier.handsOnChallenges")} {t("certificateVerifier.withAutomaticGradingForAnEstimated")} {hours}{" "}
             {hours === 1 ? "hora" : "horas"}.
           </p>
 
           <dl className="mx-auto grid max-w-lg grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-6 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs text-[var(--text-muted)]">Emitido em</dt>
+              <dt className="text-xs text-[var(--text-muted)]">{t("certificateVerifier.issuedOn")}</dt>
               <dd className="mt-0.5 font-medium text-[var(--text-primary)]">
                 {formatDate(new Date(certificate.issued_at), {
                   day: "2-digit",
@@ -147,7 +148,7 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-[var(--text-muted)]">Código de verificação</dt>
+              <dt className="text-xs text-[var(--text-muted)]">{t("mfa.code.label")}</dt>
               <dd className="mt-0.5 font-mono font-medium tracking-[0.06em] text-[var(--text-primary)]">
                 {certificate.code}
               </dd>
@@ -158,7 +159,7 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
             <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3.5 8.5l3 3 6-7" />
             </svg>
-            Autêntico: registrado no Codit
+            {t("certificateVerifier.authenticRegisteredOnCodit")}
           </p>
         </div>
       </article>
@@ -168,7 +169,7 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
           href={`/comunidade/perfil?u=${encodeURIComponent(certificate.holder_username)}`}
           className="text-sm font-medium text-[var(--accent-primary)] hover:underline"
         >
-          Ver perfil de @{certificate.holder_username}
+          {t("certificateVerifier.seeTheProfileOf")}{certificate.holder_username}
         </Link>
         <div className="flex gap-2">
           <button
@@ -176,14 +177,14 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
             onClick={() => void copyLink()}
             className="min-h-9 rounded-md border border-[var(--border-subtle)] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            Copiar link
+            {t("certificateVerifier.copyLink")}
           </button>
           <button
             type="button"
             onClick={() => window.print()}
             className="min-h-9 rounded-md border border-[var(--border-subtle)] px-4 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
-            Imprimir ou salvar PDF
+            {t("certificateVerifier.printOrSaveAsPdf")}
           </button>
           <ShareCardButton
             variant="primary"
@@ -213,31 +214,31 @@ function CertificateCard({ certificate }: { certificate: VerifiedCertificateRpcR
 
 /** Exemplo ilustrativo do resultado, para quem chega sem código (UX-16). */
 function CertificatePreview() {
+  const { t } = useI18n();
   return (
     <section aria-labelledby="certificate-preview-title" className="space-y-3">
       <h2
         id="certificate-preview-title"
         className="text-sm font-semibold text-[var(--text-primary)]"
       >
-        Como aparece um certificado verificado
+        {t("certificateVerifier.whatAVerifiedCertificateLooksLike")}
       </h2>
       <div
         aria-hidden="true"
         className="select-none rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-8 text-center opacity-80"
       >
-        <p className="text-xs text-[var(--text-secondary)]">Codit · Certificado de conclusão</p>
+        <p className="text-xs text-[var(--text-secondary)]">{t("certificateVerifier.coditCertificateOfCompletion")}</p>
         <p className="mt-3 font-display text-2xl font-semibold text-[var(--text-primary)]">
-          Nome de quem concluiu
+          {t("certificateVerifier.nameOfThePersonWhoFinished")}
         </p>
         <p className="mx-auto mt-3 max-w-[40ch] text-sm text-[var(--text-secondary)]">
-          concluiu a trilha Fundamentos de JavaScript, resolvendo 12 desafios práticos com
-          correção automática.
+          {t("certificateVerifier.finishedTheJavascriptFundamentalsTrackSolving")}
         </p>
         <p className="mt-4 font-mono text-xs tracking-[0.06em] text-[var(--text-secondary)]">
           CDT-1A2B-3C4D-5E6F
         </p>
         <p className="mt-3 inline-flex rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2.5 py-1 text-xs font-medium text-[var(--status-success)]">
-          Autêntico: registrado no Codit
+          {t("certificateVerifier.authenticRegisteredOnCodit")}
         </p>
       </div>
     </section>
@@ -246,6 +247,7 @@ function CertificatePreview() {
 
 /** Página pública de verificação de certificados (`/certificado?codigo=`). */
 export function CertificateVerifier() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const rawCode = searchParams.get("codigo")?.trim() ?? "";
   const [state, setState] = useState<LookupState>({ phase: "idle" });
@@ -269,7 +271,7 @@ export function CertificateVerifier() {
           if (!cancelled) {
             setState({
               phase: "error",
-              message: err instanceof Error ? err.message : "Tente de novo em instantes.",
+              message: err instanceof Error ? err.message : translateForScreen("certificateVerifier.tryAgainInAMoment"),
             });
           }
         });
@@ -288,22 +290,20 @@ export function CertificateVerifier() {
         <section className="space-y-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <div className="space-y-1">
             <h1 className="font-display text-xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
-              Verificar certificado
+              {t("home.footer.certificate")}
             </h1>
             <p className="text-sm text-[var(--text-secondary)]">
-              Todo certificado do Codit tem um código único. Digite o código para confirmar quem
-              concluiu a trilha e quando.
+              {t("certificateVerifier.everyCoditCertificateHasAUnique")}
             </p>
           </div>
           {state.phase === "loading" ? (
             <p role="status" className="text-sm text-[var(--text-secondary)]">
-              Verificando {state.code}…
+              {t("certificateVerifier.checking")} {state.code}…
             </p>
           ) : null}
           {state.phase === "missing" ? (
             <p role="alert" className="text-sm text-[var(--status-error)]">
-              Nenhum certificado encontrado com o código {state.code}. Confira os caracteres ou
-              peça o link original a quem compartilhou.
+              {t("certificateVerifier.noCertificateFoundWithTheCode")} {state.code}. {t("certificateVerifier.checkTheCharactersOrAskWhoever")}
             </p>
           ) : null}
           {state.phase === "error" ? (
@@ -313,8 +313,7 @@ export function CertificateVerifier() {
           ) : null}
           <CodeLookup key={rawCode} initial={rawCode} />
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            Quem concluiu a trilha encontra o código no fim do caminho da trilha, no botão do
-            certificado. O link compartilhado já abre esta página com o código preenchido.
+            {t("certificateVerifier.whoeverFinishesATrackFindsThe")}
           </p>
         </section>
       )}

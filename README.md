@@ -4,11 +4,11 @@
 
 # Codit
 
-**Aprenda código criando projetos reais.**
+**Aprenda a programar, crie projetos e colabore ao vivo no mesmo espaço.**
 
-Estúdio de código multi-arquivo, trilhas práticas, comunidade por `@usuário` e mensagens com voz em grupo, tudo em uma plataforma mobile-first.
+Trilhas com correção automática, estúdio de código no navegador, turmas e chamadas para programar junto.
 
-[Acessar o app](https://codit-omega.vercel.app) · [Reportar vulnerabilidade](https://github.com/siriuszzz17/Codit/security/advisories/new) · [Política de segurança](SECURITY.md)
+[Experimentar sem conta](https://codit-omega.vercel.app/demo) · [Baixar](https://github.com/astrals2/Codit/releases/latest) · [Reportar vulnerabilidade](https://github.com/astrals2/Codit/security/advisories/new) · [Política de segurança](SECURITY.md)
 
 `Web` · `PWA` · `Windows` · `Android`
 
@@ -24,43 +24,45 @@ O projeto nasceu como TCC e evoluiu para um produto completo, disponível na web
 
 ## Principais recursos
 
-### Estúdio & Sandbox
-- Editor **multi-arquivo** (ex.: `index.html`, `styles.css`, `script.js`, `main.py`)
-- Execução **isolada** direto no navegador, sem instalar nada
-- Suporte a **15 linguagens**, incluindo Web (HTML/CSS/JS), TypeScript, SQL e Python (Pyodide/WASM)
-- **Histórico de versões** e formatação de código
-- Saída (`stdout`) em tempo real
+### Sem criar conta
+- **Demonstração** em `/demo`: quatro exemplos editáveis (página web, JavaScript, Python e SQL) que rodam no navegador
+- **Primeiras lições** do tutorial e catálogo de trilhas
+- Exemplo do painel do professor, com alunos inventados e identificados como tal
 
-### Trilhas práticas
-- Lições guiadas em **JavaScript** e **Python**
-- **Validação automática** com casos de teste
-- Sistema de **XP**, **revisão espaçada** e **desafio diário**
-- Dicas do **Octopy**, tutor de IA com abordagem socrática (ele orienta o raciocínio em vez de entregar a resposta)
+### Estúdio
+- Editor **multiarquivo** com prévia ao lado, saída em tempo real, formatação e **histórico de versões**
+- **Edição em dupla** no mesmo arquivo (Yjs)
+- Projetos públicos com link próprio, curtidas, comentários e clonagem
 
-### Comunidade
-- Perfis e busca de colegas por **`@usuário`**
-- **Feed de projetos públicos** com curtidas e comentários
-- **Clonagem** de projetos para estudar e evoluir soluções de outras pessoas
-- Portfólio público compartilhável
+### Trilhas
+- Lições curtas com **casos de teste automáticos** e execução linha por linha
+- XP, revisão espaçada, metas diárias, ligas e **certificado com código de verificação**
+- **Octopy**, tutor de IA que orienta com perguntas em vez de entregar a resposta
 
-### Mensagens & Voz
-- Conversas entre amigos e **grupos de até 10 pessoas**
-- Envio de **trechos de código** e anexos
-- **Salas de voz** em grupo com **compartilhamento de tela** (WebRTC)
-- Notificações push e sistema de **bloqueio** e **denúncia**
+### Turmas
+- Código de convite, atribuição de trilhas com prazo e painel de progresso
+- **Aula ao vivo:** quem pediu ajuda, quais testes falham e o código de cada aluno (o aluno pode desligar)
+- Quiz ao vivo
 
-### Multiplataforma
-- **Web / PWA** instalável
-- **Desktop Windows** (Tauri v2) com atualizações assinadas
-- **Android** (Capacitor) com APK distribuído via GitHub Releases
+### Mensagens e chamadas
+- Conversas, grupos de até 10 pessoas, trechos de código e anexos
+- **Voz, câmera e tela** por WebRTC, ponto a ponto, com bloqueio e denúncia
+
+## Onde cada linguagem roda
+
+| Execução | Linguagens | O que esperar |
+| --- | --- | --- |
+| No seu navegador | HTML, CSS, JavaScript, TypeScript, React | `iframe` isolado, sem acesso à sua conta |
+| No seu navegador | Python (Pyodide), SQL (sql.js) | Worker isolado; o Python é baixado no primeiro uso |
+| Servidor externo | Node.js, Java, C#, C++, Go, Rust, PHP | Precisa de conta e de um executor Judge0 ou Piston configurado nos segredos do Supabase. Sem ele o código pode ser editado e salvo, mas não roda |
 
 ## Tecnologias
 
 | Camada | Tecnologias |
 | --- | --- |
-| Front-end | Next.js, React, TypeScript, PostCSS |
+| Front-end | Next.js (export estático), React, TypeScript, Tailwind CSS |
 | Back-end / Dados | Supabase (Postgres, Auth, Realtime, Edge Functions, RLS) |
-| Execução de código | `iframe` sandbox (HTML/CSS/JS), Pyodide (Python WASM) em Web Worker |
+| Execução de código | `iframe` sandbox (HTML/CSS/JS/React), Pyodide e sql.js em Worker, Judge0/Piston para o restante |
 | Chamadas de voz | WebRTC com credenciais TURN temporárias (Cloudflare) |
 | Notificações | Firebase (push) |
 | Desktop | Tauri v2 |
@@ -81,7 +83,7 @@ A segurança é tratada como requisito central do projeto. Detalhes completos em
 - **Android:** sessão armazenada com criptografia via `AndroidKeyStore` (AES-GCM)
 - **Desktop:** atualizações validadas por assinatura Minisign
 
-Encontrou uma vulnerabilidade? **Não abra uma issue pública.** Use o [GitHub Security Advisories](https://github.com/siriuszzz17/Codit/security/advisories/new).
+Encontrou uma vulnerabilidade? **Não abra uma issue pública.** Use o [GitHub Security Advisories](https://github.com/astrals2/Codit/security/advisories/new).
 
 ## Estrutura do repositório
 
@@ -103,8 +105,8 @@ Codit/
 ## Como rodar localmente
 
 ### Pré-requisitos
-- Node.js (versão LTS recomendada) e npm
-- Um projeto no [Supabase](https://supabase.com)
+- Node.js 22 e npm
+- [Supabase CLI](https://supabase.com/docs/guides/local-development) com Docker, ou um projeto no [Supabase](https://supabase.com)
 - Para o desktop: [Rust](https://www.rust-lang.org/) e os pré-requisitos do [Tauri v2](https://v2.tauri.app/)
 - Para o Android: Android Studio
 
@@ -112,7 +114,7 @@ Codit/
 
 ```bash
 # 1. Clone o repositório
-git clone https://github.com/siriuszzz17/Codit.git
+git clone https://github.com/astrals2/Codit.git
 cd Codit
 
 # 2. Instale as dependências
@@ -135,20 +137,22 @@ Use o arquivo [`.env.example`](.env.example) como referência. Variáveis privad
 ## Testes
 
 ```bash
-npm run test          # testes unitários (Vitest)
-npm run test:e2e      # testes end-to-end (Playwright)
+npm run typecheck     # tipos (TypeScript)
 npm run lint          # análise estática (ESLint)
+npm run test          # testes unitários (Vitest)
+npm run test:rls      # políticas de acesso; pede o Supabase local rodando
+npm run test:e2e      # ponta a ponta (Playwright); pede build e Supabase local
 ```
-
-> Os nomes exatos dos scripts estão no `package.json`.
 
 ## Distribuição
 
-| Plataforma | Como obter |
-| --- | --- |
-| Web / PWA | [codit-omega.vercel.app](https://codit-omega.vercel.app) (instalável pelo navegador) |
-| Windows | Instalador e atualizações via GitHub Releases |
-| Android | APK via GitHub Releases |
+| Plataforma | Requisito | Como obter |
+| --- | --- | --- |
+| Web / PWA | Navegador atualizado | [codit-omega.vercel.app](https://codit-omega.vercel.app) |
+| Windows | Windows 10 ou 11, 64 bits | Instalador `x64-setup.exe` em [Releases](https://github.com/astrals2/Codit/releases/latest) |
+| Android | Android 7 ou mais novo | `Codit-mobile.apk` em [Releases](https://github.com/astrals2/Codit/releases/latest) |
+
+O instalador do Windows ainda não tem certificado Authenticode, então o SmartScreen pode pedir confirmação. As atualizações dentro do app são conferidas por assinatura Minisign. O Codit não está em lojas de aplicativos.
 
 ## Roadmap
 
@@ -157,9 +161,7 @@ npm run lint          # análise estática (ESLint)
 - [x] Comunidade, mensagens e chamadas WebRTC
 - [ ] Mais linguagens e trilhas
 - [ ] Publicação nas lojas de aplicativos
-- [ ] Novos recursos de colaboração em tempo real
-
-> Ajuste esta seção conforme os próximos planos do projeto.
+- [ ] Celular como câmera e microfone do computador nas chamadas
 
 ## Contribuindo
 
@@ -179,7 +181,7 @@ Todos os direitos reservados. Veja [LICENSE](LICENSE) para os termos de uso e de
 
 ## Autor
 
-Feito por **[@siriuszzz17](https://github.com/siriuszzz17)**.
+Feito por **[@astrals2](https://github.com/astrals2)**.
 
 Se o projeto te ajudou ou te inspirou, deixe uma estrela no repositório.
 

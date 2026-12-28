@@ -294,3 +294,21 @@ Tabelas `live_quizzes`, `live_quiz_players`, `live_quiz_answers` (RLS; escrita s
 
 ## Revisão de 2026-12-26 (`20261229000001`–`20261229000004`)
 Exclusão de conta com conversas, dia de estudo em Brasília (liga semanal e cota de IA seguem em UTC), regras de mensagem no servidor e desafio do dia. Detalhes no cabeçalho de cada migração.
+
+## Codit Connect (`20261230000001`, aplicada em produção em 2026-12-27)
+`companion_sessions` e `companion_claim_failures`: RLS ligada, sem policy e sem grant (acesso só por RPC). RPCs `create/claim/get/approve/end_companion_session` derivam a conta de `auth.uid()`; segredos só em hash, uso único. Canal privado `codit:companion:<id>` liberado por `can_use_companion_topic`. Decisão e limites em [[ADR-codit-connect]].
+
+## Leituras sem conta (`20261230000002`, aplicada em produção em 2026-12-27)
+Tira de `anon` a leitura de `public_profiles`, `profile_portfolios`, `user_badges`, `get_profile_friend_count` e `get_study_heatmap`: a tela já exigia conta, mas a API listava todos os perfis com a chave pública do site. Seguem abertos trilhas e lições publicadas, `get_public_project`, `verify_track_certificate` e avisos. Só mexe em privilégios; o cabeçalho traz o desfazer.
+
+## Nivelamento (`20261230000003`, aplicada em produção em 2026-12-27)
+`get_track_placement` e `submit_track_placement` usam as questões da mini prova antes das lições (80%, espera crescente após erro). A tentativa fica em `track_placement_attempts` (cada pessoa só lê a sua, ninguém grava direto) e só muda `_track_unlock_states`: abre o próximo nível e dispensa o tutorial. Não conclui a trilha nem dá XP, emblema, certificado ou atividade, e nunca devolve gabarito. Vale para trilha pública iniciante ou já liberada, um nível de cada vez.
+
+## Sala de colaboração (`20261230000004`, aplicada em produção em 2026-12-27)
+
+O Realtime confere a permissão só na entrada do canal: medido no banco local, quem era removido continuava lendo e escrevendo. `sandbox_project_collab_rooms` (sem acesso direto) guarda a sala atual, e gatilhos em `sandbox_project_collaborators` e `friendships` a trocam quando alguém perde o acesso. A política `codit_realtime_collab_current_room` é restritiva: endereço antigo não entra mais. **Ao aplicar:** o aplicativo novo funciona com ou sem ela (`fetchCollabTopic` cai no endereço fixo); versões antigas instaladas deixam de colaborar ao vivo apenas nos projetos que já removeram alguém, até atualizar.
+
+## Dicas escritas das lições (`20261230000005`, aplicada em produção em 2026-12-27)
+- As lições já tinham três dicas no banco e nenhuma tela mostrava. `get_lesson_hints(p_lesson_id, p_open_level)` lista os títulos e entrega só o texto do que a pessoa abriu: a 1ª quando quiser, a 2ª depois de 1 tentativa e a 3ª depois de 3. Fora da vez, responde `LESSON_HINT_LOCKED`. Sem conta, só a 1ª das trilhas abertas.
+- `user_lesson_progress.hints_opened` guarda o que o servidor entregou, e `record_lesson_attempt` usa esse número junto com o que o cliente informa: a 3ª dica vale metade do XP e o emblema de resolver sem dica não sai para quem abriu uma. O cliente não consegue mais esconder que usou dica.
+- Aditiva. Para desfazer: `DROP` da função, reaplicar `record_lesson_attempt` de `20261229000002` e, por último, `DROP` da coluna. Sem a migração, a seção de dicas não aparece.

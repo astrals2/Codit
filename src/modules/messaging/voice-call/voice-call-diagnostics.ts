@@ -7,9 +7,11 @@ import {
   type TurnFetchStatus,
 } from "@/modules/messaging/call-telemetry";
 import { parseIceServersPayload } from "@/modules/messaging/messaging-schemas";
+import type { PeerMediaWindow } from "@/modules/messaging/voice-call/media-window";
 import type {
   CallCandidateType,
   PeerCallDiagnostics,
+  PeerConnectionEntry,
 } from "@/modules/messaging/voice-call/voice-call-types";
 
 function normalizeCandidateType(raw: unknown): CallCandidateType {
@@ -65,16 +67,9 @@ export function hasTurnIceServerConfigured(
   return countTurnIceServers(servers) > 0;
 }
 
-export function extractPeerDiagnosticsFromStats(
+function toReportList(
   stats: Iterable<Record<string, unknown>> | RTCStatsReport,
-  meta: {
-    remoteUserId: string;
-    remoteLabel: string;
-    iceConnectionState: string;
-    connectionState: string;
-    connectMs?: number | null;
-  },
-): PeerCallDiagnostics {
+): Array<Record<string, unknown>> {
   const reports: Array<Record<string, unknown>> = [];
   if (typeof (stats as RTCStatsReport).forEach === "function") {
     (stats as RTCStatsReport).forEach((entry) => {
@@ -89,6 +84,39 @@ export function extractPeerDiagnosticsFromStats(
       }
     }
   }
+  return reports;
+}
+
+/** Lê a mídia desde a leitura anterior desta mesma conexão. */
+export function readPeerMediaWindow(
+  entry: PeerConnectionEntry,
+  stats: Iterable<Record<string, unknown>> | RTCStatsReport,
+  now = Date.now(),
+): PeerMediaWindow | null {
+  const screenTrackIds = new Set(
+    [entry.screenSender?.track?.id, entry.remoteScreenStream?.getVideoTracks()[0]?.id].filter(
+      (id): id is string => typeof id === "string",
+    ),
+  );
+  const capBpsByTrack = new Map<string, number>();
+  for (const sender of [entry.cameraSender, entry.screenSender]) {
+    const cap = sender?.getParameters?.().encodings?.[0]?.maxBitrate;
+    if (sender?.track && typeof cap === "number") capBpsByTrack.set(sender.track.id, cap);
+  }
+  return entry.mediaWindow.read(toReportList(stats), now, { screenTrackIds, capBpsByTrack });
+}
+
+export function extractPeerDiagnosticsFromStats(
+  stats: Iterable<Record<string, unknown>> | RTCStatsReport,
+  meta: {
+    remoteUserId: string;
+    remoteLabel: string;
+    iceConnectionState: string;
+    connectionState: string;
+    connectMs?: number | null;
+  },
+): PeerCallDiagnostics {
+  const reports = toReportList(stats);
 
   const byId = new Map<string, Record<string, unknown>>();
   for (const r of reports) {

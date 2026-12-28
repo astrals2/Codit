@@ -18,6 +18,7 @@ import {
   type StatusExpiryOption,
 } from "@/modules/profiles/presence";
 import { saveProfilePresence } from "@/modules/profiles/presence-store";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const QUICK_EMOJIS = ["💻", "📚", "🚀", "🎧", "☕", "🌙"];
 
@@ -39,6 +40,7 @@ export function StatusModal({
   onClose: () => void;
   onSaved: () => unknown;
 }) {
+  const { t } = useI18n();
   const [presence, setPresence] = useState(initialPresence);
   const [text, setText] = useState(initialText);
   const [emoji, setEmoji] = useState(initialEmoji);
@@ -74,7 +76,7 @@ export function StatusModal({
       setError(
         cause instanceof Error
           ? cause.message
-          : "Não foi possível salvar seu status.",
+          : t("status.couldNotSaveYourStatus"),
       );
       setSaving(false);
     }
@@ -94,14 +96,14 @@ export function StatusModal({
             id="status-modal-title"
             className="text-lg font-bold text-[var(--text-primary)]"
           >
-            Definir status
+            {t("profileHero.setStatus")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="inline-flex min-h-10 items-center rounded-lg px-3 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -117,7 +119,7 @@ export function StatusModal({
           </label>
           <label className="min-w-0 flex-1 space-y-1 text-xs font-medium text-[var(--text-secondary)]">
             <span className="flex justify-between gap-2">
-              <span>Texto</span>
+              <span>{t("status.text")}</span>
               <span className="tabular-nums">
                 {text.length}/{STATUS_TEXT_MAX}
               </span>
@@ -126,13 +128,13 @@ export function StatusModal({
               value={text}
               maxLength={STATUS_TEXT_MAX}
               onChange={(event) => setText(event.target.value)}
-              placeholder="No que você está trabalhando?"
+              placeholder={t("status.whatAreYouWorkingOn")}
               className={FIELD}
             />
           </label>
         </div>
 
-        <div className="flex flex-wrap gap-2" aria-label="Emojis sugeridos" role="group">
+        <div className="flex flex-wrap gap-2" aria-label={t("statusModal.suggestedEmojis")} role="group">
           {QUICK_EMOJIS.map((item) => (
             <button
               key={item}
@@ -147,7 +149,7 @@ export function StatusModal({
         </div>
 
         <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-          Limpar status depois de
+          {t("status.clearStatusAfter")}
           <select
             value={expiry}
             onChange={(event) =>
@@ -157,7 +159,7 @@ export function StatusModal({
           >
             {STATUS_EXPIRY_OPTIONS.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -166,28 +168,27 @@ export function StatusModal({
         {showActivity ? (
           <div className="space-y-2">
             <label className="block space-y-1 text-xs font-medium text-[var(--text-secondary)]">
-              Jogo atual
+              {t("status.currentGame")}
               <input
                 value={activity.manualGame}
                 maxLength={ACTIVITY_NAME_MAX}
                 onChange={(event) =>
                   setActivity({ ...activity, manualGame: event.target.value })
                 }
-                placeholder="O que você está jogando?"
+                placeholder={t("status.whatAreYouPlaying")}
                 aria-describedby="activity-hint"
                 className={FIELD}
               />
             </label>
             <p id="activity-hint" className="text-xs text-[var(--text-secondary)]">
-              Aparece no seu perfil enquanto você estiver online. Apague quando
-              parar de jogar.
+              {t("status.shownOnYourProfileWhileYou")}
             </p>
           </div>
         ) : null}
 
         <fieldset className="space-y-1.5">
           <legend className="mb-1.5 text-xs font-medium text-[var(--text-secondary)]">
-            Presença
+            {t("status.presence")}
           </legend>
           {PRESENCE_PREFERENCE_OPTIONS.map((option) => (
             <label
@@ -207,10 +208,10 @@ export function StatusModal({
               />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold text-[var(--text-primary)]">
-                  {option.label}
+                  {t(option.labelKey)}
                 </span>
                 <span className="block text-xs text-[var(--text-muted)]">
-                  {option.description}
+                  {t(option.descriptionKey)}
                 </span>
               </span>
             </label>
@@ -230,7 +231,7 @@ export function StatusModal({
             onClick={() => void save("", "")}
             className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] px-4 text-sm font-semibold text-[var(--text-primary)] disabled:opacity-60"
           >
-            Limpar texto
+            {t("status.clearText")}
           </button>
           <button
             type="button"
@@ -238,7 +239,7 @@ export function StatusModal({
             onClick={() => void save(text, emoji)}
             className="inline-flex min-h-11 items-center rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] disabled:opacity-60"
           >
-            {saving ? "Salvando..." : "Salvar status"}
+            {saving ? t("common.saving") : t("status.saveStatus")}
           </button>
         </div>
       </div>

@@ -6,6 +6,7 @@ import {
   SETTINGS_GROUPS,
   type SettingsSectionId,
 } from "@/modules/settings/settings-catalog";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const ICON_PATHS: Record<SettingsSectionId, string> = {
   profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
@@ -54,6 +55,7 @@ export function SettingsShell({
   unsavedSections?: ReadonlyArray<SettingsSectionId>;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const active = getSettingsSection(activeSection);
 
   // Editar o perfil é uma tela própria, fora do menu de configurações.
@@ -62,9 +64,9 @@ export function SettingsShell({
       <div className="w-full min-w-0 space-y-4 sm:space-y-5">
         <header className="space-y-0.5 px-1">
           <h1 className="text-lg font-bold text-[var(--text-primary)] sm:text-xl">
-            Editar perfil
+            {t("publicProfile.editProfile")}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{active.description}</p>
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{t(active.description)}</p>
         </header>
         {children}
       </div>
@@ -74,7 +76,7 @@ export function SettingsShell({
   return (
     <div className="grid w-full gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6">
       <nav
-        aria-label="Categorias de configurações"
+        aria-label={t("settingsShell.settingsCategories")}
         className="codit-no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-6 lg:mx-0 lg:max-h-[calc(100dvh-3rem)] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-y-auto lg:px-0 lg:pb-0"
       >
         {SETTINGS_GROUPS.map((group) => (
@@ -84,7 +86,7 @@ export function SettingsShell({
           >
             {group.label ? (
               <p className="hidden px-3 pb-1 text-[11px] font-semibold text-[var(--text-secondary)] lg:block">
-                {group.label}
+                {t(group.label)}
               </p>
             ) : null}
             {group.sections
@@ -104,11 +106,11 @@ export function SettingsShell({
                   }`}
                 >
                   <SectionIcon id={section.id} />
-                  <span className="whitespace-nowrap">{section.label}</span>
+                  <span className="whitespace-nowrap">{t(section.label)}</span>
                   {unsavedSections.includes(section.id) ? (
                     <span
                       role="img"
-                      aria-label="Alterações não salvas"
+                      aria-label={t("profileCustom.unsaved")}
                       className="ml-auto h-2 w-2 shrink-0 rounded-full bg-[var(--accent-primary)]"
                     />
                   ) : null}
@@ -122,9 +124,9 @@ export function SettingsShell({
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <header className="space-y-0.5 px-1">
           <h1 className="text-lg font-bold text-[var(--text-primary)] sm:text-xl">
-            {active.label}
+            {t(active.label)}
           </h1>
-          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{active.description}</p>
+          <p className="text-xs text-[var(--text-secondary)] sm:text-sm">{t(active.description)}</p>
         </header>
         {children}
       </div>

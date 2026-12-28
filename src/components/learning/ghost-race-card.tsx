@@ -14,6 +14,7 @@ import {
   pickGhostTimeline,
   type AttemptTimelineSummary,
 } from "@/modules/learning/attempt-timeline-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface GhostRaceCardProps {
   userId: string;
@@ -37,6 +38,7 @@ export function GhostRaceCard({
   onStart,
   onOpenReplays,
 }: GhostRaceCardProps) {
+  const { t } = useI18n();
   const [ghost, setGhost] = useState<AttemptTimelineSummary | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [race, setRace] = useState<RaceState>({ phase: "idle" });
@@ -110,7 +112,7 @@ export function GhostRaceCard({
         onClick={onOpenReplays}
         className="min-h-8 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
       >
-        Rever tentativas ({attempts})
+        {t("ghostRace.watchAttempts")} ({attempts})
       </button>
     ) : null;
 
@@ -121,11 +123,11 @@ export function GhostRaceCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="ghost-race-title" className="text-sm font-semibold text-[var(--text-primary)]">
-          {race.phase === "running" ? "Corrida contra seu recorde" : "Seu histórico nesta lição"}
+          {race.phase === "running" ? t("ghostRace.raceAgainstYourBestTime") : t("ghostRace.yourHistoryInThisLesson")}
         </h2>
         {race.phase === "running" ? (
           <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-            {formatDuration(now - race.startedAt)} · recorde {formatDuration(race.targetMs)}
+            {formatDuration(now - race.startedAt)} · {t("ghostRace.record")} {formatDuration(race.targetMs)}
           </span>
         ) : null}
       </div>
@@ -134,8 +136,11 @@ export function GhostRaceCard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-[var(--text-secondary)]">
             {ghost
-              ? `Recorde: ${formatDuration(ghost.duration_ms)} com ${ghost.run_count} ${ghost.run_count === 1 ? "execução" : "execuções"}. Resolva de novo do zero e tente bater.`
-              : "Você ainda não passou nesta lição. Suas tentativas ficam gravadas para rever."}
+              ? t(ghost.run_count === 1 ? "ghostRace.bestOne" : "ghostRace.bestMany", {
+                  time: formatDuration(ghost.duration_ms),
+                  count: ghost.run_count,
+                })
+              : t("ghostRace.youHaveNotPassedThisLesson")}
           </p>
           <div className="flex flex-wrap gap-2">
             {replayButton}
@@ -146,7 +151,7 @@ export function GhostRaceCard({
                 disabled={loadingGhost}
                 className="min-h-8 rounded-md bg-[var(--accent-primary)] px-3.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
               >
-                {loadingGhost ? "Preparando..." : "Correr contra o recorde"}
+                {loadingGhost ? t("share.action.working") : t("ghostRace.raceAgainstTheRecord")}
               </button>
             ) : null}
           </div>
@@ -156,8 +161,8 @@ export function GhostRaceCard({
       {race.phase === "running" && ghostNow ? (
         <div className="grid gap-3 sm:grid-cols-2">
           {[
-            { label: "Você agora", passed: latestRun?.passed ?? 0, total: latestRun?.total ?? ghostNow.total, mine: true },
-            { label: "Você no recorde", passed: ghostNow.passed, total: ghostNow.total || latestRun?.total || 0, mine: false },
+            { label: t("ghostRace.youNow"), passed: latestRun?.passed ?? 0, total: latestRun?.total ?? ghostNow.total, mine: true },
+            { label: t("ghostRace.youAtYourBest"), passed: ghostNow.passed, total: ghostNow.total || latestRun?.total || 0, mine: false },
           ].map((row) => {
             const percent = row.total > 0 ? Math.round((row.passed / row.total) * 100) : 0;
             return (
@@ -186,8 +191,8 @@ export function GhostRaceCard({
         <div className="flex flex-wrap items-center justify-between gap-3" role="status">
           <p className="text-sm text-[var(--text-primary)]">
             {race.elapsedMs < race.targetMs
-              ? `Novo recorde: ${formatDuration(race.elapsedMs)}, ${formatDuration(race.targetMs - race.elapsedMs)} mais rápido.`
-              : `Concluído em ${formatDuration(race.elapsedMs)}. Faltaram ${formatDuration(race.elapsedMs - race.targetMs)} para o recorde.`}
+              ? t("ghostRace.newBestTimeTimeDiffFaster", { time: formatDuration(race.elapsedMs), diff: formatDuration(race.targetMs - race.elapsedMs) })
+              : t("ghostRace.finishedInTimeDiffShortOf", { time: formatDuration(race.elapsedMs), diff: formatDuration(race.elapsedMs - race.targetMs) })}
           </p>
           <div className="flex gap-2">
             {replayButton}
@@ -196,7 +201,7 @@ export function GhostRaceCard({
               onClick={() => setRace({ phase: "idle" })}
               className="min-h-8 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              Fechar
+              {t("common.close")}
             </button>
           </div>
         </div>

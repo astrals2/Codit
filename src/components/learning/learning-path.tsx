@@ -20,6 +20,7 @@ import {
   previousDifficulty,
   resolveTrackUnlock,
   type TrackUnlockMap,
+  pickPlacementTrack,
 } from "@/modules/learning/track-unlock";
 
 const SELECTED_TRACK_KEY = "codit:learning-path:track";
@@ -205,11 +206,19 @@ export function LearningPath({
           tracks.map((item) => item.track),
         ).map((track) => tracks.find((item) => item.track.id === track.id)!)
     : [];
+  const placementTrack = isLocked
+    ? pickPlacementTrack(
+        selected.track,
+        tracks.map((item) => item.track),
+        unlockMap,
+      )
+    : null;
   const previousLevel =
     unlockingTracks[0]?.track.difficulty ?? previousDifficulty(selected.track.difficulty);
   const previousLevelKey = previousLevel ? DIFFICULTY_KEYS[previousLevel] : undefined;
-  const lockHint =
-    unlock.lockReason === "tutorial"
+  const lockHint = !isSignedIn
+    ? t("learning.guest.lockHint")
+    : unlock.lockReason === "tutorial"
       ? t("learning.lock.tutorialHint")
       : t("learning.lock.previousHint", {
           level: previousLevelKey ? t(previousLevelKey).toLocaleLowerCase() : "",
@@ -312,7 +321,7 @@ export function LearningPath({
         ) : null}
 
         {isLocked ? (
-          <TrackLockNotice lockHint={lockHint} unlockingTracks={unlockingTracks} selectTrack={selectTrack} />
+          <TrackLockNotice lockHint={lockHint} unlockingTracks={unlockingTracks} selectTrack={selectTrack} isSignedIn={isSignedIn} placementTrack={placementTrack} />
         ) : null}
 
         {/* Caminho de lições em zigue-zague */}

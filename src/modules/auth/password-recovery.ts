@@ -59,9 +59,11 @@ export function consumePasswordRecoveryRequest(nowMs: number = Date.now()): bool
 export function resolvePostAuthDestination(options: {
   otpType?: string | null | undefined;
   recoveryRequested: boolean;
+  /** Tela que pediu o login, já validada por `consumePostAuthPath`. */
+  returnPath?: string | null | undefined;
 }): string {
   if (options.otpType === "recovery" || options.recoveryRequested) {
     return PASSWORD_RESET_PATH;
   }
-  return "/conta";
+  return options.returnPath || "/conta";
 }

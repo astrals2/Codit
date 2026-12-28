@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { z } from "zod";
 import type {
   NotificationCategory,
@@ -27,8 +28,8 @@ export const MAX_MUTED_CONVERSATIONS = 100;
 export interface NotificationCategoryMeta {
   key: NotificationPreferenceCategoryKey;
   rowCategory: NotificationCategory;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
 }
 
 export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMeta> =
@@ -36,69 +37,68 @@ export const NOTIFICATION_CATEGORY_CATALOG: ReadonlyArray<NotificationCategoryMe
     {
       key: "messages",
       rowCategory: "message",
-      label: "Mensagens",
-      description: "Mensagens diretas de amigos e mensagens em grupos.",
+      label: "notificationCatalog.messages.label",
+      description: "notificationCatalog.messages.description",
     },
     {
       key: "voice_calls",
       rowCategory: "voice_call",
-      label: "Ligações de voz",
-      description:
-        "Chamadas de voz e compartilhamento de tela recebidos em tempo real.",
+      label: "notificationCatalog.voice_calls.label",
+      description: "notificationCatalog.voice_calls.description",
     },
     {
       key: "project_likes",
       rowCategory: "project_like",
-      label: "Curtidas em projetos",
-      description: "Quando alguém curte um mini-projeto publicado por você.",
+      label: "notificationCatalog.project_likes.label",
+      description: "notificationCatalog.project_likes.description",
     },
     {
       key: "project_comments",
       rowCategory: "project_comment",
-      label: "Comentários em projetos",
-      description: "Novos comentários publicados nos seus mini-projetos.",
+      label: "notificationCatalog.project_comments.label",
+      description: "notificationCatalog.project_comments.description",
     },
     {
       key: "friend_requests",
       rowCategory: "friend_request",
-      label: "Pedidos de amizade",
-      description: "Solicitações recebidas para o seu @usuário.",
+      label: "notificationCatalog.friend_requests.label",
+      description: "notificationCatalog.friend_requests.description",
     },
     {
       key: "friend_accepted",
       rowCategory: "friend_accepted",
-      label: "Amizades aceitas",
-      description: "Confirmações quando alguém aceita sua solicitação.",
+      label: "notificationCatalog.friend_accepted.label",
+      description: "notificationCatalog.friend_accepted.description",
     },
     {
       key: "group_invites",
       rowCategory: "group_invite",
-      label: "Convites para grupos",
-      description: "Quando um amigo adiciona você a um grupo de estudo.",
+      label: "notificationCatalog.group_invites.label",
+      description: "notificationCatalog.group_invites.description",
     },
     {
       key: "classrooms",
       rowCategory: "classroom",
-      label: "Turmas",
-      description: "Trilhas atribuídas pelo professor e lembretes de prazo.",
+      label: "notificationCatalog.classrooms.label",
+      description: "notificationCatalog.classrooms.description",
     },
     {
       key: "achievements",
       rowCategory: "achievement",
-      label: "Conquistas",
-      description: "Títulos desbloqueados por você.",
+      label: "notificationCatalog.achievements.label",
+      description: "notificationCatalog.achievements.description",
     },
     {
       key: "duels",
       rowCategory: "duel",
-      label: "Duelos de código",
-      description: "Desafios de amigos e o resultado dos duelos.",
+      label: "notificationCatalog.duels.label",
+      description: "notificationCatalog.duels.description",
     },
     {
       key: "streaks",
       rowCategory: "streak",
-      label: "Sequência",
-      description: "Lembrete de sequência e avisos da sua dupla de estudo.",
+      label: "notificationCatalog.streaks.label",
+      description: "notificationCatalog.streaks.description",
     },
   ];
 

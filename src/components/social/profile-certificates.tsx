@@ -12,7 +12,7 @@ import {
 
 /** Certificados verificáveis de trilhas concluídas, no perfil público. */
 export function ProfileCertificates({ userId }: { userId: string }) {
-  const { formatDate } = useI18n();
+  const { t, formatDate } = useI18n();
   const [items, setItems] = useState<UserCertificateRpcRow[]>([]);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function ProfileCertificates({ userId }: { userId: string }) {
         id="public-profile-certificates-title"
         className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]"
       >
-        Certificados{" "}
+        {t("wrapped.slide.certificates.title")}{" "}
         <span className="font-mono text-xs font-normal text-[var(--text-muted)]">
           ({items.length})
         </span>
@@ -54,7 +54,7 @@ export function ProfileCertificates({ userId }: { userId: string }) {
                   {item.track_title}
                 </p>
                 <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                  {item.lessons_completed} desafios ·{" "}
+                  {item.lessons_completed} {t("share.certificate.lessons")} ·{" "}
                   {formatDate(new Date(item.issued_at), {
                     day: "2-digit",
                     month: "short",

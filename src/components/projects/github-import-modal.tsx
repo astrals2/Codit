@@ -1,5 +1,6 @@
 "use client";
 
+import { readScreenLocale } from "@/modules/i18n/i18n-service";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GitHubMark } from "@/components/account/professional-profile-panel";
@@ -27,6 +28,7 @@ import {
 import { importProjectFromEntries } from "@/modules/sandbox/sandbox-files";
 import { SANDBOX_FILE_LIMITS } from "@/modules/sandbox/sandbox-files-config";
 import { createSandboxProject } from "@/modules/sandbox/sandbox-project-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const INPUT_CLASS =
   "min-h-10 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none";
@@ -36,7 +38,7 @@ const SECONDARY_BUTTON =
   "inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-60";
 
 function formatKb(bytes: number): string {
-  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString("pt-BR")} KB`;
+  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString(readScreenLocale())} KB`;
 }
 
 export function GitHubImportModal({
@@ -50,6 +52,7 @@ export function GitHubImportModal({
   onClose: () => void;
   onImported: (project: SandboxProjectRow) => void;
 }) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   useDialogA11y({ open: true, containerRef, onClose, initialFocusRef: searchRef });
@@ -119,7 +122,7 @@ export function GitHubImportModal({
   const summary = summarizeSelection(candidates, selected);
 
   async function loadTree(target: GitHubRepoSummary, targetBranch: string) {
-    setLoading("Lendo arquivos do repositório…");
+    setLoading(t("githubImport.readingTheRepositoryFiles"));
     setError(null);
     try {
       const nextTree = await getGitHubTree(target.fullName, targetBranch);
@@ -168,7 +171,7 @@ export function GitHubImportModal({
     if (!repo || !tree) return;
     const client = getSupabaseClient();
     if (!client) return;
-    setLoading("Importando arquivos…");
+    setLoading(t("githubImport.importingFiles"));
     setError(null);
     try {
       const chosen = candidates.filter(
@@ -215,7 +218,7 @@ export function GitHubImportModal({
       onImported(project);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Não foi possível importar o repositório.",
+        err instanceof Error ? err.message : t("githubImport.couldNotImportTheRepository"),
       );
     } finally {
       setLoading(null);
@@ -252,12 +255,12 @@ export function GitHubImportModal({
             </span>
             <div className="min-w-0">
               <h2 id="github-import-title" className="text-base font-semibold">
-                {repo ? repo.fullName : "Importar do GitHub"}
+                {repo ? repo.fullName : t("projects.importFromGithub")}
               </h2>
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 {repo
-                  ? `Escolha até ${SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT} arquivos. O projeto fica vinculado e você pode enviar commits pelo Estúdio.`
-                  : "Escolha um repositório para abrir no Estúdio."}
+                  ? t("githubImport.pickUpToMaxFilesThe", { max: SANDBOX_FILE_LIMITS.MAX_FILES_PER_PROJECT })
+                  : t("githubImport.pickARepositoryToOpenIn")}
               </p>
             </div>
           </div>
@@ -265,36 +268,35 @@ export function GitHubImportModal({
             type="button"
             onClick={onClose}
             disabled={loading !== null}
-            aria-label="Fechar importação do GitHub"
+            aria-label={t("githubImport.closeGithubImport")}
             className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-60"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {status === undefined ? (
             <p role="status" className="text-sm text-[var(--text-muted)]">
-              Verificando conexão com o GitHub…
+              {t("githubImport.checkingTheGithubConnection")}
             </p>
           ) : status === null ? (
             <p className="text-sm text-[var(--text-secondary)]">
-              A integração com o GitHub está indisponível agora.
+              {t("githubImport.theGithubIntegrationIsUnavailableRight")}
             </p>
           ) : !status.connected ? (
             <div className="space-y-3">
               <p className="text-sm text-[var(--text-secondary)]">
-                Conecte sua conta do GitHub em Perfil profissional para importar
-                repositórios.
+                {t("githubImport.connectYourGithubAccountUnderProfessional")}
               </p>
               <Link href="/conta#portfolio" className={PRIMARY_BUTTON}>
-                Conectar GitHub
+                {t("professionalProfile.connectGithub")}
               </Link>
             </div>
           ) : !repo ? (
             <div className="space-y-2">
               <label htmlFor="github-import-search" className="sr-only">
-                Buscar repositório
+                {t("githubImport.searchRepository")}
               </label>
               <input
                 ref={searchRef}
@@ -302,16 +304,16 @@ export function GitHubImportModal({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar repositório"
+                placeholder={t("githubImport.searchRepository")}
                 className={INPUT_CLASS}
               />
               {repos === null ? (
                 <p role="status" className="py-3 text-xs text-[var(--text-muted)]">
-                  Carregando repositórios…
+                  {t("githubImport.loadingRepositories")}
                 </p>
               ) : visibleRepos.length === 0 ? (
                 <p className="py-3 text-xs text-[var(--text-secondary)]">
-                  {query ? "Nenhum repositório com esse nome." : "Nenhum repositório encontrado."}
+                  {query ? t("githubImport.noRepositoryWithThatName") : t("githubImport.noRepositoriesFound")}
                 </p>
               ) : (
                 <ul className="divide-y divide-[var(--border-subtle)] rounded-md border border-[var(--border-subtle)]">
@@ -373,7 +375,7 @@ export function GitHubImportModal({
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="github-import-root" className="text-xs font-medium text-[var(--text-secondary)]">
-                    Pasta raiz
+                    {t("githubImport.rootFolder")}
                   </label>
                   <select
                     id="github-import-root"
@@ -382,7 +384,7 @@ export function GitHubImportModal({
                     onChange={(event) => changeRoot(event.target.value)}
                     className={INPUT_CLASS}
                   >
-                    <option value="">Raiz do repositório</option>
+                    <option value="">{t("githubImport.repositoryRoot")}</option>
                     {rootOptions.map((folder) => (
                       <option key={folder} value={folder}>
                         {folder}/
@@ -392,7 +394,7 @@ export function GitHubImportModal({
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="github-import-title-input" className="text-xs font-medium text-[var(--text-secondary)]">
-                    Título no Codit
+                    {t("githubImport.titleOnCodit")}
                   </label>
                   <input
                     id="github-import-title-input"
@@ -406,8 +408,7 @@ export function GitHubImportModal({
 
               {tree?.truncated ? (
                 <p className="text-xs text-[var(--text-secondary)]">
-                  O repositório é grande e a lista foi cortada. Escolha uma pasta raiz
-                  para ver os arquivos dela.
+                  {t("githubImport.theRepositoryIsLargeAndThe")}
                 </p>
               ) : null}
 
@@ -423,7 +424,7 @@ export function GitHubImportModal({
                   </div>
                   {candidates.length === 0 ? (
                     <p className="py-3 text-xs text-[var(--text-secondary)]">
-                      Nenhum arquivo nesta pasta.
+                      {t("githubImport.noFilesInThisFolder")}
                     </p>
                   ) : (
                     <ul className="max-h-[42vh] divide-y divide-[var(--border-subtle)] overflow-y-auto rounded-md border border-[var(--border-subtle)]">
@@ -481,7 +482,7 @@ export function GitHubImportModal({
               disabled={loading !== null}
               className={SECONDARY_BUTTON}
             >
-              Trocar repositório
+              {t("githubImport.changeRepository")}
             </button>
             <button
               type="button"
@@ -489,7 +490,7 @@ export function GitHubImportModal({
               disabled={!canImport}
               className={PRIMARY_BUTTON}
             >
-              Importar {summary.files} {summary.files === 1 ? "arquivo" : "arquivos"}
+              {t("studio.import.label")} {summary.files} {summary.files === 1 ? "arquivo" : "arquivos"}
             </button>
           </div>
         ) : null}

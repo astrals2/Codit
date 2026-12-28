@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PYODIDE_BOOTSTRAP_ERROR_MESSAGE } from "@/modules/sandbox/pyodide-runner";
 import type { PythonSession } from "@/modules/sandbox/use-python-session";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 /** Progresso, saída, pergunta do `input()` e erros de um programa em Python. */
 export function PythonOutput({
@@ -13,6 +14,7 @@ export function PythonOutput({
   session: PythonSession;
   onRetry: () => void;
 }) {
+  const { t } = useI18n();
   const { running, progress, output, result } = session;
   const isPreparing =
     running && progress !== null && progress.stage !== "running";
@@ -43,11 +45,11 @@ export function PythonOutput({
         {output ? (
           <div>
             <p className="mb-1 font-sans text-[11px] text-[var(--text-secondary)]">
-              Saída
+              {t("studio.mobile.output")}
             </p>
             <pre
               role="log"
-              aria-label="Saída do programa"
+              aria-label={t("pythonOutput.programOutput")}
               className="whitespace-pre-wrap break-words rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]"
             >
               {output}
@@ -60,16 +62,15 @@ export function PythonOutput({
             role="status"
             className="font-sans text-xs text-[var(--text-secondary)]"
           >
-            Executando...
+            {t("lesson.running")}
           </p>
         ) : !result ? (
           <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 text-center font-sans">
             <p className="text-xs font-medium text-[var(--text-primary)]">
-              A saída do programa aparece aqui
+              {t("pythonOutput.theProgramOutputShowsUpHere")}
             </p>
             <p className="max-w-sm text-xs leading-relaxed text-[var(--text-secondary)]">
-              Clique em &ldquo;Executar Python&rdquo;. Se o código usar input(),
-              você responde aqui mesmo.
+              {t("pythonOutput.clickRunPythonIfTheCode")}
             </p>
           </div>
         ) : result.bootstrapError ? (
@@ -87,7 +88,7 @@ export function PythonOutput({
               </p>
             ) : null}
             <Button size="sm" onClick={onRetry}>
-              Tentar de novo
+              {t("lessonPlus.journal.retry")}
             </Button>
           </div>
         ) : result.timedOut ? (
@@ -106,7 +107,7 @@ export function PythonOutput({
         ) : result.stderr ? (
           <div>
             <p className="mb-1 font-sans text-[11px] text-[var(--status-error)]">
-              Erros e avisos
+              {t("pythonOutput.errorsAndWarnings")}
             </p>
             <pre
               role="alert"
@@ -117,17 +118,17 @@ export function PythonOutput({
           </div>
         ) : !output ? (
           <p className="font-sans text-[var(--text-secondary)]">
-            O programa terminou sem mostrar nada. Use{" "}
+            {t("pythonOutput.theProgramFinishedWithoutShowingAnything")}{" "}
             <code className="font-mono text-[var(--text-primary)]">
               print(...)
             </code>{" "}
-            para ver valores aqui.
+            {t("pythonOutput.toSeeValuesHere")}
           </p>
         ) : null}
 
         {result?.truncated && !running ? (
           <p className="font-sans text-[11px] text-[var(--accent-primary)]">
-            A saída passou de 16 KB e foi cortada.
+            {t("pythonOutput.theOutputWentOver16Kb")}
           </p>
         ) : null}
       </div>
@@ -142,6 +143,7 @@ function PythonAnswer({
   question: string;
   onAnswer: (text: string) => void;
 }) {
+  const { t } = useI18n();
   const [text, setText] = useState("");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -154,7 +156,7 @@ function PythonAnswer({
         htmlFor="codit-python-answer"
         className="block text-[11px] text-[var(--text-secondary)]"
       >
-        {question.trim() || "O programa está esperando uma resposta"}
+        {question.trim() || t("pythonOutput.theProgramIsWaitingForAn")}
       </label>
       <div className="flex items-end gap-2">
         <textarea
@@ -180,7 +182,7 @@ function PythonAnswer({
           className="min-h-9 w-full min-w-0 resize-none rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
         <Button size="sm" onClick={() => onAnswer(text)}>
-          Enviar
+          {t("messageComposer.send")}
         </Button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 /** Botões redondos de chamada: só ícone, nome acessível e dica ao passar o mouse. */
 
@@ -106,8 +107,9 @@ export function MicrophoneControl({
   devicesOpen: boolean;
   onToggleDevices: () => void;
 }) {
+  const { t } = useI18n();
   const off = !hasMicrophone || isMuted;
-  const devicesLabel = "Trocar microfone ou saída de áudio";
+  const devicesLabel = t("callControls.changeMicrophoneOrAudioOutput");
   return (
     <span className="inline-flex shrink-0 items-center rounded-full bg-white/10">
       <button
@@ -126,10 +128,10 @@ export function MicrophoneControl({
         tone={off ? "off" : "idle"}
         label={
           !hasMicrophone
-            ? "Sem microfone. Tentar de novo"
+            ? t("callControls.noMicrophoneTryAgain")
             : isMuted
-              ? "Ativar microfone"
-              : "Silenciar microfone"
+              ? t("sidebarUser.unmuteMicrophone")
+              : t("sidebarUser.muteMicrophone")
         }
         onClick={onToggleMute}
       />

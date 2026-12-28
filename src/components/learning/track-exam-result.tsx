@@ -21,6 +21,7 @@ export function TrackExamResult({
   track,
   cooldown,
   restart,
+  placement = false,
 }: {
   header: ReactNode;
   result: SubmitTrackExamRpcResult;
@@ -28,6 +29,7 @@ export function TrackExamResult({
   track: { slug: string };
   cooldown: number;
   restart: () => void;
+  placement?: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -48,8 +50,10 @@ export function TrackExamResult({
           </p>
           <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             {result.passed
-              ? t("exam.passedDetail")
-              : t("exam.failedDetail", { pass: result.pass_score })}
+              ? t(placement ? "placement.passedDetail" : "exam.passedDetail")
+              : t(placement ? "placement.failedDetail" : "exam.failedDetail", {
+                  pass: result.pass_score,
+                })}
           </p>
         </div>
       </section>
@@ -78,6 +82,7 @@ export function TrackExamResult({
         </section>
       ) : null}
 
+      {result.review.length > 0 ? (
       <section aria-labelledby="codit-exam-review" className="space-y-3">
         <h2 id="codit-exam-review" className="text-sm font-semibold text-[var(--text-primary)]">
           {t("exam.reviewTitle")}
@@ -144,14 +149,15 @@ export function TrackExamResult({
           <p className="text-xs leading-relaxed text-[var(--text-muted)]">{t("exam.failedReviewHint")}</p>
         ) : null}
       </section>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {result.passed ? (
           <Link
-            href={trackHref(track.slug)}
+            href={placement ? "/trilhas" : trackHref(track.slug)}
             className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
           >
-            {t("exam.backToTrack")}
+            {t(placement ? "lesson.seeTracks" : "exam.backToTrack")}
           </Link>
         ) : (
           <>
@@ -167,7 +173,7 @@ export function TrackExamResult({
               href={trackHref(track.slug)}
               className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
-              {t("exam.reviewTrack")}
+              {t(placement ? "exam.backToTrack" : "exam.reviewTrack")}
             </Link>
           </>
         )}

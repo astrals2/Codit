@@ -25,6 +25,9 @@ import {
   splitReply,
 } from "@/modules/ai/model-choice";
 import { checkPatch, type PatchCheck } from "@/modules/ai/patch-apply";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface PendingPatch {
   id: number;
@@ -55,10 +58,10 @@ const BUTTON =
 const PRIMARY =
   "rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] disabled:opacity-40";
 
-const SUGGESTIONS = [
-  "Explique o que este projeto faz",
-  "Procure bugs no arquivo principal",
-  "Sugira uma melhoria pequena",
+const SUGGESTIONS: readonly TranslationKey[] = [
+  "assistant.explainWhatThisProjectDoes",
+  "assistant.lookForBugsInTheMain",
+  "assistant.suggestASmallImprovement",
 ];
 
 /** Escolha salva, se ainda estiver disponível para este usuário. */
@@ -84,6 +87,7 @@ function initialSelection(
 }
 
 function Reply({ text }: { text: string }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-2">
       {splitReply(text).map((part, index) =>
@@ -98,7 +102,7 @@ function Reply({ text }: { text: string }) {
                 onClick={() => void navigator.clipboard?.writeText(part.text)}
                 className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                Copiar
+                {t("chat.action.copy")}
               </button>
             </div>
             <pre className="overflow-x-auto p-2 font-mono text-[11px]">
@@ -139,6 +143,7 @@ export function AssistantPanel({
   files,
   onApplyPatch,
 }: AssistantPanelProps) {
+  const { t } = useI18n();
   const [catalog, setCatalog] = useState<AiCatalogEntry[]>([]);
   const [credentials, setCredentials] = useState<AiCredential[]>([]);
   const [selected, setSelected] = useState<AiSelection | null>(null);
@@ -164,7 +169,7 @@ export function AssistantPanel({
       })
       .catch(() => {
         if (!cancelled)
-          setError("Não foi possível carregar os modelos disponíveis.");
+          setError(translateForScreen("assistant.couldNotLoadTheAvailableModels"));
       });
     return () => {
       cancelled = true;
@@ -203,7 +208,7 @@ export function AssistantPanel({
     const content = draft.trim();
     if (!content || busy) return;
     if (!selected) {
-      setError("Escolha um modelo antes de enviar.");
+      setError(t("assistant.pickAModelBeforeSending"));
       return;
     }
     setError(null);
@@ -268,7 +273,7 @@ export function AssistantPanel({
             ]);
           } else if (event.type === "usage") {
             note(
-              `${event.inputTokens} tokens de entrada, ${event.outputTokens} de saída`,
+              t("assistant.inputInputTokensOutputOutputTokens", { input: event.inputTokens, output: event.outputTokens }),
             );
           } else if (event.type === "error") {
             setError(describeAiError(event.code));
@@ -295,7 +300,7 @@ export function AssistantPanel({
       const state: PatchCheck = checkPatch(item.sentFiles, files, item.patch);
       failure =
         state === "conflict"
-          ? "O arquivo mudou desde o pedido. Peça uma nova proposta."
+          ? t("assistant.theFileChangedSinceYouAsked")
           : (onApplyPatch?.(item.patch, state) ?? null);
     }
     setPatches((prev) =>
@@ -334,21 +339,21 @@ export function AssistantPanel({
         {turns.length === 0 ? (
           <div className="flex flex-col items-center gap-2 pt-6 text-center">
             <OctopyBadge size={48} variant="happy" />
-            <p className="text-sm font-semibold">Sou o Octopy</p>
+            <p className="text-sm font-semibold">{t("assistant.iMOctopy")}</p>
             <p className="max-w-56 text-[var(--text-secondary)]">
               {projectId
-                ? "Pergunte sobre este projeto. Eu leio a versão salva."
-                : "Salve o projeto para eu poder ler os arquivos."}
+                ? t("assistant.askAboutThisProjectIRead")
+                : t("assistant.saveTheProjectSoICan")}
             </p>
             <div className="mt-1 flex w-full flex-col gap-1.5">
-              {SUGGESTIONS.map((text) => (
+              {SUGGESTIONS.map((key) => (
                 <button
-                  key={text}
+                  key={key}
                   type="button"
-                  onClick={() => setDraft(text)}
+                  onClick={() => setDraft(t(key))}
                   className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 text-left text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                 >
-                  {text}
+                  {t(key)}
                 </button>
               ))}
             </div>
@@ -369,7 +374,7 @@ export function AssistantPanel({
                   <Reply text={turn.content} />
                 ) : (
                   <p className="text-[var(--text-muted)]">
-                    {busy ? "Pensando..." : "Sem resposta."}
+                    {busy ? t("assistant.thinking") : t("assistant.noAnswer")}
                   </p>
                 )}
                 {turn.notes.length ? (
@@ -390,14 +395,14 @@ export function AssistantPanel({
             <p className="text-[var(--text-secondary)]">{item.patch.summary}</p>
             <details className="mt-1">
               <summary className="cursor-pointer text-[11px]">
-                Comparar conteúdo
+                {t("assistant.compareContent")}
               </summary>
-              <p className="mt-1 text-[11px] text-[var(--text-muted)]">Atual</p>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">{t("assistant.current")}</p>
               <pre className="max-h-32 overflow-auto codit-code-surface p-2 text-[11px]">
-                {files[item.patch.path] ?? "(arquivo novo)"}
+                {files[item.patch.path] ?? t("assistant.newFile")}
               </pre>
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                Proposto
+                {t("assistant.proposed")}
               </p>
               <pre className="max-h-32 overflow-auto codit-code-surface p-2 text-[11px]">
                 {item.patch.content}
@@ -416,24 +421,24 @@ export function AssistantPanel({
                   onClick={() => decide(item, true)}
                   className={PRIMARY}
                 >
-                  Aplicar
+                  {t("chat.wallpaper.apply")}
                 </button>
                 <button
                   type="button"
                   onClick={() => decide(item, false)}
                   className={BUTTON}
                 >
-                  Recusar
+                  {t("gamePlus.pair.decline")}
                 </button>
                 {!onApplyPatch ? (
                   <span className="text-[11px] text-[var(--text-muted)]">
-                    Em sessão colaborativa, copie o trecho manualmente.
+                    {t("assistant.inACollaborativeSessionCopyThe")}
                   </span>
                 ) : null}
               </div>
             ) : (
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                {item.decision === "applied" ? "Aplicado." : "Recusado."}
+                {item.decision === "applied" ? t("assistant.applied") : t("assistant.rejected")}
               </p>
             )}
           </div>
@@ -451,11 +456,11 @@ export function AssistantPanel({
       <div className="shrink-0 space-y-1.5 p-2">
         <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 focus-within:border-[var(--accent-primary)]">
           <textarea
-            aria-label="Mensagem para o assistente"
+            aria-label={t("assistant.messageToTheAssistant")}
             value={draft}
             rows={2}
             maxLength={8000}
-            placeholder="Pergunte ao Octopy"
+            placeholder={t("assistant.askOctopy")}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== "Enter" || event.shiftKey) return;
@@ -467,7 +472,7 @@ export function AssistantPanel({
           />
           <div className="flex items-center justify-between gap-2 pl-1.5">
             <span className="text-[11px] text-[var(--text-muted)]">
-              Shift+Enter quebra linha
+              {t("assistant.shiftEnterAddsALine")}
             </span>
             {busy ? (
               <button
@@ -475,7 +480,7 @@ export function AssistantPanel({
                 onClick={() => abortRef.current?.abort()}
                 className={BUTTON}
               >
-                Parar
+                {t("assistant.stop")}
               </button>
             ) : (
               <button
@@ -484,20 +489,18 @@ export function AssistantPanel({
                 onClick={() => void send()}
                 className={PRIMARY}
               >
-                Enviar
+                {t("messageComposer.send")}
               </button>
             )}
           </div>
         </div>
         <details className="text-[11px] text-[var(--text-muted)]">
           <summary className="cursor-pointer">
-            O que é enviado ao provedor
-            {excluded.length ? ` (${excluded.length} arquivo(s) fora)` : ""}
+            {t("assistant.whatIsSentToTheProvider")}
+            {excluded.length ? t("assistant.countFileSLeftOut", { count: excluded.length }) : ""}
           </summary>
           <p className="mt-1">
-            Sua mensagem e trechos dos arquivos salvos. Arquivos de ambiente e
-            chaves não são enviados; segredos reconhecidos são mascarados, sem
-            garantia de detectar todos.
+            {t("assistant.yourMessageAndExcerptsOfThe")}
           </p>
           <ul className="mt-1 max-h-24 overflow-y-auto">
             {Object.keys(files).map((path) => (
@@ -508,7 +511,7 @@ export function AssistantPanel({
                     checked={excluded.includes(path)}
                     onChange={() => toggleExcluded(path)}
                   />
-                  Não enviar {path}
+                  {t("assistant.doNotSend")} {path}
                 </label>
               </li>
             ))}

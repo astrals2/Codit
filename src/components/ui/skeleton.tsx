@@ -1,4 +1,7 @@
+"use client";
+
 import type { HTMLAttributes } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   className?: string;
@@ -23,10 +26,11 @@ export interface SkeletonListProps {
 
 export function SkeletonList({
   count = 3,
-  label = "Carregando conteúdo...",
+  label,
   compact = false,
   className = "",
 }: SkeletonListProps) {
+  const { t } = useI18n();
   return (
     <div
       role="status"
@@ -34,7 +38,7 @@ export function SkeletonList({
       aria-busy="true"
       className={`space-y-3 ${className}`.trim()}
     >
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{label ?? t("skeleton.loadingContent")}</span>
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}

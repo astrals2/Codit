@@ -21,6 +21,7 @@ import { useAuth } from "@/modules/auth/auth-provider";
 import { useVoiceCall } from "@/modules/messaging/voice-call-provider";
 import { usePresence } from "@/modules/profiles/presence-store";
 import { voicePrefsStore } from "@/modules/settings/voice-settings";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const ICONS = {
   mic: "M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm-6-3a6 6 0 0 0 12 0m-6 6v3",
@@ -115,6 +116,7 @@ function DeviceMenu({
   kind: AudioDeviceKind;
   inUse?: string | null;
 }) {
+  const { t } = useI18n();
   return (
     <div className="codit-glass-popover absolute bottom-full left-0 right-0 z-50 mb-2 max-h-64 overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.7)]">
       <AudioDeviceList kind={kind} inUse={inUse} />
@@ -122,7 +124,7 @@ function DeviceMenu({
         href="/conta#voice"
         className="mt-1 flex min-h-8 items-center rounded-md border-t border-[var(--border-subtle)] px-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
       >
-        Configurações de voz
+        {t("sidebarUser.voiceSettings")}
       </Link>
     </div>
   );
@@ -150,6 +152,7 @@ export function SidebarUserPanelView({
   onToggleMute: () => void;
   onToggleDeafen: () => void;
 }) {
+  const { t } = useI18n();
   const [openMenu, setOpenMenu] = useState<AudioDeviceKind | null>(null);
   const [failedPlateUrl, setFailedPlateUrl] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -185,7 +188,7 @@ export function SidebarUserPanelView({
   const showImage =
     plate.mode === "image" && plate.imageUrl !== failedPlateUrl;
   const showPreset = !showImage && plate.mode !== "none" && plate.preset.id !== "none";
-  const name = profile.full_name || "Estudante Codit";
+  const name = profile.full_name || t("community.studentFallback");
 
   return (
     <div
@@ -215,7 +218,7 @@ export function SidebarUserPanelView({
       ) : null}
       <Link
         href={profileHref}
-        title="Abrir meu perfil"
+        title={t("auth.goToProfile")}
         className="relative flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 transition-colors hover:bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)]"
       >
         <span className="relative">
@@ -244,8 +247,8 @@ export function SidebarUserPanelView({
         kind="input"
         icon="mic"
         active={muted}
-        label={muted ? "Ativar microfone" : "Silenciar microfone"}
-        menuLabel="Escolher microfone"
+        label={muted ? t("sidebarUser.unmuteMicrophone") : t("sidebarUser.muteMicrophone")}
+        menuLabel={t("sidebarUser.chooseMicrophone")}
         onToggle={onToggleMute}
         open={openMenu === "input"}
         onOpenChange={setOpenMenu}
@@ -256,8 +259,8 @@ export function SidebarUserPanelView({
         kind="output"
         icon="headphones"
         active={deafened}
-        label={deafened ? "Ativar áudio" : "Silenciar áudio"}
-        menuLabel="Escolher saída de áudio"
+        label={deafened ? t("sidebarUser.turnSoundOn") : t("sidebarUser.muteSound")}
+        menuLabel={t("sidebarUser.chooseSoundOutput")}
         onToggle={onToggleDeafen}
         open={openMenu === "output"}
         onOpenChange={setOpenMenu}

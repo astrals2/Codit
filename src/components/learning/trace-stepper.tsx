@@ -7,6 +7,7 @@ import {
   TRACE_MAX_STEPS,
   type ExecutionTrace,
 } from "@/modules/learning/execution-trace";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface TraceStepperProps {
   code: string;
@@ -52,6 +53,7 @@ export function TraceStepper({
   caseFailed = false,
   onClose,
 }: TraceStepperProps) {
+  const { t } = useI18n();
   const lastIndex = Math.max(0, trace.steps.length - 1);
   // Abre no fim: o aluno vê primeiro onde a execução terminou e volta a partir dali.
   const [index, setIndex] = useState(lastIndex);
@@ -101,9 +103,9 @@ export function TraceStepper({
   const statusText = trace.error
     ? trace.error.message
     : trace.timedOut
-      ? "Tempo limite excedido"
+      ? t("traceStepper.timeLimitExceeded")
       : trace.limitReached
-        ? `Parou em ${TRACE_MAX_STEPS} passos`
+        ? t("traceStepper.stoppedAtMaxSteps", { max: TRACE_MAX_STEPS })
         : `Retornou ${trace.result ?? "undefined"}`;
 
   const stackTopFirst = step ? [...step.stack].reverse() : [];
@@ -121,10 +123,10 @@ export function TraceStepper({
             id="trace-stepper-title"
             className="text-sm font-semibold text-[var(--text-primary)]"
           >
-            Passo a passo: {caseLabel}
+            {t("traceStepper.stepByStep")} {caseLabel}
           </h2>
           <p className="truncate font-mono text-xs text-[var(--text-secondary)]">
-            {trace.expression || "Execução do arquivo"}
+            {trace.expression || t("traceStepper.fileRun")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -137,7 +139,7 @@ export function TraceStepper({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar passo a passo"
+            aria-label={t("traceStepper.closeStepByStep")}
             className={CONTROL_BUTTON}
           >
             <StepIcon kind="close" />
@@ -148,23 +150,23 @@ export function TraceStepper({
       {trace.steps.length === 0 ? (
         <p className="px-3.5 py-4 text-sm text-[var(--text-secondary)]">
           {trace.error
-            ? "O código parou antes da primeira linha. Corrija o erro acima e depure de novo."
-            : "Nenhuma linha do seu código rodou para este caso. Confira se a função chamada pelo teste existe."}
+            ? t("traceStepper.theCodeStoppedBeforeTheFirst")
+            : t("traceStepper.noneOfYourCodeRanFor")}
         </p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
             <div className="flex items-center gap-1">
-              <button type="button" className={CONTROL_BUTTON} onClick={() => go(0)} disabled={index === 0} aria-label="Primeiro passo">
+              <button type="button" className={CONTROL_BUTTON} onClick={() => go(0)} disabled={index === 0} aria-label={t("traceStepper.first")}>
                 <StepIcon kind="first" />
               </button>
-              <button type="button" className={CONTROL_BUTTON} onClick={() => go(index - 1)} disabled={index === 0} aria-label="Passo anterior">
+              <button type="button" className={CONTROL_BUTTON} onClick={() => go(index - 1)} disabled={index === 0} aria-label={t("traceStepper.previous")}>
                 <StepIcon kind="prev" />
               </button>
-              <button type="button" className={CONTROL_BUTTON} onClick={() => go(index + 1)} disabled={atEnd} aria-label="Próximo passo">
+              <button type="button" className={CONTROL_BUTTON} onClick={() => go(index + 1)} disabled={atEnd} aria-label={t("lesson.explainer.next")}>
                 <StepIcon kind="next" />
               </button>
-              <button type="button" className={CONTROL_BUTTON} onClick={() => go(lastIndex)} disabled={atEnd} aria-label="Último passo">
+              <button type="button" className={CONTROL_BUTTON} onClick={() => go(lastIndex)} disabled={atEnd} aria-label={t("traceStepper.lastStep")}>
                 <StepIcon kind="last" />
               </button>
             </div>
@@ -174,19 +176,19 @@ export function TraceStepper({
               max={lastIndex}
               value={index}
               onChange={(event) => go(Number(event.target.value))}
-              aria-label="Linha do tempo da execução"
-              aria-valuetext={`Passo ${index + 1} de ${trace.steps.length}, linha ${step?.line ?? "-"}`}
+              aria-label={t("traceStepper.runTimeline")}
+              aria-valuetext={t("traceStepper.stepStepOfTotalLineLine", { step: index + 1, total: trace.steps.length, line: step?.line ?? "-" })}
               className="min-w-32 flex-1 accent-[var(--accent-primary)]"
             />
             <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-              Passo {index + 1}/{trace.steps.length} · linha {step?.line ?? "-"}
+              {t("traceStepper.step")} {index + 1}/{trace.steps.length} · {t("traceStepper.line")} {step?.line ?? "-"}
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <ol
               ref={codeRef}
-              aria-label="Código com a linha atual destacada"
+              aria-label={t("traceStepper.codeWithTheCurrentLineHighlighted")}
               className="relative max-h-80 overflow-auto codit-code-surface bg-[var(--bg-code)] py-2 font-mono text-xs leading-6 md:border-r md:border-[var(--border-subtle)]"
             >
               {lines.map((text, lineIndex) => {
@@ -233,10 +235,10 @@ export function TraceStepper({
             <div className="divide-y divide-[var(--border-subtle)] text-xs">
               <div className="space-y-2 p-3.5">
                 <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Variáveis neste passo
+                  {t("traceStepper.variablesAtThisStep")}
                 </h3>
                 {variables.length === 0 ? (
-                  <p className="text-[var(--text-muted)]">Nenhuma variável definida ainda.</p>
+                  <p className="text-[var(--text-muted)]">{t("traceStepper.noVariablesDefinedYet")}</p>
                 ) : (
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono">
                     {variables.map(([name, value]) => {
@@ -252,7 +254,7 @@ export function TraceStepper({
                           >
                             {value}
                             {isChanged && index > 0 ? (
-                              <span className="sr-only"> (mudou neste passo)</span>
+                              <span className="sr-only"> {t("traceStepper.changedInThisStep")}</span>
                             ) : null}
                           </dd>
                         </div>
@@ -264,7 +266,7 @@ export function TraceStepper({
 
               <div className="space-y-2 p-3.5">
                 <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Pilha de chamadas
+                  {t("traceStepper.callStack")}
                 </h3>
                 <ol className="space-y-1 font-mono">
                   {stackTopFirst.map((frame, frameIndex) => (
@@ -272,7 +274,7 @@ export function TraceStepper({
                       key={`${frame}-${frameIndex}`}
                       className={frameIndex === 0 ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"}
                     >
-                      {frame === "global" ? "código principal" : `${frame}()`}
+                      {frame === "global" ? t("traceStepper.mainCode") : `${frame}()`}
                     </li>
                   ))}
                 </ol>
@@ -280,21 +282,21 @@ export function TraceStepper({
 
               <div className="space-y-2 p-3.5">
                 <h3 className="text-xs font-semibold text-[var(--text-primary)]">
-                  Saída até aqui
+                  {t("traceStepper.outputSoFar")}
                 </h3>
                 {outputSoFar ? (
                   <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-2 font-mono text-[var(--text-primary)]">
                     {outputSoFar}
                   </pre>
                 ) : (
-                  <p className="text-[var(--text-muted)]">Nada impresso ainda.</p>
+                  <p className="text-[var(--text-muted)]">{t("traceStepper.nothingPrinted")}</p>
                 )}
               </div>
             </div>
           </div>
 
           <p className="border-t border-[var(--border-subtle)] px-3.5 py-2 text-[11px] text-[var(--text-muted)]">
-            Use as setas do teclado para avançar e voltar. Os números à esquerda contam quantas vezes cada linha rodou.
+            {t("traceStepper.useTheArrowKeysToGo")}
           </p>
         </>
       )}

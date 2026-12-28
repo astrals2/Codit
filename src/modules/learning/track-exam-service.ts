@@ -85,6 +85,33 @@ export async function submitTrackExam(
   return parsed.data;
 }
 
+/** Nivelamento: mesmas questões da mini prova, antes das lições. Só abre níveis. */
+export async function getTrackPlacement(
+  trackId: string,
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<GetTrackExamRpcResult> {
+  const { data, error } = await client.rpc("get_track_placement", { p_track_id: trackId });
+  if (error) throw toLearningRpcError(error, "Não foi possível carregar o nivelamento.");
+  const parsed = examSchema.safeParse(data);
+  if (!parsed.success) throw toLearningRpcError(null, "O nivelamento veio num formato inesperado.");
+  return parsed.data;
+}
+
+export async function submitTrackPlacement(
+  trackId: string,
+  answers: readonly number[],
+  client: CoditSupabaseClient = requireSupabaseClient(),
+): Promise<SubmitTrackExamRpcResult> {
+  const { data, error } = await client.rpc("submit_track_placement", {
+    p_track_id: trackId,
+    p_answers: [...answers],
+  });
+  if (error) throw toLearningRpcError(error, "Não foi possível enviar o nivelamento.");
+  const parsed = submitSchema.safeParse(data);
+  if (!parsed.success) throw toLearningRpcError(null, "O resultado do nivelamento veio num formato inesperado.");
+  return parsed.data;
+}
+
 /** Segundos até poder tentar de novo (0 quando já pode). */
 export function secondsUntilRetry(retryAfter: string | null, now: number = Date.now()): number {
   if (!retryAfter) return 0;
@@ -95,4 +122,8 @@ export function secondsUntilRetry(retryAfter: string | null, now: number = Date.
 
 export function buildExamPath(trackSlug: string): string {
   return `/trilhas/prova?trilha=${encodeURIComponent(trackSlug)}`;
+}
+
+export function buildPlacementPath(trackSlug: string): string {
+  return `${buildExamPath(trackSlug)}&nivelamento=1`;
 }

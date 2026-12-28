@@ -180,4 +180,20 @@ describe("sandbox-files", () => {
       ]),
     ).toThrow(SandboxFileImportError);
   });
+
+  it("executa o arquivo principal de projeto sem index.html, em vez de mostrá-lo como página", () => {
+    const js = 'console.log("oi");';
+    expect(compileProjectFilesToSource("javascript", { "main.js": js }, "main.js")).toBe(js);
+    expect(compileProjectFilesToSource("css", { "tema.css": "p{color:red}" }, "tema.css")).toBe("p{color:red}");
+    const web = compileProjectFilesToSource("html_css_js", { "main.js": js, "styles.css": "p{}" }, "main.js");
+    expect(web).toContain(`<script data-codit-file="main.js">\n${js}`);
+    expect(web).toContain("p{}");
+    // Com página própria, só roda o que ela pede, uma vez.
+    const page = compileProjectFilesToSource(
+      "html_css_js",
+      { "index.html": '<script src="main.js"></script>', "main.js": js },
+      "main.js",
+    );
+    expect(page.split(js)).toHaveLength(2);
+  });
 });

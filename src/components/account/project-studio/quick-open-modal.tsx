@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 interface QuickOpenModalProps {
   open: boolean;
@@ -20,6 +21,7 @@ export function QuickOpenModal({
   onSelectFile,
   onClose,
 }: QuickOpenModalProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -72,7 +74,7 @@ export function QuickOpenModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Abrir arquivo rapidamente"
+      aria-label={t("quickOpen.openFileQuickly")}
       className="fixed inset-0 z-[70] flex items-start justify-center bg-black/55 px-4 pt-16"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -94,19 +96,19 @@ export function QuickOpenModal({
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Ir para arquivo... (digite o nome)"
-            aria-label="Buscar arquivo do projeto"
+            placeholder={t("studio.quickOpen.placeholder")}
+            aria-label={t("quickOpen.searchProjectFile")}
             className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
         </div>
         <ul
           role="listbox"
-          aria-label="Resultados de arquivos"
+          aria-label={t("quickOpen.fileResults")}
           className="max-h-64 overflow-y-auto p-1"
         >
           {filtered.length === 0 ? (
             <li className="px-3 py-4 text-center font-mono text-xs text-[var(--text-muted)]">
-              Nenhum arquivo encontrado.
+              {t("studio.quickOpen.empty")}
             </li>
           ) : (
             filtered.map((path, index) => {

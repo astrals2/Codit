@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   CompeteSignInGate,
@@ -17,6 +18,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { CodeDuelPanel } from "@/components/learning/code-duel-panel";
 import { LeaguePanel } from "@/components/gamification/league-panel";
@@ -24,12 +26,10 @@ import { PairStreakCard } from "@/components/gamification/pair-streak-card";
 import { ConceptMasteryPanel } from "@/components/learning/concept-mastery-panel";
 import { LearningAnalyticsDrawer } from "@/components/learning/learning-analytics-drawer";
 import { LearningPath } from "@/components/learning/learning-path";
-import {
-  QuickPracticeModal,
-  type QuickPracticeTarget,
-} from "@/components/learning/quick-practice-modal";
+import type { QuickPracticeTarget } from "@/components/learning/quick-practice-modal";
 import { FirstStepsCard } from "@/components/onboarding/first-steps-card";
 import { UserAvatar } from "@/components/social/user-avatar";
+import { importWithRetry } from "@/lib/lazy-import";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -67,6 +67,15 @@ import {
   sortTutorialFirst,
   type TrackUnlockMap,
 } from "@/modules/learning/track-unlock";
+
+// O editor só é baixado ao abrir uma revisão ou o desafio do dia.
+const QuickPracticeModal = dynamic(
+  () =>
+    importWithRetry(() => import("@/components/learning/quick-practice-modal")).then(
+      (module) => module.QuickPracticeModal,
+    ),
+  { ssr: false },
+);
 
 type LearningTab = "path" | "practice" | "compete" | "progress";
 
@@ -331,41 +340,19 @@ export function TracksOverview() {
   const signInPrompt = (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
       <div className="flex min-w-0 items-center gap-3">
-        <OctopyBadge
-          size={32}
-          variant="coding"
-          className="shrink-0 rounded-md"
-        />
-        <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-          Entre na sua conta para salvar progresso, acumular XP, manter sua
-          sequência diária e desbloquear badges no perfil.
+        <OctopyBadge size={32} variant="coding" className="shrink-0 rounded-md" />
+        <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+          {t("learning.guest.prompt")}
         </p>
       </div>
-      <Link
-        href="/auth"
-        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
-      >
-        Entrar para salvar XP
-      </Link>
+      <ButtonLink href={learningAuthHref("/trilhas")} variant="secondary">
+        {t("learning.guest.signup")}
+      </ButtonLink>
     </div>
   );
 
   const practiceCount =
     dueReviews.length + (dailyChallenge && !dailyChallenge.completedToday ? 1 : 0);
-
-  // Trilhas só com conta; depois do login o aluno começa pelo tutorial.
-  if (isConfigured && !isAuthLoading && !user) {
-    return (
-      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
-        <EmptyStateCard
-          headingLevel={1}
-          title={t("learning.gate.title")}
-          description={t("learning.gate.detail")}
-          action={{ label: t("learning.gate.cta"), href: learningAuthHref() }}
-        />
-      </main>
-    );
-  }
 
   return (
     <main className="flex w-full flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -397,7 +384,7 @@ export function TracksOverview() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={currentStreak > 0 ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"}>
                   <path d="M12 2c.6 3.2 2.4 5 4.2 6.9C18 10.8 19.5 12.7 19.5 15.5A7.5 7.5 0 0 1 4.5 15.5c0-2.3 1-4 2.4-5.5.3 1.6 1.2 2.7 2.4 3.2C9 9 10.4 5.3 12 2Z" />
                 </svg>
-                <span className="codit-num">{currentStreak}</span>
+                <span className="codit-num">{profile ? currentStreak : "–"}</span>
                 <span className="sr-only">{t("learning.stats.streak")}</span>
               </button>
               <button
@@ -409,7 +396,7 @@ export function TracksOverview() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="text-[var(--status-warning)]">
                   <path d="M13 2 4.1 12.7a.6.6 0 0 0 .5 1h6.4l-1 8.3L18.9 11.3a.6.6 0 0 0-.5-1H12z" />
                 </svg>
-                <span className="codit-num">{xpTotal}</span>
+                <span className="codit-num">{profile ? xpTotal : "–"}</span>
                 <span className="text-xs font-medium text-[var(--text-muted)]">XP</span>
               </button>
             </>
@@ -463,15 +450,16 @@ export function TracksOverview() {
       >
         {tab === "path" ? (
           <>
-            {!user && !isAuthLoading ? signInPrompt : null}
+            {/* Entra junto com as trilhas: antes disso empurraria o esqueleto. */}
+            {!user && !isAuthLoading && !loading ? signInPrompt : null}
             {!continueTarget && !loading ? (
               <FirstStepsCard completedLessonsCount={totalCompletedLessons} />
             ) : null}
 
             {!isConfigured ? (
               <EmptyStateCard
-                title="Supabase não configurado"
-                description="Configure as variáveis do Supabase em .env.local para carregar o catálogo de trilhas."
+                title={t("publicProfile.supabaseIsNotConfigured")}
+                description={t("tracksOverview.setTheSupabaseVariablesInEnv")}
               />
             ) : loading ? (
               <SkeletonList count={3} label={t("learning.loadingTracks")} />
@@ -614,7 +602,7 @@ export function TracksOverview() {
                               }
                               className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                             >
-                              Revisar
+                              {t("lessonPlus.journal.review")}
                             </button>
                           </li>
                         ))}
@@ -710,18 +698,17 @@ export function TracksOverview() {
                         id="codit-friends-weekly-ranking-title"
                         className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
                       >
-                        Ranking semanal entre amigos
+                        {t("tracksOverview.weeklyRankingAmongFriends")}
                       </h2>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        XP conquistado nos últimos 7 dias apenas entre você e seus
-                        amigos aceitos.
+                        {t("tracksOverview.xpEarnedInTheLast7")}
                       </p>
                     </div>
                     <Link
                       href="/comunidade"
                       className="text-xs text-[var(--text-secondary)] underline-offset-4 transition-colors hover:text-[var(--text-primary)] hover:underline"
                     >
-                      Gerenciar amigos
+                      {t("chat.sidebar.manageFriends")}
                     </Link>
                   </div>
 
@@ -753,13 +740,13 @@ export function TracksOverview() {
                               </Link>
                               {row.is_self ? (
                                 <span className="rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--accent-primary)]">
-                                  Você
+                                  {t("gamePlus.pair.you")}
                                 </span>
                               ) : null}
                             </div>
                             <p className="truncate font-mono text-[11px] text-[var(--text-muted)]">
                               @{row.username} · {row.current_streak}{" "}
-                              {row.current_streak === 1 ? "dia" : "dias"} de sequência
+                              {t(row.current_streak === 1 ? "tracksOverview.day" : "tracksOverview.days")} {t("tracksOverview.streak")}
                             </p>
                           </div>
                         </div>
@@ -778,14 +765,14 @@ export function TracksOverview() {
 
                   {friendsRanking.length === 1 ? (
                     <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/30 px-4 py-2.5 text-xs text-[var(--text-secondary)] sm:px-5">
-                      Adicione colegas na{" "}
+                      {t("tracksOverview.addClassmatesInThe")}{" "}
                       <Link
                         href="/comunidade"
                         className="font-medium text-[var(--accent-primary)] hover:underline"
                       >
-                        Comunidade
+                        {t("nav.community")}
                       </Link>{" "}
-                      para comparar seu progresso semanal.
+                      {t("tracksOverview.toCompareYourWeeklyProgress")}
                     </div>
                   ) : null}
                 </section>
@@ -889,23 +876,22 @@ export function TracksOverview() {
                         id="codit-learning-analytics-title"
                         className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
                       >
-                        Analytics de Aprendizado (TCC)
+                        {t("tracksOverview.learningAnalyticsFinalProject")}
                       </h2>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                        Tentativas, tempo de execução, dicas do Octopy e conclusão por
-                        lição.
+                        {t("tracksOverview.attemptsRunTimeOctopyHintsAnd")}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--accent-primary)]">
-                        {analytics.completion_rate_percent}% concluído
+                        {analytics.completion_rate_percent}{t("learningAnalytics.finished")}
                       </span>
                       <button
                         type="button"
                         onClick={() => setAnalyticsDrawerOpen(true)}
                         className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                       >
-                        Ver funil por lição
+                        {t("learning.viewFunnel")}
                       </button>
                     </div>
                   </div>
@@ -913,7 +899,7 @@ export function TracksOverview() {
                   <div className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Tentativas
+                        {t("analytics.attempts")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                         {analytics.total_attempts}
@@ -921,7 +907,7 @@ export function TracksOverview() {
                     </div>
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Aprovações
+                        {t("tracksOverview.passes")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--status-success)]">
                         {analytics.passed_attempts}
@@ -929,7 +915,7 @@ export function TracksOverview() {
                     </div>
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Tempo médio
+                        {t("learningAnalytics.averageTime")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
                         {analytics.avg_execution_ms}ms
@@ -937,10 +923,10 @@ export function TracksOverview() {
                     </div>
                     <div className="px-4 py-3">
                       <p className="text-xs text-[var(--text-muted)]">
-                        Maior dica Octopy
+                        {t("tracksOverview.topOctopyHint")}
                       </p>
                       <p className="mt-1 font-mono text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-                        Nível {analytics.max_hint_level_used}
+                        {t("classroom.lessons.level")} {analytics.max_hint_level_used}
                       </p>
                     </div>
                   </div>
@@ -957,11 +943,13 @@ export function TracksOverview() {
           onClose={() => setAnalyticsDrawerOpen(false)}
         />
       ) : null}
-      <QuickPracticeModal
-        target={practiceTarget}
-        onClose={() => setPracticeTarget(null)}
-        onCompleted={reloadRetentionWidgets}
-      />
+      {practiceTarget ? (
+        <QuickPracticeModal
+          target={practiceTarget}
+          onClose={() => setPracticeTarget(null)}
+          onCompleted={reloadRetentionWidgets}
+        />
+      ) : null}
     </main>
   );
 }

@@ -393,7 +393,7 @@ export function MessageThreadPanel({
           <button
             type="button"
             onClick={onBackToList}
-            aria-label="Voltar para conversas"
+            aria-label={t("messageThread.backToConversations")}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] md:hidden"
           >
             <svg
@@ -438,16 +438,16 @@ export function MessageThreadPanel({
             </h2>
             <p className="truncate text-[11px] text-[var(--text-secondary)]">
               {selectedSummary.conversation.kind === "group"
-                ? `${selectedSummary.activeMemberCount}/${MAX_GROUP_MEMBERS} participantes · voz, vídeo e tela`
+                ? t("messageThread.countMaxPeopleVoiceVideoAnd", { count: selectedSummary.activeMemberCount, max: MAX_GROUP_MEMBERS })
                 : selectedSummary.directPeer
                   ? `@${selectedSummary.directPeer.username} · ${
                       selectedSummary.isDirectFriendActive
                         ? (formatLastSeenLabel(
                             selectedSummary.directPeer.last_seen_at,
-                          ) ?? "Amigo no Codit")
-                        : "Amizade encerrada"
+                          ) ?? t("messageThread.friendOnCodit"))
+                        : t("messageThread.friendshipEnded")
                     }`
-                  : "Conversa direta"}
+                  : t("messageThread.directConversation")}
             </p>
             {selectedSummary.conversation.kind !== "group" &&
             selectedSummary.directPeer ? (
@@ -463,7 +463,7 @@ export function MessageThreadPanel({
               onClick={() => void onLeaveVoiceCall()}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-3 py-1.5 text-xs font-semibold text-[var(--status-voice-fg)] hover:opacity-90"
             >
-              Sair da chamada
+              {t("messageThread.leaveTheCall")}
             </button>
           ) : (
             <>
@@ -474,10 +474,10 @@ export function MessageThreadPanel({
                 }
                 onClick={() => onJoinVoiceCall()}
                 title={
-                  ongoingCall ? "Entrar na chamada" : "Iniciar chamada de voz"
+                  ongoingCall ? t("messageThread.joinTheCall") : t("messageThread.startVoiceCall")
                 }
                 aria-label={
-                  ongoingCall ? "Entrar na chamada" : "Iniciar chamada de voz"
+                  ongoingCall ? t("messageThread.joinTheCall") : t("messageThread.startVoiceCall")
                 }
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-[var(--status-voice)] px-2.5 py-1.5 text-xs font-semibold text-[var(--status-voice-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
@@ -496,9 +496,9 @@ export function MessageThreadPanel({
                 </svg>
                 <span className="hidden sm:inline">
                   {isJoiningCall
-                    ? "Conectando..."
+                    ? t("connect.phone.submitting")
                     : ongoingCall
-                      ? "Entrar"
+                      ? t("nav.route.auth")
                       : "Voz"}
                 </span>
               </button>
@@ -511,13 +511,13 @@ export function MessageThreadPanel({
                 onClick={() => onJoinVoiceCall({ withVideo: true })}
                 title={
                   ongoingCall
-                    ? "Entrar na chamada com vídeo"
-                    : "Iniciar chamada de vídeo"
+                    ? t("messageThread.joinTheCallWithVideo")
+                    : t("messageThread.startVideoCall")
                 }
                 aria-label={
                   ongoingCall
-                    ? "Entrar na chamada com vídeo"
-                    : "Iniciar chamada de vídeo"
+                    ? t("messageThread.joinTheCallWithVideo")
+                    : t("messageThread.startVideoCall")
                 }
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-55 sm:px-3.5"
               >
@@ -535,7 +535,7 @@ export function MessageThreadPanel({
                   <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
                   <rect x="2" y="6" width="14" height="12" rx="2" />
                 </svg>
-                <span className="hidden sm:inline">Vídeo</span>
+                <span className="hidden sm:inline">{t("globalCallOverlay.video")}</span>
               </button>
             </>
           )}
@@ -545,11 +545,11 @@ export function MessageThreadPanel({
               ref={headerMenuTriggerRef}
               type="button"
               onClick={() => setHeaderMenuOpen((prev) => !prev)}
-              aria-label="Mais opções da conversa"
+              aria-label={t("messageThread.moreConversationOptions")}
               aria-haspopup="menu"
               aria-expanded={headerMenuOpen}
               aria-controls="codit-thread-header-menu"
-              title="Mais opções da conversa"
+              title={t("messageThread.moreConversationOptions")}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border transition-colors ${
                 headerMenuOpen
                   ? "border-[var(--accent-primary)] bg-accent-soft text-[var(--accent-primary-hover)]"
@@ -578,7 +578,7 @@ export function MessageThreadPanel({
                 ref={headerMenuRef}
                 id="codit-thread-header-menu"
                 role="menu"
-                aria-label="Opções da conversa"
+                aria-label={t("messageThread.conversationOptions")}
                 onKeyDown={handleHeaderMenuKeyDown}
                 className="absolute right-0 top-full z-30 mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg"
               >
@@ -611,7 +611,7 @@ export function MessageThreadPanel({
                     <path d="m21 21-4.3-4.3" />
                   </svg>
                   <span>
-                    {searchOpen ? "Fechar busca" : "Buscar na conversa"}
+                    {searchOpen ? t("messageThread.closeSearch") : t("messageThread.searchInTheConversation")}
                   </span>
                 </button>
 
@@ -717,8 +717,8 @@ export function MessageThreadPanel({
                     )}
                     <span>
                       {isConversationMuted
-                        ? "Reativar notificações"
-                        : "Silenciar notificações"}
+                        ? t("messageThread.turnNotificationsBackOn")
+                        : t("messageThread.muteNotifications")}
                     </span>
                   </button>
                 ) : null}
@@ -731,7 +731,7 @@ export function MessageThreadPanel({
                       setHeaderMenuOpen(false);
                       onOpenMembersModal();
                     }}
-                    aria-label="Gerenciar membros do grupo"
+                    aria-label={t("messageThread.manageGroupMembers")}
                     className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
                   >
                     <svg
@@ -752,7 +752,7 @@ export function MessageThreadPanel({
                       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
                     <span>
-                      Membros ({selectedSummary.activeMemberCount}/
+                      {t("groupMembers.members")} ({selectedSummary.activeMemberCount}/
                       {MAX_GROUP_MEMBERS})
                     </span>
                   </button>
@@ -779,7 +779,7 @@ export function MessageThreadPanel({
                         <circle cx="12" cy="8" r="4" />
                         <path d="M20 21a8 8 0 0 0-16 0" />
                       </svg>
-                      <span>Ver perfil</span>
+                      <span>{t("studioPlus.publicPage.viewProfile")}</span>
                     </Link>
 
                     <button
@@ -797,7 +797,7 @@ export function MessageThreadPanel({
                           blockUserId: selectedSummary.directPeer.id,
                         });
                       }}
-                      aria-label="Denunciar ou bloquear usuário"
+                      aria-label={t("messageThread.reportOrBlockUser")}
                       className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10"
                     >
                       <svg
@@ -816,7 +816,7 @@ export function MessageThreadPanel({
                         <path d="M12 8v4" />
                         <path d="M12 16h.01" />
                       </svg>
-                      <span>Moderar</span>
+                      <span>{t("messageThread.moderate")}</span>
                     </button>
                   </>
                 ) : null}
@@ -836,12 +836,12 @@ export function MessageThreadPanel({
               )
             }
             className="min-w-0 flex-1 truncate text-left text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            aria-label="Ir para a mensagem fixada"
+            aria-label={t("messageThread.goToThePinnedMessage")}
           >
             <span className="mr-1.5 font-semibold text-[var(--text-primary)]">
-              Fixada
+              {t("messageThread.pinned")}
             </span>
-            {selectedSummary.conversation.pinned_preview ?? "Mensagem fixada"}
+            {selectedSummary.conversation.pinned_preview ?? t("messageThread.pinnedMessage")}
           </button>
           {selectedSummary.canSendMessages ? (
             <button
@@ -849,7 +849,7 @@ export function MessageThreadPanel({
               onClick={() => onPinMessage(null)}
               className="shrink-0 font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
             >
-              Desafixar
+              {t("chat.action.unpin")}
             </button>
           ) : null}
         </div>
@@ -968,8 +968,8 @@ export function MessageThreadPanel({
                   {selectedSummary.displayTitle}
                 </p>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Grupo Codit · {selectedSummary.activeMemberCount} de{" "}
-                  {MAX_GROUP_MEMBERS} pessoas · Voz e compartilhamento de tela
+                  {t("messageThread.coditGroup")} · {selectedSummary.activeMemberCount} de{" "}
+                  {MAX_GROUP_MEMBERS} {t("messageThread.peopleVoiceAndScreenSharing")}
                 </p>
               </div>
               <button
@@ -977,7 +977,7 @@ export function MessageThreadPanel({
                 onClick={onOpenMembersModal}
                 className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
               >
-                Ver participantes
+                {t("messageThread.seeParticipants")}
               </button>
             </>
           ) : (
@@ -1009,7 +1009,7 @@ export function MessageThreadPanel({
                   href={`/comunidade/perfil?u=${encodeURIComponent(selectedSummary.directPeer.username)}`}
                   className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                 >
-                  Ver perfil
+                  {t("studioPlus.publicPage.viewProfile")}
                 </Link>
               ) : null}
             </>
@@ -1025,8 +1025,8 @@ export function MessageThreadPanel({
               className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:opacity-60"
             >
               {loadingOlderMessages
-                ? "Carregando mensagens anteriores..."
-                : "Carregar mensagens anteriores"}
+                ? t("messageThread.loadingEarlierMessages")
+                : t("messageThread.loadEarlierMessages")}
             </button>
           </div>
         ) : null}
@@ -1035,7 +1035,7 @@ export function MessageThreadPanel({
           <SkeletonList
             count={3}
             compact
-            label="Carregando mensagens..."
+            label={t("messageThread.loadingMessages")}
             className="py-4"
           />
         ) : threadStatus === "failed" && messages.length === 0 ? (
@@ -1050,7 +1050,7 @@ export function MessageThreadPanel({
         ) : messages.length === 0 && sendingMessages.length + pendingMessages.length === 0 ? (
           <div className="flex justify-center py-6">
             <span className="codit-chat-float text-center text-xs text-[var(--text-secondary)]">
-              Envie um oi ou comece uma chamada de voz acima!
+              {t("messageThread.sayHiOrStartAVoice")}
             </span>
           </div>
         ) : (
@@ -1197,7 +1197,7 @@ export function MessageThreadPanel({
                       onOpenReport({
                         targetType: "message",
                         targetId: message.id,
-                        targetLabel: `Mensagem de ${sender?.full_name ?? "Participante"}`,
+                        targetLabel: t("messageThread.messageFromName", { name: sender?.full_name ?? "Participante" }),
                         blockUserId: message.sender_id,
                       }),
                   },
@@ -1350,7 +1350,7 @@ export function MessageThreadPanel({
                     !prevSameSender &&
                     selectedSummary.conversation.kind === "group" ? (
                       <p className="codit-chat-float px-2 text-[11px] font-semibold text-[var(--text-secondary)]">
-                        {sender?.full_name ?? "Participante"}{" "}
+                        {sender?.full_name ?? t("discussion.anonymous")}{" "}
                         {sender?.username ? (
                           <span className="font-mono opacity-80">
                             @{sender.username}
@@ -1376,12 +1376,12 @@ export function MessageThreadPanel({
                       >
                         <p className="truncate font-semibold text-[var(--accent-primary-hover)]">
                           {replyTo.isDeleted
-                            ? "Mensagem original"
-                            : (replyTo.senderName ?? "Participante")}
+                            ? t("messageThread.originalMessage")
+                            : (replyTo.senderName ?? t("discussion.anonymous"))}
                         </p>
                         <p className="truncate text-[var(--text-secondary)]">
                           {replyTo.isDeleted
-                            ? "[Mensagem removida]"
+                            ? t("messageThread.messageRemoved")
                             : replyTo.content}
                         </p>
                       </button>
@@ -1425,6 +1425,7 @@ export function MessageThreadPanel({
                           language={meta?.language ?? "javascript"}
                           filename={meta?.filename}
                           compact
+                          userId={userId}
                         />
                       </>
                     ) : message.message_type === "image" ? (
@@ -1491,16 +1492,16 @@ export function MessageThreadPanel({
                               ? (SANDBOX_LANGUAGE_LABELS[
                                   meta.project_language
                                 ] ?? meta.project_language)
-                              : "Mini-projeto"}
+                              : t("messageThread.miniProject")}
                           </span>
                           <span className="text-[11px] font-semibold text-[var(--accent-primary-hover)]">
                             {loadingSharedProjectId === meta?.project_id
-                              ? "Abrindo..."
-                              : "Abrir preview"}
+                              ? t("callPlus.code.opening")
+                              : t("messageThread.openPreview")}
                           </span>
                         </div>
                         <p className="mt-1.5 text-sm font-bold text-[var(--text-primary)]">
-                          {meta?.project_title ?? "Mini-projeto Sandbox"}
+                          {meta?.project_title ?? t("messageThread.sandboxMiniProject")}
                         </p>
                         {meta?.project_description ? (
                           <p className="mt-0.5 line-clamp-2 text-xs text-[var(--text-secondary)]">
@@ -1552,7 +1553,7 @@ export function MessageThreadPanel({
                               onSaveEdit(message.id);
                             }
                           }}
-                          aria-label="Editar texto da mensagem"
+                          aria-label={t("messageThread.editMessageText")}
                           className="w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-sm text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                         />
                         <div className="flex items-center justify-end gap-1.5">
@@ -1562,14 +1563,14 @@ export function MessageThreadPanel({
                             onClick={onCancelEdit}
                             className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                           >
-                            Cancelar
+                            {t("common.cancel")}
                           </button>
                           <button
                             type="submit"
                             disabled={savingEdit || !editingDraft.trim()}
                             className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50"
                           >
-                            {savingEdit ? "Salvando..." : "Salvar"}
+                            {savingEdit ? t("common.saving") : t("chat.action.save")}
                           </button>
                         </div>
                       </form>

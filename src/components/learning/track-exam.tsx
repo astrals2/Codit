@@ -21,8 +21,10 @@ import { useI18n } from "@/modules/i18n/i18n-provider";
 import { getLessonLanguageMeta } from "@/modules/learning/lesson-language-meta";
 import {
   getTrackExam,
+  getTrackPlacement,
   secondsUntilRetry,
   submitTrackExam,
+  submitTrackPlacement,
 } from "@/modules/learning/track-exam-service";
 
 type ExamTrack = Pick<TrackRow, "id" | "slug" | "title" | "language">;
@@ -49,10 +51,14 @@ function useCountdown(retryAfter: string | null): number {
   return seconds;
 }
 
-/** Mini prova do fim da trilha (`/trilhas/prova?trilha=<slug>`). */
+/**
+ * Mini prova do fim da trilha (`/trilhas/prova?trilha=<slug>`) ou, com
+ * `&nivelamento=1`, a mesma prova antes das lições, só para abrir níveis.
+ */
 export function TrackExam() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("trilha")?.trim() ?? "";
+  const placement = searchParams.get("nivelamento") === "1";
   const { user, isLoading: isAuthLoading } = useAuth();
   const { t } = useI18n();
   const userId = user?.id ?? null;
@@ -83,7 +89,7 @@ export function TrackExam() {
           if (!cancelled) setLoaded({ slug, track: null, exam: null, error: null });
           return;
         }
-        const exam = await getTrackExam(track.id, client);
+        const exam = await (placement ? getTrackPlacement : getTrackExam)(track.id, client);
         if (!cancelled) {
           setLoaded({ slug, track: track as ExamTrack, exam, error: null });
           setAnswers(exam.questions.map(() => null));
@@ -103,7 +109,7 @@ export function TrackExam() {
     return () => {
       cancelled = true;
     };
-  }, [slug, userId, isAuthLoading, t]);
+  }, [slug, placement, userId, isAuthLoading, t]);
 
   const retryAfter = result?.retry_after ?? loaded?.exam?.retry_after ?? null;
   const cooldown = useCountdown(retryAfter);
@@ -130,7 +136,7 @@ export function TrackExam() {
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           headingLevel={1}
-          title={t("exam.signInTitle")}
+          title={t(placement ? "placement.signInTitle" : "exam.signInTitle")}
           description={t("exam.signInDetail")}
           action={{ label: t("exam.signIn"), href: "/auth" }}
           secondaryAction={{ label: t("exam.backToTrack"), href: trackHref(slug) }}
@@ -167,7 +173,7 @@ export function TrackExam() {
         <EmptyStateCard
           headingLevel={1}
           title={t("lesson.locked.title")}
-          description={t("exam.lockedDetail")}
+          description={t(placement ? "placement.previousFirst" : "exam.lockedDetail")}
           action={{ label: t("exam.backToTrack"), href: trackHref(track.slug) }}
         />
       </main>
@@ -187,7 +193,23 @@ export function TrackExam() {
     );
   }
 
-  if (exam.lessons_completed < exam.lessons_total) {
+  if (placement && exam.passed) {
+    return (
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+        <EmptyStateCard
+          headingLevel={1}
+          title={t("placement.alreadyTitle")}
+          description={t("placement.alreadyDetail", {
+            score: exam.best_score ?? exam.pass_score,
+            total: exam.question_count,
+          })}
+          action={{ label: t("lesson.seeTracks"), href: "/trilhas" }}
+        />
+      </main>
+    );
+  }
+
+  if (!placement && exam.lessons_completed < exam.lessons_total) {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
@@ -213,7 +235,7 @@ export function TrackExam() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const response = await submitTrackExam(
+      const response = await (placement ? submitTrackPlacement : submitTrackExam)(
         track.id,
         answers.map((value) => value ?? -1),
       );
@@ -243,7 +265,7 @@ export function TrackExam() {
           {track.title}
         </Link>
         <span aria-hidden="true">/</span>
-        <span>{t("exam.title")}</span>
+        <span>{t(placement ? "placement.title" : "exam.title")}</span>
       </div>
       <h1
         ref={headingRef}
@@ -252,10 +274,10 @@ export function TrackExam() {
       >
         {result
           ? result.passed
-            ? t("exam.passedTitle")
+            ? t(placement ? "placement.passedTitle" : "exam.passedTitle")
             : t("exam.failedTitle")
           : mode === "intro"
-            ? t("exam.introTitle", { track: track.title })
+            ? t(placement ? "placement.introTitle" : "exam.introTitle", { track: track.title })
             : t("exam.questionOf", { n: current + 1, total: questions.length })}
       </h1>
     </div>
@@ -271,6 +293,7 @@ export function TrackExam() {
         track={track}
         cooldown={cooldown}
         restart={restart}
+        placement={placement}
       />
     );
   }
@@ -284,7 +307,7 @@ export function TrackExam() {
           <OctopyBadge size={48} variant="coding" className="shrink-0 rounded-lg" />
           <div className="min-w-0 space-y-3">
             <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-              {t("exam.introDetail", {
+              {t(placement ? "placement.introDetail" : "exam.introDetail", {
                 count: exam.question_count,
                 pass: exam.pass_score,
                 language: language.label,

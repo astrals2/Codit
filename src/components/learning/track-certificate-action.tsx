@@ -8,9 +8,11 @@ import {
   buildCertificatePath,
   issueTrackCertificate,
 } from "@/modules/learning/certificate-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 /** Emite (ou reabre) o certificado verificável de uma trilha concluída. */
 export function TrackCertificateAction({ trackId }: { trackId: string }) {
+  const { t } = useI18n();
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -20,7 +22,7 @@ export function TrackCertificateAction({ trackId }: { trackId: string }) {
         href={buildCertificatePath(code)}
         className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-4 text-xs font-semibold text-[var(--status-success)] transition-colors hover:bg-[var(--status-success)]/15 sm:text-sm"
       >
-        Ver certificado
+        {t("trackCertificateAction.viewCertificate")}
       </Link>
     );
   }
@@ -34,8 +36,8 @@ export function TrackCertificateAction({ trackId }: { trackId: string }) {
     } catch (err) {
       emitAppToast({
         tone: "error",
-        title: "Certificado indisponível",
-        detail: err instanceof Error ? err.message : "Tente de novo em instantes.",
+        title: t("trackCertificateAction.certificateUnavailable"),
+        detail: err instanceof Error ? err.message : t("certificateVerifier.tryAgainInAMoment"),
       });
     } finally {
       setBusy(false);
@@ -49,7 +51,7 @@ export function TrackCertificateAction({ trackId }: { trackId: string }) {
       disabled={busy}
       className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-strong)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)] disabled:opacity-60 sm:text-sm"
     >
-      {busy ? "Emitindo..." : "Emitir certificado"}
+      {busy ? t("trackCertificateAction.issuing") : t("trackCertificateAction.issueCertificate")}
     </button>
   );
 }

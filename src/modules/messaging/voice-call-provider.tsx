@@ -28,6 +28,7 @@ import type {
   VoiceCallSessionManager,
   VoiceCallSnapshot,
 } from "@/modules/messaging/voice-call-manager";
+import type { CallMediaSource } from "@/modules/messaging/voice-call/voice-call-types";
 import { uiFeedback } from "@/lib/feedback/ui-feedback";
 import { diffCallFeedback } from "@/modules/messaging/voice-call/call-feedback";
 import { callRooms } from "@/modules/messaging/voice-call/call-room-observer";
@@ -74,6 +75,11 @@ export interface VoiceCallContextValue {
   switchCamera: () => Promise<void>;
   toggleScreenShare: () => Promise<void>;
   retryMicrophone: () => Promise<void>;
+  /** Codit Connect: celular como câmera e microfone desta chamada. */
+  connectCompanion: () => Promise<void>;
+  approveCompanion: () => Promise<void>;
+  disconnectCompanion: () => void;
+  selectCallSource: (kind: "camera" | "microphone", source: CallMediaSource) => Promise<void>;
   acceptIncomingCall: (options?: { withVideo?: boolean }) => Promise<void>;
   dismissIncomingCall: () => void;
   clearCallError: () => void;
@@ -654,6 +660,27 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     await manager.retryMicrophone();
   }, []);
 
+  const connectCompanion = useCallback(async () => {
+    await managerRef.current?.connectCompanion();
+  }, []);
+
+  const approveCompanion = useCallback(async () => {
+    await managerRef.current?.approveCompanion();
+  }, []);
+
+  const disconnectCompanion = useCallback(() => {
+    managerRef.current?.disconnectCompanion();
+  }, []);
+
+  const selectCallSource = useCallback(
+    async (kind: "camera" | "microphone", source: CallMediaSource) => {
+      await (kind === "camera"
+        ? managerRef.current?.selectCameraSource(source)
+        : managerRef.current?.selectMicrophoneSource(source));
+    },
+    [],
+  );
+
   const clearCallError = useCallback(() => {
     managerRef.current?.clearError();
     setCallError(null);
@@ -675,6 +702,10 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       switchCamera,
       toggleScreenShare,
       retryMicrophone,
+      connectCompanion,
+      approveCompanion,
+      disconnectCompanion,
+      selectCallSource,
       acceptIncomingCall,
       dismissIncomingCall,
       clearCallError,
@@ -694,6 +725,10 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       switchCamera,
       toggleScreenShare,
       retryMicrophone,
+      connectCompanion,
+      approveCompanion,
+      disconnectCompanion,
+      selectCallSource,
       acceptIncomingCall,
       dismissIncomingCall,
       clearCallError,

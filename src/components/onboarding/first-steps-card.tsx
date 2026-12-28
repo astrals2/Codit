@@ -127,7 +127,7 @@ export function FirstStepsCard({
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Progresso dos primeiros passos"
+          aria-label={t("firstSteps.firstStepsProgress")}
           className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]"
         >
           <div
@@ -146,15 +146,15 @@ export function FirstStepsCard({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 font-mono text-xs">
                 <span className="font-medium text-[var(--accent-primary)]">
-                  Etapa {step.number}
+                  {t("firstSteps.step")} {step.number}
                 </span>
                 {step.done ? (
                   <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--status-success)]">
-                    Feito
+                    {t("firstSteps.done")}
                   </span>
                 ) : (
                   <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
-                    Pendente
+                    {t("firstSteps.toDo")}
                   </span>
                 )}
               </div>

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ProjectsWorkspace } from "@/components/projects/projects-workspace";
 
 export const metadata: Metadata = {
-  title: "Projetos & Estúdio",
+  title: "Projetos",
   description:
-    "Desenvolva, execute no Sandbox isolado e gerencie seus mini-projetos em até 15 linguagens no Codit.",
+    "Estúdio com vários arquivos, versões, prévia ao lado do código e edição em dupla. Web, Python e SQL rodam no navegador.",
 };
 
 export default function ProjetosPage() {

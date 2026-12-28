@@ -417,6 +417,32 @@ describe("webrtc-media & voice-call-manager", () => {
     }
   });
 
+  it("abre a câmera escolhida e volta para a padrão quando ela não está mais lá", async () => {
+    const getUserMedia = vi
+      .fn()
+      .mockResolvedValueOnce(createFakeStream([createFakeTrack("video")]));
+    await acquireCameraVideoStream({ getUserMedia }, "user", "cam-2");
+    expect(getUserMedia.mock.calls[0]![0].video).toMatchObject({ deviceId: { exact: "cam-2" } });
+    expect(getUserMedia.mock.calls[0]![0].video).not.toHaveProperty("facingMode");
+
+    for (const name of ["OverconstrainedError", "NotFoundError"]) {
+      const missing = vi
+        .fn()
+        .mockRejectedValueOnce(new DOMException("", name))
+        .mockResolvedValueOnce(createFakeStream([createFakeTrack("video")]));
+      const stream = await acquireCameraVideoStream({ getUserMedia: missing }, "user", "sumiu");
+      expect(stream.getVideoTracks()).toHaveLength(1);
+      expect(missing.mock.calls[1]![0].video).toMatchObject({ facingMode: "user" });
+    }
+
+    // Permissão negada não vira tentativa com outra câmera.
+    const denied = vi.fn().mockRejectedValue(new DOMException("", "NotAllowedError"));
+    await expect(acquireCameraVideoStream({ getUserMedia: denied }, "user", "cam-2")).rejects.toThrow(
+      /Permissão de câmera negada/,
+    );
+    expect(denied).toHaveBeenCalledTimes(1);
+  });
+
   it("captures optional camera video track without audio and signals video-track-state & call-timeout", async () => {
     const camTrack = createFakeTrack("video");
     const extraAudio = createFakeTrack("audio");

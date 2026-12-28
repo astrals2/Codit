@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Session, User } from "@supabase/supabase-js";
+import { isAuthRetryableFetchError, type Session, type User } from "@supabase/supabase-js";
 import {
   clearNativeAuthSession,
   syncNativeAuthSession,
@@ -51,6 +51,12 @@ import {
   hasPendingPasswordRecoveryRequest,
   resolvePostAuthDestination,
 } from "@/modules/auth/password-recovery";
+import { consumePostAuthPath } from "@/modules/auth/post-auth-path";
+import { isSessionExpired, readStoredSession } from "@/modules/auth/stored-session";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
+
+/** Tempo que a abertura espera a renovação antes de mostrar a tela com a sessão guardada. */
+const SLOW_RENEWAL_MS = 4_000;
 
 export interface AuthContextValue {
   user: User | null;
@@ -169,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const destination = resolvePostAuthDestination({
         otpType: parsed.kind === "token_hash" ? parsed.type : null,
         recoveryRequested: consumePasswordRecoveryRequest(),
+        returnPath: consumePostAuthPath(),
       });
 
       if (isCapacitorNative()) {
@@ -220,12 +227,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Token vencido e servidor de contas sem resposta: a sessão continua guardada, então a
+      // pessoa segue conectada e o que já foi baixado abre. O cliente tenta renovar sozinho.
+      const stored = readStoredSession();
+      const keepStoredSession = () => {
+        if (cancelled || !stored) return;
+        setSession(stored);
+        setUser(stored.user);
+        setAuthError(translateForScreen("auth.keptSignedIn"));
+        setIsLoading(false);
+      };
+      const slowTimer =
+        stored && isSessionExpired(stored)
+          ? setTimeout(keepStoredSession, navigator.onLine ? SLOW_RENEWAL_MS : 0)
+          : undefined;
+
       try {
         const { data, error } = await client.auth.getSession();
         if (cancelled) {
           return;
         }
 
+        if (error && stored && isAuthRetryableFetchError(error)) {
+          keepStoredSession();
+          return;
+        }
         if (error) {
           setAuthError(mapSupabaseAuthError(error));
           setSession(null);
@@ -249,6 +275,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (activeSession && isExpiringOrExpired && browserOnline) {
           const refreshed = await client.auth.refreshSession();
           if (cancelled) {
+            return;
+          }
+          if (stored && isAuthRetryableFetchError(refreshed.error)) {
+            keepStoredSession();
             return;
           }
           if (refreshed.error || !refreshed.data.session) {
@@ -278,6 +308,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setAuthError(mapSupabaseAuthError(error));
         }
       } finally {
+        clearTimeout(slowTimer);
         if (!cancelled) {
           setIsLoading(false);
         }
@@ -308,8 +339,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = client.auth.onAuthStateChange((_event, nextSession) => {
-      if (cancelled) {
+    } = client.auth.onAuthStateChange((event, nextSession) => {
+      // Início sem sessão pode ser só falta de rede; `loadInitialSession` sabe a diferença.
+      if (cancelled || (event === "INITIAL_SESSION" && !nextSession)) {
         return;
       }
 
@@ -333,6 +365,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, [router, skipAuthInit, syncUserProfile]);
+
+  // Perfil que não carregou ao abrir volta sozinho quando a rede ou a pessoa volta.
+  const isProfileMissing = Boolean(user) && !profile && !isLoading;
+  useEffect(() => {
+    if (!isProfileMissing) return;
+    const retry = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) void syncUserProfile(user);
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [isProfileMissing, syncUserProfile, user]);
 
   const refreshProfile = useCallback(async () => {
     return syncUserProfile(user);

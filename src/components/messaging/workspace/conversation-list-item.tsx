@@ -9,6 +9,7 @@ import {
 import { UserNameplateCard } from "@/components/social/user-nameplate-card";
 import { MAX_GROUP_MEMBERS } from "@/modules/messaging/messaging-schemas";
 import type { ConversationSummary } from "@/modules/messaging/messaging-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export function ConversationListItem({
   item,
@@ -24,9 +25,10 @@ export function ConversationListItem({
   isMuted: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useI18n();
   const ongoingCall = useOngoingCall(item);
   const callLabel = isCallHere
-    ? "Você está nesta chamada"
+    ? t("conversationListItem.youAreInThisCall")
     : (ongoingCall?.label ?? null);
   const peer = item.directPeer;
   const hasUnread = item.unreadCount > 0;
@@ -65,8 +67,8 @@ export function ConversationListItem({
       titleSuffix={
         isMuted ? (
           <span
-            aria-label="Conversa silenciada"
-            title="Notificações silenciadas"
+            aria-label={t("conversationListItem.mutedConversation")}
+            title={t("notificationsBell.notificationsMuted")}
             className="inline-flex shrink-0 text-[var(--text-secondary)]"
           >
             <svg
@@ -116,8 +118,8 @@ export function ConversationListItem({
             (isGroup
               ? `${item.activeMemberCount}/${MAX_GROUP_MEMBERS} participantes`
               : peer
-                ? `@${peer.username} · toque para conversar`
-                : "Conversa direta")}
+                ? t("conversationListItem.usernameTapToChat", { username: peer.username })
+                : t("messageThread.directConversation"))}
         </span>
       }
       trailing={

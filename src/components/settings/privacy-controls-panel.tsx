@@ -37,21 +37,21 @@ export function PrivacyControlsPanel({
 
   return (
     <SettingsPanel
-      title="Controles de privacidade"
-      description="Decida o que sai deste aparelho. Os ajustes valem só para este dispositivo."
+      title={t("privacyControls.privacyControls")}
+      description={t("privacyControls.decideWhatLeavesThisDeviceThese")}
     >
       <div className="grid gap-3 lg:grid-cols-2">
         <ToggleRow
-          label="Enviar relatórios de erro"
-          description="Desligado até você escolher. Ajudam a corrigir falhas e não incluem mensagens, e-mail nem código."
+          label={t("privacyControls.sendErrorReports")}
+          description={t("privacyControls.offUntilYouChooseTheyHelp")}
           checked={controls.errorTelemetry}
           onChange={(errorTelemetry) =>
             recordErrorTelemetryDecision(errorTelemetry, LEGAL_DOCS_VERSION)
           }
         />
         <ToggleRow
-          label="Ocultar texto de mensagens nos alertas"
-          description="Alertas do sistema mostram só quem escreveu. Vale para avisos exibidos com o app aberto."
+          label={t("privacyControls.hideMessageTextInAlerts")}
+          description={t("privacyControls.systemAlertsShowOnlyWhoWrote")}
           checked={controls.hideMessagePreview}
           onChange={(hideMessagePreview) =>
             privacyControlsStore.update({ hideMessagePreview })
@@ -70,15 +70,14 @@ export function PrivacyControlsPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 px-3.5 py-3">
         <div className="min-w-0 space-y-0.5">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
-            E-mail no perfil público
+            {t("privacyControls.emailOnThePublicProfile")}
           </p>
           <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            Escolha se seu e-mail aparece para outras pessoas. A opção fica na
-            aba Identidade do seu perfil.
+            {t("privacyControls.chooseWhetherOtherPeopleCanSee")}
           </p>
         </div>
         <SecondaryButton onClick={onOpenProfile}>
-          Abrir meu perfil
+          {t("auth.goToProfile")}
         </SecondaryButton>
       </div>
 
@@ -86,39 +85,37 @@ export function PrivacyControlsPanel({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Limpar preferências salvas neste aparelho
+              {t("privacyControls.clearPreferencesSavedOnThisDevice")}
             </p>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              Apaga tema, voz, acessibilidade, layout do editor e caches locais.
-              Sua conta, seus projetos e tentativas offline pendentes não são
-              afetados.
+              {t("privacyControls.deletesThemeVoiceAccessibilityEditorLayout")}
             </p>
           </div>
           {confirmingClear ? null : (
             <SecondaryButton onClick={() => setConfirmingClear(true)}>
-              Limpar dados locais
+              {t("privacyControls.clearLocalData")}
             </SecondaryButton>
           )}
         </div>
         {confirmingClear ? (
           <div
             role="group"
-            aria-label="Confirmar limpeza de dados locais"
+            aria-label={t("privacyControls.confirmClearingLocalData")}
             className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--status-error)]/35 bg-[var(--status-error)]/5 px-3 py-2.5"
           >
             <p className="text-xs font-medium text-[var(--text-primary)]">
-              Apagar as preferências locais agora? A página será recarregada.
+              {t("privacyControls.deleteLocalPreferencesNowThePage")}
             </p>
             <div className="flex gap-2">
               <SecondaryButton onClick={() => setConfirmingClear(false)}>
-                Cancelar
+                {t("common.cancel")}
               </SecondaryButton>
               <button
                 type="button"
                 onClick={handleClear}
                 className="inline-flex min-h-9 items-center justify-center rounded-xl bg-[var(--status-error)] px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
               >
-                Confirmar limpeza
+                {t("privacyControls.confirmCleanup")}
               </button>
             </div>
           </div>

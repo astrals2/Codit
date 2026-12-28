@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { ACCENT_PRESETS, normalizeAccentHex } from "@/modules/theme/accent";
 import { useAppearance } from "@/modules/theme/appearance-provider";
 
 export function AccentPicker() {
+  const { t } = useI18n();
   const { prefs, updateAppearance } = useAppearance();
   const current = prefs.accentHex ?? "";
   const [draft, setDraft] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export function AccentPicker() {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-[var(--text-primary)]">
-          Cor de destaque
+          {t("appearance.accent.title")}
         </span>
         {current ? (
           <button
@@ -28,13 +30,13 @@ export function AccentPicker() {
             onClick={() => apply(null)}
             className="text-[11px] text-[var(--text-secondary)] underline underline-offset-2 hover:text-[var(--text-primary)]"
           >
-            Usar a cor do tema
+            {t("appearance.accent.useTheme")}
           </button>
         ) : null}
       </div>
       <div
         role="group"
-        aria-label="Cores prontas"
+        aria-label={t("appearance.accent.presets")}
         className="flex flex-wrap gap-2"
       >
         {ACCENT_PRESETS.map((preset) => (
@@ -53,13 +55,13 @@ export function AccentPicker() {
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label="Escolher qualquer cor"
+          aria-label={t("appearance.accent.custom")}
           value={(current || "#D97706").toLowerCase()}
           onChange={(event) => apply(event.target.value)}
           className="h-9 w-11 shrink-0 cursor-pointer rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
         />
         <input
-          aria-label="Código hexadecimal da cor"
+          aria-label={t("appearance.accent.hexAria")}
           aria-invalid={invalid}
           value={text}
           placeholder="#5865F2"
@@ -91,7 +93,7 @@ export function AccentPicker() {
             role="status"
             className="text-[11px] text-[var(--status-error)]"
           >
-            Use 6 dígitos, como #5865F2.
+            {t("accentPicker.use6DigitsLike5865f2")}
           </span>
         ) : null}
       </div>

@@ -8,6 +8,7 @@ import type {
   ModerationReportReason,
   ModerationTargetType,
 } from "@/lib/supabase/database.types";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import {
   blockUser,
@@ -30,14 +31,14 @@ export interface ReportBlockModalProps {
 
 const REASON_OPTIONS: ReadonlyArray<{
   value: ModerationReportReason;
-  label: string;
+  label: TranslationKey;
 }> = [
-  { value: "spam", label: "Spam ou divulgação abusiva" },
-  { value: "harassment", label: "Assédio, ofensa ou intimidação" },
-  { value: "inappropriate_content", label: "Conteúdo impróprio ou malicioso" },
-  { value: "impersonation", label: "Perfil falso ou falsidade ideológica" },
-  { value: "copyright", label: "Violação de direitos autorais" },
-  { value: "other", label: "Outro motivo" },
+  { value: "spam", label: "admin.reports.reason.spam" },
+  { value: "harassment", label: "reportBlock.harassmentInsultsOrIntimidation" },
+  { value: "inappropriate_content", label: "reportBlock.inappropriateOrMaliciousContent" },
+  { value: "impersonation", label: "reportBlock.fakeProfileOrImpersonation" },
+  { value: "copyright", label: "admin.reports.reason.copyright" },
+  { value: "other", label: "reportBlock.other" },
 ];
 
 export function ReportBlockModal({
@@ -76,13 +77,13 @@ export function ReportBlockModal({
     setFeedback(null);
 
     if (!isOnline) {
-      setError("Conecte-se à internet para enviar a denúncia.");
+      setError(t("reportBlock.connectToTheInternetToSend"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setError("Cliente Supabase não configurado.");
+      setError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -98,13 +99,13 @@ export function ReportBlockModal({
         },
         client,
       );
-      setFeedback("Denúncia registrada. Nossa moderação irá analisar o caso.");
+      setFeedback(t("reportBlock.reportRecordedOurModerationTeamWill"));
       setDetails("");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível enviar a denúncia.",
+          : t("reportBlock.couldNotSendTheReport"),
       );
     } finally {
       setSubmittingReport(false);
@@ -119,13 +120,13 @@ export function ReportBlockModal({
     setFeedback(null);
 
     if (!isOnline) {
-      setError("Conecte-se à internet para atualizar o bloqueio.");
+      setError(t("reportBlock.connectToTheInternetToUpdate"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setError("Cliente Supabase não configurado.");
+      setError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -135,21 +136,21 @@ export function ReportBlockModal({
         await unblockUser(viewerId, blockUserId, client);
         setBlockedState(false);
         onBlockedChange?.(false);
-        setFeedback("Usuário desbloqueado.");
+        setFeedback(t("reportBlock.userUnblocked"));
       } else {
         await blockUser(viewerId, blockUserId, details || undefined, client);
         setBlockedState(true);
         onBlockedChange?.(true);
         emitFriendshipsChanged();
         setFeedback(
-          "Usuário bloqueado. Amizades, DMs e chamadas entre vocês foram encerradas.",
+          t("reportBlock.userBlockedFriendshipDirectMessagesAnd"),
         );
       }
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível atualizar o bloqueio.",
+          : t("reportBlock.couldNotUpdateTheBlock"),
       );
     } finally {
       setSubmittingBlock(false);
@@ -158,10 +159,10 @@ export function ReportBlockModal({
 
   const targetTitle =
     targetType === "project"
-      ? "Denunciar projeto"
+      ? t("reportBlock.reportProject")
       : targetType === "message"
-        ? "Denunciar mensagem"
-        : "Denunciar ou bloquear usuário";
+        ? t("reportBlock.reportMessage")
+        : t("messageThread.reportOrBlockUser");
 
   return (
     <div
@@ -196,7 +197,7 @@ export function ReportBlockModal({
             onClick={onClose}
             className="inline-flex min-h-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -228,7 +229,7 @@ export function ReportBlockModal({
                 htmlFor="codit-report-reason"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Motivo da denúncia
+                {t("reportBlock.reasonForTheReport")}
               </label>
               <select
                 id="codit-report-reason"
@@ -240,7 +241,7 @@ export function ReportBlockModal({
               >
                 {REASON_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(opt.label)}
                   </option>
                 ))}
               </select>
@@ -251,7 +252,7 @@ export function ReportBlockModal({
                 htmlFor="codit-report-details"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Detalhes adicionais (opcional)
+                {t("reportBlock.additionalDetailsOptional")}
               </label>
               <textarea
                 id="codit-report-details"
@@ -259,7 +260,7 @@ export function ReportBlockModal({
                 maxLength={1000}
                 value={details}
                 onChange={(event) => setDetails(event.target.value)}
-                placeholder="Descreva brevemente o ocorrido..."
+                placeholder={t("reportBlock.details")}
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </div>
@@ -269,19 +270,17 @@ export function ReportBlockModal({
               disabled={submittingReport || !isOnline}
               className="inline-flex min-h-10 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {submittingReport ? "Enviando denúncia..." : "Enviar denúncia"}
+              {submittingReport ? t("reportBlock.sendingReport") : t("reportBlock.sendReport")}
             </button>
           </form>
 
           {canBlock ? (
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Bloqueio bilateral
+                {t("reportBlock.twoWayBlock")}
               </p>
               <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                Ao bloquear, a amizade é removida e vocês não poderão mais
-                trocar mensagens diretas, iniciar chamadas ou interagir em
-                projetos.
+                {t("reportBlock.blockingRemovesTheFriendshipAndYou")}
               </p>
               <button
                 type="button"
@@ -294,10 +293,10 @@ export function ReportBlockModal({
                 }`}
               >
                 {submittingBlock
-                  ? "Atualizando..."
+                  ? t("community.refreshing")
                   : blockedState
-                    ? "Desbloquear usuário"
-                    : "Bloquear usuário"}
+                    ? t("reportBlock.unblockUser")
+                    : t("reportBlock.blockUser")}
               </button>
             </div>
           ) : null}

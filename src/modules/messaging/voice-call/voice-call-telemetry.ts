@@ -10,6 +10,7 @@ import {
   computeCallFailureHint,
   extractPeerDiagnosticsFromStats,
   hasTurnIceServerConfigured,
+  readPeerMediaWindow,
 } from "@/modules/messaging/voice-call/voice-call-diagnostics";
 import {
   DIAGNOSTICS_POLL_INTERVAL_MS,
@@ -29,6 +30,8 @@ export interface CallTelemetryHost {
   watchdogRestarts: () => number;
   isDisposed: () => boolean;
   markPeerFailed: (userId: string) => void;
+  /** Leitura periódica concluída (as avulsas não contam). */
+  onSample: () => void;
   onChange: () => void;
 }
 
@@ -108,6 +111,7 @@ export class CallTelemetry {
             connectionState,
             connectMs,
           });
+          diag.media = readPeerMediaWindow(entry, stats);
           entry.lastDiagnostics = diag;
           this.peerTelemetrySnapshots.set(remoteUserId, diag);
           peerDiagnostics.push(diag);
@@ -149,6 +153,7 @@ export class CallTelemetry {
         return;
       }
       void this.collectDiagnostics().then(() => {
+        this.host.onSample();
         this.host.onChange();
       });
     }, DIAGNOSTICS_POLL_INTERVAL_MS);

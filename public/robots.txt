@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /auth/
+Disallow: /auth
+Disallow: /conectar
 Disallow: /conta
 Disallow: /mensagens
 Disallow: /projetos/janela

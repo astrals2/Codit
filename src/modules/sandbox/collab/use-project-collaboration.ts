@@ -1,33 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import * as Y from "yjs";
-import { Awareness } from "y-protocols/awareness";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   pickCollabUserColor,
   type CollabConnectionStatus,
   type CollabPresencePeer,
 } from "@/modules/sandbox/collab/collab-schemas";
-import { SupabaseYjsProvider } from "@/modules/sandbox/collab/supabase-yjs-provider";
+import { fetchCollabTopic } from "@/modules/sandbox/collab/collab-service";
+import { CollabSession, type CollabBindings } from "@/modules/sandbox/collab/collab-session";
+import type { SandboxProjectFiles } from "@/modules/sandbox/sandbox-files";
 
-export interface SandboxCollabEditorBinding {
-  yText: Y.Text;
-  awareness: Awareness;
-  undoManager: Y.UndoManager;
-}
+export type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/collab-session";
 
 export interface UseProjectCollaborationOptions {
   enabled: boolean;
   projectId: string | null;
+  ownerId: string | null;
   userId: string | null;
   username: string;
   displayName: string;
   isOwner: boolean;
-  isMultiFile: boolean;
   activeTab: string;
-  initialFiles: Record<string, string>;
-  onRemoteOrLocalDocSync: (files: Record<string, string>) => void;
+  entryFile: string;
+  /** Os arquivos da tela neste instante, não os da última renderização. */
+  readLocalFiles: () => SandboxProjectFiles;
+  onFiles: (files: SandboxProjectFiles, entry: string | null) => void;
   onOwnerSaved?: (info: { version: number; savedAt: string }) => void;
   onRevoked?: () => void;
   onLimitWarning?: (message: string) => void;
@@ -39,8 +37,10 @@ export interface UseProjectCollaborationResult {
   peers: CollabPresencePeer[];
   ownerOnline: boolean;
   lastOwnerSavedVersion: number | null;
-  bindings: Record<string, SandboxCollabEditorBinding> | null;
-  replaceFileText: (fileKey: string, nextValue: string) => void;
+  bindings: CollabBindings | null;
+  replaceFileText: (path: string, nextValue: string) => void;
+  writeFiles: (files: SandboxProjectFiles) => void;
+  hasUnsharedEdits: () => boolean;
   notifyOwnerSaved: (version: number) => void;
   notifyCollaboratorRevoked: (targetUserId: string) => void;
 }
@@ -48,201 +48,100 @@ export interface UseProjectCollaborationResult {
 export function useProjectCollaboration({
   enabled,
   projectId,
+  ownerId,
   userId,
   username,
   displayName,
   isOwner,
-  isMultiFile,
   activeTab,
-  initialFiles,
-  onRemoteOrLocalDocSync,
+  entryFile,
+  readLocalFiles,
+  onFiles,
   onOwnerSaved,
   onRevoked,
   onLimitWarning,
 }: UseProjectCollaborationOptions): UseProjectCollaborationResult {
   const [status, setStatus] = useState<CollabConnectionStatus>("idle");
   const [peers, setPeers] = useState<CollabPresencePeer[]>([]);
-  const [lastOwnerSavedVersion, setLastOwnerSavedVersion] = useState<
-    number | null
-  >(null);
-  const [bindings, setBindings] = useState<Record<
-    string,
-    SandboxCollabEditorBinding
-  > | null>(null);
+  const [lastOwnerSavedVersion, setLastOwnerSavedVersion] = useState<number | null>(null);
+  const [bindings, setBindings] = useState<CollabBindings | null>(null);
+  const sessionRef = useRef<CollabSession | null>(null);
 
-  const docRef = useRef<Y.Doc | null>(null);
-  const providerRef = useRef<SupabaseYjsProvider | null>(null);
-  const initialFilesRef = useRef<Record<string, string>>(initialFiles);
-  const callbacksRef = useRef({
-    onRemoteOrLocalDocSync,
-    onOwnerSaved,
-    onRevoked,
-    onLimitWarning,
+  const latest = { activeTab, entryFile, readLocalFiles, onFiles, onOwnerSaved, onRevoked, onLimitWarning };
+  const latestRef = useRef(latest);
+  useEffect(() => {
+    latestRef.current = latest;
   });
 
+  // Arquivo aberto, lista de arquivos e queda de rede ficam fora das dependências:
+  // recriar a sessão por causa deles descartaria o que ainda não foi enviado.
   useEffect(() => {
-    callbacksRef.current = {
-      onRemoteOrLocalDocSync,
-      onOwnerSaved,
-      onRevoked,
-      onLimitWarning,
-    };
-  }, [onLimitWarning, onOwnerSaved, onRemoteOrLocalDocSync, onRevoked]);
-
-  useEffect(() => {
-    initialFilesRef.current = initialFiles;
-  }, [initialFiles]);
-
-  const fileKeysSignature = useMemo(
-    () => Object.keys(initialFiles).sort().join("|"),
-    [initialFiles],
-  );
-
-  const fileKeys = useMemo<readonly string[]>(() => {
-    const dynamicKeys = fileKeysSignature
-      ? fileKeysSignature.split("|").filter(Boolean)
-      : [];
-    if (dynamicKeys.length > 0) {
-      return dynamicKeys;
-    }
-    return isMultiFile
-      ? ["file:index.html", "file:styles.css", "file:script.js"]
-      : ["file:main"];
-  }, [fileKeysSignature, isMultiFile]);
-
-  // A aba ativa entra só na conexão; depois o efeito dedicado abaixo a sincroniza
-  // sem reconectar o canal.
-  const readActiveTab = useEffectEvent(() => activeTab);
-
-  useEffect(() => {
-    if (!enabled || !projectId || !userId) {
-      return;
-    }
-
     const client = getSupabaseClient();
-    if (!client) {
+    if (!enabled || !projectId || !userId || !client) {
       return;
     }
-
-    const doc = new Y.Doc();
-    const awareness = new Awareness(doc);
-    docRef.current = doc;
-
-    const nextBindings: Record<string, SandboxCollabEditorBinding> = {};
-    const undoManagers: Y.UndoManager[] = [];
-
-    for (const key of fileKeys) {
-      const yText = doc.getText(key);
-      const undoManager = new Y.UndoManager(yText);
-      undoManagers.push(undoManager);
-      nextBindings[key] = { yText, awareness, undoManager };
-    }
-
-    const seedMap: Record<string, string> = {};
-    for (const key of fileKeys) {
-      seedMap[key] = initialFilesRef.current[key] ?? "";
-    }
-
-    const emitSnapshot = () => {
-      const snapshot: Record<string, string> = {};
-      for (const key of fileKeys) {
-        snapshot[key] = doc.getText(key).toString();
-      }
-      callbacksRef.current.onRemoteOrLocalDocSync(snapshot);
-    };
-
-    const handleAfterTransaction = (tr: Y.Transaction) => {
-      if (tr.changed.size > 0) {
-        emitSnapshot();
-      }
-    };
-    doc.on("afterTransaction", handleAfterTransaction);
-
-    const provider = new SupabaseYjsProvider({
+    const session = new CollabSession({
       client,
       projectId,
-      doc,
-      awareness,
-      fileKeys,
+      ownerId: ownerId ?? undefined,
+      resolveTopic: () => fetchCollabTopic(projectId, client),
       localPeer: {
         userId,
         username: username || "colega",
         displayName: displayName || username || "Estudante",
         color: pickCollabUserColor(userId),
-        activeTab: readActiveTab(),
+        activeTab: latestRef.current.activeTab,
         isOwner,
       },
-      initialSeedValues: seedMap,
-      onStatusChange: (nextStatus) => {
-        setStatus(nextStatus);
-      },
-      onPeersChange: (nextPeers) => {
-        setPeers(nextPeers);
-      },
+      readLocalFiles: () => latestRef.current.readLocalFiles(),
+      readLocalEntry: () => latestRef.current.entryFile,
+      onFiles: (files, entry) => latestRef.current.onFiles(files, entry),
+      onBindings: setBindings,
+      onStatusChange: setStatus,
+      onPeersChange: setPeers,
       onOwnerSaved: (info) => {
         setLastOwnerSavedVersion(info.version);
-        callbacksRef.current.onOwnerSaved?.(info);
+        latestRef.current.onOwnerSaved?.(info);
       },
-      onRevoked: () => {
-        callbacksRef.current.onRevoked?.();
-      },
-      onLimitWarning: (message) => {
-        callbacksRef.current.onLimitWarning?.(message);
-      },
+      onRevoked: () => latestRef.current.onRevoked?.(),
+      onLimitWarning: (message) => latestRef.current.onLimitWarning?.(message),
     });
-
-    providerRef.current = provider;
-    const frame = window.requestAnimationFrame(() => {
-      setBindings(nextBindings);
-    });
-    provider.connect();
+    sessionRef.current = session;
+    session.connect();
 
     return () => {
-      window.cancelAnimationFrame(frame);
-      doc.off("afterTransaction", handleAfterTransaction);
-      provider.destroy();
-      providerRef.current = null;
-      for (const manager of undoManagers) {
-        manager.destroy();
-      }
-      awareness.destroy();
-      doc.destroy();
-      docRef.current = null;
-      setBindings(null);
+      session.destroy();
+      sessionRef.current = null;
       setPeers([]);
       setStatus("idle");
     };
-  }, [displayName, enabled, fileKeys, isOwner, projectId, userId, username]);
+  }, [displayName, enabled, isOwner, ownerId, projectId, userId, username]);
 
   useEffect(() => {
-    providerRef.current?.setActiveTab(activeTab);
+    sessionRef.current?.setActiveTab(activeTab);
   }, [activeTab]);
 
-  const replaceFileText = useCallback((fileKey: string, nextValue: string) => {
-    const doc = docRef.current;
-    if (!doc) {
-      return;
-    }
-    const yText = doc.getText(fileKey);
-    const current = yText.toString();
-    if (current === nextValue) {
-      return;
-    }
-    doc.transact(() => {
-      yText.delete(0, current.length);
-      if (nextValue.length > 0) {
-        yText.insert(0, nextValue);
-      }
-    });
+  useEffect(() => {
+    sessionRef.current?.writeEntry(entryFile);
+  }, [entryFile]);
+
+  const replaceFileText = useCallback((path: string, nextValue: string) => {
+    sessionRef.current?.replaceText(path, nextValue);
   }, []);
+
+  const writeFiles = useCallback((files: SandboxProjectFiles) => {
+    sessionRef.current?.writeFiles(files);
+  }, []);
+
+  const hasUnsharedEdits = useCallback(() => sessionRef.current?.hasUnsharedEdits() ?? false, []);
 
   const notifyOwnerSaved = useCallback((version: number) => {
     setLastOwnerSavedVersion(version);
-    providerRef.current?.broadcastOwnerSaved(version);
+    sessionRef.current?.broadcastOwnerSaved(version);
   }, []);
 
   const notifyCollaboratorRevoked = useCallback((targetUserId: string) => {
-    providerRef.current?.broadcastCollaboratorRevoked(targetUserId);
+    sessionRef.current?.broadcastCollaboratorRevoked(targetUserId);
   }, []);
 
   const ownerOnline = useMemo(
@@ -258,6 +157,8 @@ export function useProjectCollaboration({
     lastOwnerSavedVersion,
     bindings,
     replaceFileText,
+    writeFiles,
+    hasUnsharedEdits,
     notifyOwnerSaved,
     notifyCollaboratorRevoked,
   };

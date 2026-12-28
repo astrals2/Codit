@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Perfil na Comunidade",
   description:
     "Visualize perfil, amizades e mini-projetos compartilhados na Comunidade Codit.",
+  robots: { index: false },
 };
 
 function ProfileLoadingFallback() {

@@ -1,7 +1,10 @@
 "use client";
 
+import { ButtonLink } from "@/components/ui/button";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import type { TrackWithLessonsAndProgress } from "@/modules/learning/learning-service";
+import { buildPlacementPath } from "@/modules/learning/track-exam-service";
+import { learningAuthHref } from "@/modules/learning/track-unlock";
 
 export function LockIcon({ size = 18 }: { size?: number }) {
   return (
@@ -17,10 +20,14 @@ export function TrackLockNotice({
   lockHint,
   unlockingTracks,
   selectTrack,
+  isSignedIn,
+  placementTrack = null,
 }: {
   lockHint: string;
   unlockingTracks: readonly TrackWithLessonsAndProgress[];
   selectTrack: (trackId: string) => void;
+  isSignedIn: boolean;
+  placementTrack?: { slug: string; title: string } | null;
 }) {
   const { t } = useI18n();
   return (
@@ -56,6 +63,19 @@ export function TrackLockNotice({
             </li>
           ))}
         </ul>
+      ) : null}
+      {isSignedIn && placementTrack ? (
+        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            {t("placement.offer", { track: placementTrack.title })}
+          </p>
+          <ButtonLink href={buildPlacementPath(placementTrack.slug)} variant="secondary">
+            {t("placement.start")}
+          </ButtonLink>
+        </div>
+      ) : null}
+      {!isSignedIn ? (
+        <ButtonLink href={learningAuthHref("/trilhas")}>{t("learning.guest.signup")}</ButtonLink>
       ) : null}
     </section>
   );

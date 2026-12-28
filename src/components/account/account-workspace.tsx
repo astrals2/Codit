@@ -16,6 +16,7 @@ import { NotificationPreferencesPanel } from "@/components/notifications/notific
 import { AccessibilitySettingsPanel } from "@/components/settings/accessibility-settings-panel";
 import { FeedbackSettingsPanel } from "@/components/settings/feedback-settings-panel";
 import { PrivacyControlsPanel } from "@/components/settings/privacy-controls-panel";
+import { SignInGate } from "@/components/ui/sign-in-gate";
 import { SettingsShell } from "@/components/settings/settings-shell";
 import { SettingsPanel } from "@/components/settings/settings-controls";
 import { useSettingsSection } from "@/components/settings/use-settings-section";
@@ -25,7 +26,6 @@ import { ProfessionalProfilePanel } from "@/components/account/professional-prof
 import { ProfileActivitySection } from "@/components/account/profile-activity-section";
 import { PrivacyDataPanel } from "@/components/account/privacy-data-panel";
 import { ProfileHeroCard } from "@/components/account/profile-hero-card";
-import { OctopyBadge } from "@/components/brand/octopy-badge";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type {
   ProfileRow,
@@ -33,6 +33,7 @@ import type {
 } from "@/lib/supabase/database.types";
 import { useIsOnline } from "@/lib/use-is-online";
 import { useAuth } from "@/modules/auth/auth-provider";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 import { DEFAULT_PROFILE_CUSTOMIZATION } from "@/modules/profiles/profile-themes";
 import {
   removeProfileMediaPaths,
@@ -40,12 +41,14 @@ import {
 } from "@/modules/profiles/profile-media-service";
 import { updateProfile } from "@/modules/profiles/profile-service";
 import { listUserSandboxProjects } from "@/modules/sandbox/sandbox-project-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 export function AccountSignOutSection({
   onSignOut,
 }: {
   onSignOut: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [confirming, setConfirming] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export function AccountSignOutSection({
       setSignOutError(
         error instanceof Error
           ? error.message
-          : "Não foi possível encerrar sua sessão. Tente novamente.",
+          : t("account.couldNotSignYouOutTry"),
       );
       setIsSigningOut(false);
     }
@@ -76,11 +79,10 @@ export function AccountSignOutSection({
             id="account-sign-out-heading"
             className="text-xs font-semibold text-[var(--text-primary)] sm:text-sm"
           >
-            Sessão neste dispositivo
+            {t("account.sessionOnThisDevice")}
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Encerre sua sessão neste aparelho. Você poderá entrar novamente
-            quando quiser.
+            {t("account.signOutOnThisDeviceYou")}
           </p>
         </div>
 
@@ -93,7 +95,7 @@ export function AccountSignOutSection({
             }}
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--status-error)]/40 bg-[var(--status-error)]/10 px-4 py-2 text-xs font-semibold text-[var(--status-error)] transition-colors hover:border-[var(--status-error)] hover:bg-[var(--status-error)]/15"
           >
-            Sair da conta
+            {t("privacyConsent.signOutButton")}
           </button>
         ) : null}
       </div>
@@ -101,11 +103,11 @@ export function AccountSignOutSection({
       {confirming ? (
         <div
           role="group"
-          aria-label="Confirmar saída da conta"
+          aria-label={t("account.confirmSigningOut")}
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--status-error)]/35 bg-[var(--status-error)]/5 px-3.5 py-3"
         >
           <p className="text-xs font-medium text-[var(--text-primary)]">
-            Deseja sair da sua conta neste dispositivo?
+            {t("account.doYouWantToSignOut")}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -117,7 +119,7 @@ export function AccountSignOutSection({
               }}
               className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Cancelar
+              {t("common.cancel")}
             </button>
             <button
               type="button"
@@ -125,7 +127,7 @@ export function AccountSignOutSection({
               onClick={() => void handleConfirmSignOut()}
               className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--status-error)] px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSigningOut ? "Saindo..." : "Confirmar saída"}
+              {isSigningOut ? t("auth.signingOut") : t("account.confirmSignOut")}
             </button>
           </div>
         </div>
@@ -154,6 +156,7 @@ export function AccountWorkspace() {
     refreshProfile,
     signOut,
   } = useAuth();
+  const { t } = useI18n();
   const userId = user?.id ?? null;
 
   const [profileDraftOverride, setProfileDraftOverride] =
@@ -246,7 +249,7 @@ export function AccountWorkspace() {
     const baseRow: ProfileRow = profile ?? {
       id: user.id,
       email: user.email ?? "",
-      full_name: baseProfileDraft.fullName || "Estudante Codit",
+      full_name: baseProfileDraft.fullName || translateForScreen("community.studentFallback"),
       username: baseProfileDraft.username,
       username_changed_at: null,
       avatar_url: baseProfileDraft.avatarUrl || null,
@@ -360,14 +363,14 @@ export function AccountWorkspace() {
 
     if (!isOnline) {
       setProfileError(
-        "Você está offline. Conecte-se à internet para salvar seu perfil.",
+        t("account.youAreOfflineConnectToThe"),
       );
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setProfileError("Cliente Supabase não configurado.");
+      setProfileError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -450,12 +453,12 @@ export function AccountWorkspace() {
       await refreshProfile();
       setTempUploadedPaths([]);
       setProfileDraftOverride(null);
-      setProfileMessage("Personalizações salvas com sucesso no seu perfil!");
+      setProfileMessage(t("account.yourProfileChangesWereSaved"));
     } catch (error) {
       setProfileError(
         error instanceof Error
           ? error.message
-          : "Não foi possível salvar seu perfil.",
+          : t("account.couldNotSaveYourProfile"),
       );
     } finally {
       setSavingProfile(false);
@@ -468,7 +471,7 @@ export function AccountWorkspace() {
         <div className="space-y-3 text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
           <p className="text-sm text-[var(--text-secondary)]">
-            Carregando seu perfil no Codit...
+            {t("account.loadingYourCoditProfile")}
           </p>
         </div>
       </main>
@@ -477,36 +480,13 @@ export function AccountWorkspace() {
 
   if (!user || !previewProfile) {
     return (
-      <main className="mx-auto flex min-h-[calc(100dvh-5rem)] w-full max-w-lg flex-col items-center justify-center px-4 py-10 text-center">
-        <div className="w-full space-y-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
-          <div className="flex justify-center">
-            <OctopyBadge size={64} decorative={false} />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-              Entre para acessar e personalizar seu perfil
-            </h1>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {isConfigured
-                ? "Faça login ou crie sua conta gratuita para escolher seu @usuário, tema visual, habilidades e avatar do Octopy."
-                : "Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no .env.local e faça login para acessar seus dados."}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <Link
-              href="/auth"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
-            >
-              Ir para login / cadastro
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
-            >
-              Voltar ao início
-            </Link>
-          </div>
-        </div>
+      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+        <SignInGate
+          headingLevel="h1"
+          title={t("gate.account.title")}
+          description={t(isConfigured ? "gate.account.detail" : "gate.account.notConfigured")}
+          secondary={isConfigured ? undefined : { label: t("projects.gate.demo"), href: "/demo" }}
+        />
       </main>
     );
   }
@@ -525,7 +505,7 @@ export function AccountWorkspace() {
             disabled={!isOnline}
             className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
           >
-            Tentar novamente
+            {t("common.retry")}
           </button>
         </div>
       ) : null}
@@ -596,18 +576,17 @@ export function AccountWorkspace() {
             <div className="codit-panel flex flex-wrap items-center justify-between gap-3 px-4 py-5 sm:px-5">
               <div className="space-y-0.5">
                 <p className="text-xs font-semibold text-[var(--text-primary)] sm:text-sm">
-                  Estúdio de código em espaço dedicado
+                  {t("account.aCodeStudioWithItsOwn")}
                 </p>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Crie, edite e execute seus projetos na aba exclusiva de
-                  Projetos.
+                  {t("account.createEditAndRunYourProjects")}
                 </p>
               </div>
               <Link
                 href="/projetos"
                 className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-accent-soft px-4 py-2 text-xs font-semibold text-[var(--accent-primary-hover)] transition-colors hover:border-[var(--accent-primary)]"
               >
-                Abrir projetos ({projects.length})
+                {t("auth.session.openProjects")} ({projects.length})
               </Link>
             </div>
 
@@ -676,8 +655,8 @@ export function AccountWorkspace() {
 
         {activeSection === "notifications" ? (
           <SettingsPanel
-            title="Notificações"
-            description="Escolha o que avisa você, silencie conversas e ative alertas no navegador."
+            title={t("notificationsBell.notifications")}
+            description={t("account.chooseWhatAlertsYouMuteConversations")}
           >
             <NotificationPreferencesPanel />
           </SettingsPanel>
@@ -687,8 +666,8 @@ export function AccountWorkspace() {
 
         {activeSection === "appearance" ? (
           <SettingsPanel
-            title="Aparência e editor"
-            description="Tema, papel de parede, idioma e preferências do editor de código."
+            title={t("account.appearanceAndEditor")}
+            description={t("account.themeWallpaperLanguageAndCodeEditor")}
           >
             <AppearanceInlinePanel />
           </SettingsPanel>

@@ -1,4 +1,4 @@
-// Preferências de voz por dispositivo: dispositivos de áudio, volumes e processamento do microfone.
+// Preferências de voz e vídeo por dispositivo: microfone, saída, câmera, volumes e processamento do som.
 
 import {
   clampNumber,
@@ -6,6 +6,7 @@ import {
   readBoolean,
   readDeviceId,
 } from "@/modules/settings/device-prefs-store";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 export const VOICE_VOLUME_MIN = 0;
 export const VOICE_VOLUME_MAX = 200;
@@ -13,6 +14,7 @@ export const VOICE_VOLUME_MAX = 200;
 export interface VoicePrefs {
   inputDeviceId: string;
   outputDeviceId: string;
+  cameraDeviceId: string;
   /** Ganho do próprio microfone em %, 100 = sem alteração. */
   inputVolume: number;
   /** Volume dos participantes da chamada em %, acima de 100 amplifica. */
@@ -27,6 +29,7 @@ export interface VoicePrefs {
 export const DEFAULT_VOICE_PREFS: VoicePrefs = {
   inputDeviceId: "",
   outputDeviceId: "",
+  cameraDeviceId: "",
   inputVolume: 100,
   outputVolume: 100,
   echoCancellation: true,
@@ -44,6 +47,7 @@ export function normalizeVoicePrefs(raw: unknown): VoicePrefs {
   return {
     inputDeviceId: readDeviceId(record.inputDeviceId),
     outputDeviceId: readDeviceId(record.outputDeviceId),
+    cameraDeviceId: readDeviceId(record.cameraDeviceId),
     inputVolume: clampNumber(
       record.inputVolume,
       VOICE_VOLUME_MIN,
@@ -173,13 +177,15 @@ export function updateMicrophoneGain(
  * Aplica o ganho do microfone (0-200%) via Web Audio. Retorna o stream original
  * quando o ganho é 100% ou quando Web Audio não está disponível. Ao parar a faixa
  * processada, as faixas originais e o contexto de áudio são encerrados juntos.
+ * `always` mantém o grafo mesmo em 100%.
  */
 export function applyMicrophoneGain(
   source: MediaStream,
   percent: number,
+  { always = false }: { always?: boolean } = {},
 ): MediaStream {
   const Ctor = resolveAudioContextCtor();
-  if (percent === 100 || !Ctor) {
+  if ((percent === 100 && !always) || !Ctor) {
     return source;
   }
 
@@ -235,14 +241,14 @@ export function supportsOutputDeviceSelection(): boolean {
   );
 }
 
-export interface AudioDeviceOption {
+export interface MediaDeviceOption {
   deviceId: string;
   label: string;
 }
 
 export async function listAudioDevices(): Promise<{
-  inputs: AudioDeviceOption[];
-  outputs: AudioDeviceOption[];
+  inputs: MediaDeviceOption[];
+  outputs: MediaDeviceOption[];
   labelsHidden: boolean;
 }> {
   if (
@@ -264,11 +270,28 @@ export async function listAudioDevices(): Promise<{
 
   return {
     inputs: audioInputs.map((device, index) =>
-      toOption(device, index, "Microfone"),
+      toOption(device, index, translateForScreen("voiceVideoSettings.microphone")),
     ),
     outputs: audioOutputs.map((device, index) =>
-      toOption(device, index, "Saída de áudio"),
+      toOption(device, index, translateForScreen("audioDeviceList.soundOutput")),
     ),
     labelsHidden: audioInputs.length > 0 && audioInputs.every((d) => !d.label),
   };
+}
+
+/** Câmeras do aparelho. O nome só vem depois que a pessoa permite o uso da câmera. */
+export async function listCameras(): Promise<MediaDeviceOption[]> {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.mediaDevices?.enumerateDevices !== "function"
+  ) {
+    return [];
+  }
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices
+    .filter((device) => device.kind === "videoinput" && device.deviceId)
+    .map((device, index) => ({
+      deviceId: device.deviceId,
+      label: device.label || `${translateForScreen("connect.camera")} ${index + 1}`,
+    }));
 }

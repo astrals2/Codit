@@ -7,6 +7,8 @@ import { AgentView } from "@/components/workspace/agent-view";
 import { isTauriDesktop } from "@/lib/desktop-updater";
 import { importWithRetry } from "@/lib/lazy-import";
 import type { LocalTool } from "@/modules/workspace/local-tools-window";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 // O xterm só é baixado quando o terminal é aberto.
 const TerminalView = dynamic(
@@ -22,6 +24,7 @@ const SCOPE_PATTERN = /^[\w:.-]{1,120}$/;
  * os comandos do bridge.
  */
 export function LocalToolsView() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const rawScope = searchParams.get("escopo") ?? "";
   const scope = SCOPE_PATTERN.test(rawScope) ? rawScope : null;
@@ -30,7 +33,7 @@ export function LocalToolsView() {
   const [tool, setTool] = useState<LocalTool>(initialTool);
 
   useEffect(() => {
-    document.title = "Ferramentas locais · Codit";
+    document.title = translateForScreen("localTools.localToolsCodit");
   }, []);
 
   const tabClass = (active: boolean) =>
@@ -43,8 +46,8 @@ export function LocalToolsView() {
   return (
     <main className="fixed inset-0 z-[100] flex flex-col bg-[var(--bg-surface)] text-[var(--text-primary)]">
       <header className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3 py-2">
-        <h1 className="font-display text-sm font-semibold">Ferramentas locais</h1>
-        <div role="tablist" aria-label="Ferramenta" className="flex items-center gap-1">
+        <h1 className="font-display text-sm font-semibold">{t("localTools.localTools")}</h1>
+        <div role="tablist" aria-label={t("localTools.tool")} className="flex items-center gap-1">
           <button
             type="button"
             role="tab"
@@ -61,17 +64,17 @@ export function LocalToolsView() {
             onClick={() => setTool("agent")}
             className={tabClass(tool === "agent")}
           >
-            Agente
+            {t("agent.agent")}
           </button>
         </div>
       </header>
       {!isTauriDesktop() ? (
         <p role="status" className="p-4 text-sm text-[var(--text-secondary)]">
-          Terminal e agentes funcionam só no aplicativo do Codit para computador.
+          {t("localTools.terminalAndAgentsOnlyWorkIn")}
         </p>
       ) : !scope ? (
         <p role="status" className="p-4 text-sm text-[var(--text-secondary)]">
-          Abra esta janela pelo estúdio, no menu do projeto.
+          {t("localTools.openThisWindowFromTheStudio")}
         </p>
       ) : (
         <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">

@@ -6,6 +6,8 @@ import type {
   ChatMessageItem,
   ConversationSummary,
 } from "@/modules/messaging/messaging-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface ForwardMessageModalProps {
   item: ChatMessageItem | null;
@@ -23,11 +25,11 @@ interface ForwardMessageModalProps {
 
 function conversationLabel(summary: ConversationSummary): string {
   if (summary.conversation.kind === "group") {
-    return summary.conversation.title ?? "Grupo";
+    return summary.conversation.title ?? translateForScreen("notificationsBell.group");
   }
   return (
     summary.directPeer?.full_name ||
-    (summary.directPeer ? `@${summary.directPeer.username}` : "Conversa")
+    (summary.directPeer ? `@${summary.directPeer.username}` : translateForScreen("chat.saved.conversation"))
   );
 }
 
@@ -44,6 +46,7 @@ export function ForwardMessageModal({
   previewText,
   emptyText,
 }: ForwardMessageModalProps) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -88,27 +91,27 @@ export function ForwardMessageModal({
             id="codit-forward-title"
             className="text-sm font-semibold text-[var(--text-primary)]"
           >
-            {title ?? "Encaminhar mensagem"}
+            {title ?? t("forwardMessage.forwardMessage")}
           </h2>
           <p className="line-clamp-2 text-xs text-[var(--text-secondary)]">
             {previewText ?? item?.message.content ?? ""}
           </p>
           <label htmlFor="codit-forward-filter" className="sr-only">
-            Buscar conversa
+            {t("forwardMessage.searchConversation")}
           </label>
           <input
             ref={inputRef}
             id="codit-forward-filter"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Buscar conversa"
+            placeholder={t("forwardMessage.searchConversation")}
             className="min-h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
         </div>
-        <ul aria-label="Conversas" className="max-h-72 overflow-y-auto p-1">
+        <ul aria-label={t("forwardMessage.conversations")} className="max-h-72 overflow-y-auto p-1">
           {targets.length === 0 ? (
             <li className="px-3 py-4 text-center text-xs text-[var(--text-secondary)]">
-              {emptyText ?? "Nenhuma conversa disponível."}
+              {emptyText ?? t("forwardMessage.noConversationsAvailable")}
             </li>
           ) : (
             targets.map((summary) => (
@@ -121,7 +124,7 @@ export function ForwardMessageModal({
                 >
                   <span className="truncate">{conversationLabel(summary)}</span>
                   <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">
-                    {summary.conversation.kind === "group" ? "Grupo" : "Direta"}
+                    {summary.conversation.kind === "group" ? t("notificationsBell.group") : t("forwardMessage.direct")}
                   </span>
                 </button>
               </li>
@@ -135,7 +138,7 @@ export function ForwardMessageModal({
             onClick={onClose}
             className="min-h-9 rounded-md px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50"
           >
-            Cancelar
+            {t("common.cancel")}
           </button>
         </div>
       </div>

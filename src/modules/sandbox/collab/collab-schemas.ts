@@ -16,6 +16,14 @@ export const MAX_OUTBOUND_UPDATES_PER_SEC = 15;
 export const MAX_OUTBOUND_AWARENESS_PER_SEC = 10;
 export const MAX_INBOUND_EVENTS_PER_SEC_PER_PEER = 30;
 export const INITIAL_SYNC_WAIT_MS = 500;
+/** Com alguém na sala, espera o documento dessa pessoa antes de criar outro. */
+export const PEER_SYNC_GIVE_UP_MS = 8_000;
+export const ACK_DELAYS_MS = [1_000, 5_000] as const;
+/** Ao recomeçar, cada pessoa reaplica na sua vez e vê o que a anterior já devolveu. */
+export const RESTART_TURN_MS = 1_500;
+export const ROOM_CHECK_DELAY_MS = 2_000;
+export const MISSING_UPDATES_RETRY_MS = 400;
+export const MISSING_UPDATES_MAX_RETRIES = 8;
 
 export const COLLAB_CHANNEL_PREFIX = "codit:collab:";
 
@@ -81,6 +89,8 @@ export interface CollabPresencePeer {
   activeTab: string;
   isOwner: boolean;
   joinedAt: string;
+  /** Já tem o documento da sessão. Ausente em versões antigas do aplicativo. */
+  hasDoc?: boolean;
 }
 
 export type CollabConnectionStatus =

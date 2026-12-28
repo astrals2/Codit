@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Mensagens",
   description:
     "Converse com amigos, crie grupos de até 10 pessoas e faça chamadas de voz com compartilhamento de tela no Codit.",
+  robots: { index: false },
 };
 
 function MessagesLoadingFallback() {

@@ -6,6 +6,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 export const metadata: Metadata = {
   title: "Mini prova da trilha",
   description: "Cinco questões sobre a trilha. Acerte quatro para concluí-la e liberar o próximo nível.",
+  robots: { index: false },
 };
 
 export default function ProvaPage() {

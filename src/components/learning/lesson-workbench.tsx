@@ -20,9 +20,11 @@ import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog
 import { DuelBanner } from "@/components/learning/duel-banner";
 import { GhostRaceCard } from "@/components/learning/ghost-race-card";
 import { LessonDiscussionPanel } from "@/components/learning/lesson-discussion-panel";
+import { LessonHints } from "@/components/learning/lesson-hints";
 import { LessonAiAssistant } from "@/components/learning/lesson-ai-assistant";
 import { LessonMoreMenu } from "@/components/learning/lesson-more-menu";
 import { LessonOctopyMood } from "@/components/learning/lesson-octopy-mood";
+import { LessonGuestNotice } from "@/components/learning/lesson-guest-notice";
 import { LessonUnsavedNotice } from "@/components/learning/lesson-unsaved-notice";
 import { LessonVictoryCard, useBestAttemptMs } from "@/components/learning/lesson-victory-card";
 import { useAttemptTimeline } from "@/components/learning/use-attempt-timeline";
@@ -32,10 +34,8 @@ import { StudyBuddyBanner } from "@/components/learning/study-buddy-banner";
 import { useStudyBuddy } from "@/components/learning/use-study-buddy";
 import { LessonExplainerStage } from "@/components/learning/lesson-explainer-stage";
 import { LessonMarkdownBlocks } from "@/components/learning/lesson-markdown";
-import type {
-  CodeEditorLanguage,
-  SandboxCodeEditorHandle,
-} from "@/components/sandbox/sandbox-code-editor";
+import type { CodeEditorLanguage } from "@/components/sandbox/editor-language";
+import type { SandboxCodeEditorHandle } from "@/components/sandbox/sandbox-code-editor";
 import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { LanguageIcon } from "@/components/sandbox/language-icon";
 import { SkeletonList } from "@/components/ui/skeleton";
@@ -72,6 +72,7 @@ import {
   type RecordLessonAttemptInput,
 } from "@/modules/learning/learning-schemas";
 import { parseLessonExplainer } from "@/modules/learning/lesson-explainer";
+import { consumeGuestLessonCode, saveGuestLessonCode } from "@/modules/learning/guest-lesson-code";
 import { learningAuthHref, resolveTrackUnlock } from "@/modules/learning/track-unlock";
 import { useTrackUnlock } from "@/modules/learning/use-track-unlock";
 import {
@@ -90,6 +91,7 @@ import {
   type LessonDetailBundle,
 } from "@/modules/learning/learning-service";
 import { usePythonWarmup } from "@/modules/sandbox/use-python-warmup";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 
 // Editor do Estúdio carregado sob demanda: a lição abre rápido e ganha realce,
@@ -106,7 +108,7 @@ const LessonCodeEditor = dynamic(
     ssr: false,
     loading: () => (
       <div className="min-h-[18rem] p-4 text-xs text-[var(--text-secondary)]">
-        Carregando editor…
+        {translateForScreen("lessonWorkbench.loadingEditor")}
       </div>
     ),
   },
@@ -120,6 +122,8 @@ function toEditorLanguage(language: string): CodeEditorLanguage {
 }
 
 const OFFLINE_RETRY_MS = 60_000;
+/** Com cópia no aparelho, não faz sentido esperar mais que isto por um servidor lento. */
+const SLOW_LESSON_MS = 4_000;
 
 export function LessonWorkbench() {
   const searchParams = useSearchParams();
@@ -169,6 +173,8 @@ export function LessonWorkbench() {
   const [lastRpcResult, setLastRpcResult] =
     useState<RecordLessonAttemptRpcResult | null>(null);
   const [hintLevelUsed, setHintLevelUsed] = useState(0);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [isOfflineCopy, setIsOfflineCopy] = useState(false);
   const [trace, setTrace] = useState<{
     caseId: string;
     label: string;
@@ -232,7 +238,7 @@ export function LessonWorkbench() {
   const loading =
     Boolean(slug) &&
     isConfigured &&
-    (isAuthLoading || loadedSlug !== slug || (Boolean(bundle) && !trackUnlock.loaded));
+    (isAuthLoading || loadedSlug !== slug || (Boolean(bundle) && !isOfflineCopy && !trackUnlock.loaded));
 
   useEffect(() => {
     if (!user) return;
@@ -288,9 +294,42 @@ export function LessonWorkbench() {
         return;
       }
 
+      let openedCopy = false;
+      const openCopy = () => {
+        const cached = cancelled ? null : readLessonBundle(slug, userId);
+        if (!cached) return false;
+        openedCopy = true;
+        setIsOfflineCopy(true);
+        setBundle(cached);
+        setRunSummary(null);
+        setUnsaved(null);
+        setLastRpcResult(null);
+        setHintLevelUsed(0);
+        setErrorMessage(null);
+        const initialCode = cached.progress?.best_code || cached.lesson.starter_code;
+        setCode(initialCode);
+        startTimeline(initialCode);
+        setTrace(null);
+        setLoadedSlug(slug);
+        emitAppToast({
+          tone: "info",
+          title: tRef.current("lesson.toast.offlineCopy"),
+          detail: tRef.current("lesson.toast.offlineCopyDetail"),
+          durationMs: 4000,
+        });
+        return true;
+      };
+      const slowTimer = window.setTimeout(openCopy, SLOW_LESSON_MS);
+
       try {
         const result = await getLessonBySlug(slug, userId, client);
         if (cancelled) return;
+        if (openedCopy) {
+          // Já há código sendo escrito sobre a cópia; a versão nova fica para a próxima abertura.
+          if (result) saveLessonBundle(result, userId);
+          return;
+        }
+        setIsOfflineCopy(false);
         setBundle(result);
         setRunSummary(null);
         setUnsaved(null);
@@ -299,10 +338,19 @@ export function LessonWorkbench() {
         setErrorMessage(null);
         setTrace(null);
         if (result) {
+          const guestCode =
+            userId && !result.progress?.best_code ? consumeGuestLessonCode(slug) : null;
+          if (guestCode) {
+            emitAppToast({
+              tone: "info",
+              title: tRef.current("learning.guest.restoredTitle"),
+              detail: tRef.current("learning.guest.restoredDetail"),
+            });
+          }
           const initialCode = resolveInteractiveCode(
             parseLessonInteraction(result.lesson.content_md),
             result.lesson.slug,
-            result.progress?.best_code || result.lesson.starter_code,
+            guestCode || result.progress?.best_code || result.lesson.starter_code,
           );
           setCode(initialCode);
           setEditorKey((current) => current + 1);
@@ -322,28 +370,7 @@ export function LessonWorkbench() {
         setLoadedSlug(slug);
       } catch (err) {
         if (cancelled) return;
-        const cached = readLessonBundle(slug, userId);
-        if (cached) {
-          setBundle(cached);
-          setRunSummary(null);
-          setUnsaved(null);
-          setLastRpcResult(null);
-          setHintLevelUsed(0);
-          setErrorMessage(null);
-          const initialCode = cached.progress?.best_code || cached.lesson.starter_code;
-          setCode(initialCode);
-          startTimeline(initialCode);
-          setTrace(null);
-          setLoadedSlug(slug);
-          emitAppToast({
-            tone: "info",
-            title: tRef.current("lesson.toast.offlineCopy"),
-            detail:
-              tRef.current("lesson.toast.offlineCopyDetail"),
-            durationMs: 4000,
-          });
-          return;
-        }
+        if (openedCopy || openCopy()) return;
         setBundle(null);
         setErrorMessage(
           err instanceof Error
@@ -351,6 +378,8 @@ export function LessonWorkbench() {
             : tRef.current("lesson.loadFailed"),
         );
         setLoadedSlug(slug);
+      } finally {
+        window.clearTimeout(slowTimer);
       }
     }
 
@@ -358,10 +387,10 @@ export function LessonWorkbench() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthLoading, isConfigured, slug, userId, startTimeline]);
+  }, [isAuthLoading, isConfigured, slug, userId, startTimeline, loadAttempt]);
 
   useEffect(() => {
-    if (!helpMessageId || !bundle || bundle.lesson.slug !== slug) return;
+    if (!userId || !helpMessageId || !bundle || bundle.lesson.slug !== slug) return;
     const appliedKey = helpAppliedKey(slug, helpMessageId);
     if (helpAppliedRef.current === appliedKey) return;
     helpAppliedRef.current = appliedKey;
@@ -384,7 +413,12 @@ export function LessonWorkbench() {
       .catch(() => {
         emitAppToast({ tone: "warning", title: tRef.current("chatPlus.help.loadFailed"), detail: "" });
       });
-  }, [helpMessageId, bundle, slug]);
+  }, [helpMessageId, bundle, slug, userId]);
+
+  function retryLoad() {
+    setLoadedSlug(null);
+    setLoadAttempt((n) => n + 1);
+  }
 
   function handleBackToOwnCode() {
     if (!bundle) return;
@@ -510,6 +544,7 @@ export function LessonWorkbench() {
       // Antes de recordRun: aprovar reinicia o relógio da tentativa.
       if (summary.passed) setVictoryAttemptMs(timeline.elapsedMs());
       if (user) timeline.recordRun(summary, code);
+      else saveGuestLessonCode(bundle.lesson.slug, code);
 
       if (summary.timedOut) {
         emitAppToast({
@@ -534,11 +569,11 @@ export function LessonWorkbench() {
           hintLevelUsed,
           failedCaseIds: summary.results.filter((r) => !r.passed).map((r) => r.id),
         });
-      } else if (summary.passed) {
+      } else if (summary.passed && user) {
         emitAppToast({
           tone: "success",
           title: t("lesson.toast.allPassed"),
-          detail: user ? t("chatPlus.help.notSaved") : t("lesson.toast.signInToSave"),
+          detail: t("chatPlus.help.notSaved"),
         });
       }
     } catch (err) {
@@ -620,20 +655,19 @@ export function LessonWorkbench() {
     }
   }
 
-  // Trilhas só com conta: o visitante entra e volta direto para esta lição.
-  if (isConfigured && !isAuthLoading && !user) {
+  const signupHref = learningAuthHref(
+    slug ? `/trilhas/licao?${searchParams.toString()}` : undefined,
+  );
+
+  // Duelo, ajuda e estudo em dupla envolvem outra pessoa: só com conta.
+  if (isConfigured && !isAuthLoading && !user && (duelId || helpMessageId || studyId)) {
     return (
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           headingLevel={1}
           title={t("learning.gate.title")}
           description={t("learning.gate.detail")}
-          action={{
-            label: t("learning.gate.cta"),
-            href: learningAuthHref(
-              slug ? `/trilhas/licao?slug=${encodeURIComponent(slug)}` : undefined,
-            ),
-          }}
+          action={{ label: t("learning.gate.cta"), href: signupHref }}
         />
       </main>
     );
@@ -665,12 +699,16 @@ export function LessonWorkbench() {
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           headingLevel={1}
-          title={t("lesson.notFound")}
-          description={
-            errorMessage ??
-            t("lesson.notFoundDetail")
+          title={t(errorMessage ? "lesson.openFailed" : "lesson.notFound")}
+          description={errorMessage ?? t("lesson.notFoundDetail")}
+          action={
+            errorMessage
+              ? { label: t("common.retry"), onClick: retryLoad }
+              : { label: t("lesson.backToTracks"), href: "/trilhas" }
           }
-          action={{ label: t("lesson.backToTracks"), href: "/trilhas" }}
+          secondaryAction={
+            errorMessage ? { label: t("lesson.backToTracks"), href: "/trilhas" } : undefined
+          }
         />
       </main>
     );
@@ -686,16 +724,25 @@ export function LessonWorkbench() {
       <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <EmptyStateCard
           headingLevel={1}
-          title={t("lesson.locked.title")}
+          title={t(user ? "lesson.locked.title" : "learning.guest.lockedTitle")}
           description={
-            lessonLock.lockReason === "tutorial"
-              ? t("lesson.locked.tutorial", { track: bundle.track.title })
-              : t("lesson.locked.previous", { track: bundle.track.title })
+            !user
+              ? t("learning.guest.lockedDetail", { track: bundle.track.title })
+              : lessonLock.lockReason === "tutorial"
+                ? t("lesson.locked.tutorial", { track: bundle.track.title })
+                : t("lesson.locked.previous", { track: bundle.track.title })
           }
-          action={{
-            label: t("lesson.locked.action"),
-            href: `/trilhas?trilha=${encodeURIComponent(bundle.track.slug)}`,
-          }}
+          action={
+            user
+              ? {
+                  label: t("lesson.locked.action"),
+                  href: `/trilhas?trilha=${encodeURIComponent(bundle.track.slug)}`,
+                }
+              : { label: t("learning.guest.signup"), href: signupHref }
+          }
+          secondaryAction={
+            user ? undefined : { label: t("learning.guest.openLessons"), href: "/trilhas" }
+          }
         />
       </main>
     );
@@ -1172,6 +1219,8 @@ export function LessonWorkbench() {
               nextLessonSlug={bundle.nextLessonSlug}
               onRetry={() => void saveAttempt(unsaved.input, unsaved.queuedId ?? undefined)}
             />
+          ) : runSummary?.passed && !user ? (
+            <LessonGuestNotice signupHref={signupHref} nextLessonSlug={bundle.nextLessonSlug} />
           ) : runSummary?.passed ? (
             <div
               role="status"
@@ -1412,6 +1461,14 @@ export function LessonWorkbench() {
             </ul>
             ) : null}
           </section>
+
+          <LessonHints
+            key={`hints-${bundle.lesson.id}`}
+            lessonId={bundle.lesson.id}
+            isAuthenticated={Boolean(user)}
+            attempts={lastRpcResult?.attempts_count ?? bundle.progress?.attempts_count ?? 0}
+            completed={alreadyCompleted}
+          />
 
           <LessonAiAssistant
             key={bundle.lesson.slug}

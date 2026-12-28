@@ -11,6 +11,8 @@ import {
   useDownloads,
   type DownloadItem,
 } from "@/modules/downloads/download-manager";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const ACTION =
   "inline-flex min-h-8 items-center rounded-md px-2 text-xs font-semibold text-[var(--accent-primary)] transition-colors hover:bg-[var(--bg-canvas)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]";
@@ -19,19 +21,19 @@ function describe(item: DownloadItem, desktop: boolean): string {
   switch (item.status) {
     case "downloading":
       if (item.received === 0) {
-        return "Iniciando...";
+        return translateForScreen("downloadTray.starting");
       }
       return item.total
-        ? `${formatChatFileSize(item.received)} de ${formatChatFileSize(item.total)}`
+        ? translateForScreen("downloadTray.receivedOfTotal", { received: formatChatFileSize(item.received), total: formatChatFileSize(item.total) })
         : `${formatChatFileSize(item.received)} baixados`;
     case "saving":
-      return "Salvando...";
+      return translateForScreen("common.saving");
     case "done":
-      return desktop ? "Salvo em Downloads" : "Download concluído";
+      return desktop ? translateForScreen("downloadTray.savedToDownloads") : translateForScreen("downloadTray.downloadFinished");
     case "cancelled":
-      return "Cancelado";
+      return translateForScreen("codeDuel.cancelled");
     case "error":
-      return item.error ?? "Falhou";
+      return item.error ?? translateForScreen("lesson.case.failed");
   }
 }
 
@@ -70,6 +72,7 @@ function StatusIcon({ status }: { status: DownloadItem["status"] }) {
 }
 
 function DownloadRow({ item, desktop }: { item: DownloadItem; desktop: boolean }) {
+  const { t } = useI18n();
   const active = item.status === "downloading" || item.status === "saving";
   const percent =
     item.status === "downloading" && item.total
@@ -109,7 +112,7 @@ function DownloadRow({ item, desktop }: { item: DownloadItem; desktop: boolean }
         <button
           type="button"
           onClick={() => dismissDownload(item.id)}
-          aria-label={active ? `Cancelar e fechar ${item.fileName}` : `Fechar ${item.fileName}`}
+          aria-label={active ? t("downloadTray.cancelAndCloseFilename", { fileName: item.fileName }) : t("downloadTray.closeFilename", { fileName: item.fileName })}
           className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -121,7 +124,7 @@ function DownloadRow({ item, desktop }: { item: DownloadItem; desktop: boolean }
       {active ? (
         <div
           role="progressbar"
-          aria-label={`Progresso de ${item.fileName}`}
+          aria-label={t("downloadTray.progressOfFilename", { fileName: item.fileName })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent ?? undefined}
@@ -140,11 +143,11 @@ function DownloadRow({ item, desktop }: { item: DownloadItem; desktop: boolean }
         <div className="mt-1.5 flex justify-end">
           {item.status === "downloading" ? (
             <button type="button" onClick={() => cancelDownload(item.id)} className={ACTION}>
-              Cancelar
+              {t("common.cancel")}
             </button>
           ) : (
             <button type="button" onClick={() => void revealDownload(item.id)} className={ACTION}>
-              Mostrar na pasta
+              {t("downloadTray.showInFolder")}
             </button>
           )}
         </div>

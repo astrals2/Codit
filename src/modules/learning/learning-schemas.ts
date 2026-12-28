@@ -8,6 +8,16 @@ export const lessonHintSchema = z.object({
 
 export type LessonHint = z.infer<typeof lessonHintSchema>;
 
+/** Dica entregue pelo servidor: `content` nulo é dica fechada; `attempts_needed` nulo pede conta. */
+export const lessonHintStateSchema = z.object({
+  hint_level: z.number().int().min(1).max(3),
+  title: z.string(),
+  content: z.string().nullable(),
+  attempts_needed: z.number().int().min(0).nullable(),
+});
+
+export type LessonHintState = z.infer<typeof lessonHintStateSchema>;
+
 export const lessonTestCaseSchema = z.object({
   id: z.string().trim().min(1).max(40),
   label: z.string().trim().min(1).max(140),

@@ -9,6 +9,7 @@ import {
   type AppUpdate,
   type DesktopDownloadProgress,
 } from "@/lib/app-updater";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 type UpdatePhase = "prompt" | "downloading" | "installing" | "error";
 
@@ -35,6 +36,7 @@ function formatMegabytes(bytes: number): string {
 }
 
 export function AppUpdateModal() {
+  const { t } = useI18n();
   const [update, setUpdate] = useState<AppUpdate | null>(null);
   const [phase, setPhase] = useState<UpdatePhase>("prompt");
   const [progress, setProgress] = useState<DesktopDownloadProgress | null>(
@@ -166,7 +168,7 @@ export function AppUpdateModal() {
     } catch {
       setPhase("error");
       setErrorMessage(
-        "Não foi possível concluir a atualização. Verifique sua conexão e tente novamente.",
+        t("appUpdate.couldNotFinishTheUpdateCheck"),
       );
     }
   }
@@ -174,12 +176,12 @@ export function AppUpdateModal() {
   const progressPercent = progress?.percent;
   const progressText =
     phase === "installing"
-      ? "Instalando e reiniciando o Codit..."
+      ? t("appUpdate.installingAndRestartingCodit")
       : progressPercent !== undefined
-        ? `Baixando atualização... ${progressPercent}%`
+        ? t("appUpdate.downloadingUpdatePercent", { percent: progressPercent })
         : progress && progress.downloadedBytes > 0
-          ? `Baixando atualização... (${formatMegabytes(progress.downloadedBytes)})`
-          : "Preparando download...";
+          ? t("appUpdate.downloadingUpdateSize", { size: formatMegabytes(progress.downloadedBytes) })
+          : t("appUpdate.preparingDownload");
 
   return createPortal(
     <div
@@ -197,19 +199,19 @@ export function AppUpdateModal() {
           <OctopyBadge size={40} className="shrink-0 rounded-xl shadow-xs" />
           <div className="min-w-0 flex-1 space-y-1">
             <span className="inline-block rounded-lg bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-primary-hover)]">
-              Atualização disponível
+              {t("appUpdate.updateAvailable")}
             </span>
             <h2
               id="codit-update-title"
               className="text-lg font-bold tracking-tight text-[var(--text-primary)]"
             >
-              Nova versão do Codit (v{update.version})
+              {t("appUpdate.newCoditVersionV")}{update.version})
             </h2>
             <p
               id="codit-update-description"
               className="text-xs text-[var(--text-secondary)]"
             >
-              Versão instalada: v{update.currentVersion}
+              {t("appUpdate.installedVersionV")}{update.currentVersion}
             </p>
           </div>
         </div>
@@ -244,9 +246,9 @@ export function AppUpdateModal() {
 
         {update.platform === "android" ? (
           <p className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-            Após o download do arquivo <strong className="text-[var(--text-primary)]">.apk</strong>,
-            toque nele e confirme <strong className="text-[var(--text-primary)]">&ldquo;Atualizar&rdquo;</strong>{" "}
-            no Android.
+            {t("appUpdate.afterDownloadingTheFile")} <strong className="text-[var(--text-primary)]">.apk</strong>,
+            {t("appUpdate.tapItAndConfirm")} <strong className="text-[var(--text-primary)]">&ldquo;Atualizar&rdquo;</strong>{" "}
+            {t("appUpdate.onAndroid")}
           </p>
         ) : null}
 
@@ -266,7 +268,7 @@ export function AppUpdateModal() {
             disabled={isBusy}
             className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {phase === "error" ? "Fechar" : "Agora não"}
+            {phase === "error" ? t("common.close") : t("auth.skipPasswordChange")}
           </button>
 
           {update.platform === "desktop" && update.mode === "native" ? (
@@ -277,10 +279,10 @@ export function AppUpdateModal() {
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {phase === "error"
-                ? "Tentar novamente"
+                ? t("common.retry")
                 : isBusy
-                  ? "Atualizando..."
-                  : "Atualizar agora"}
+                  ? t("community.refreshing")
+                  : t("appUpdate.updateNow")}
             </button>
           ) : update.platform === "desktop" ? (
             <a
@@ -290,7 +292,7 @@ export function AppUpdateModal() {
               onClick={() => saveDismissedVersion(update.version)}
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
-              Baixar instalador (.exe)
+              {t("appUpdate.downloadInstallerExe")}
             </a>
           ) : (
             <a
@@ -300,7 +302,7 @@ export function AppUpdateModal() {
               onClick={() => saveDismissedVersion(update.version)}
               className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
-              Baixar atualização (.apk)
+              {t("appUpdate.downloadUpdateApk")}
             </a>
           )}
         </div>

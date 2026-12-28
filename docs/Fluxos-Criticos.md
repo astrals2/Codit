@@ -42,7 +42,13 @@
 3. **Histórico & `.zip`:** `ProjectStudioVersionsDrawer` carrega `sandbox_project_versions`, renderiza diff com `sandbox-diff.ts` antes de restaurar, e `sandbox-files.ts` exporta/importa `.zip` via `fflate` preservando subpastas.
 4. **Colaboração Tempo Real (`use-project-collaboration.ts` + `SupabaseYjsProvider`):**
    - Dono convida amigo via `invite_project_collaborator`; colaborador aceita via `respond_project_collaborator_invite`.
-   - Clientes conectam no canal privado `codit:collab:<projectId>` (validado por `can_collaborate_on_project()`), sincronizam `Y.Doc` + cursores `yCollab` no CodeMirror 6 (`CollabPresenceBar`), enquanto apenas a sessão do `owner_id` grava snapshots no PostgreSQL.
+   - Clientes pedem o endereço da sala (`get_project_collab_topic`), entram no canal privado e sincronizam `Y.Doc` + cursores `yCollab`; apenas a sessão do `owner_id` grava snapshots no PostgreSQL.
+   - **Um `Y.Doc` por sessão (`collab-session.ts`, sem React):** a lista de arquivos vive dentro do documento, então criar, renomear, mover e excluir não recria a sessão. Trocar de aba, cair e voltar também não.
+   - **Nada some calado:** quem abre só escreve por cima depois de receber o documento de quem já está lá; o texto escrito sem rede é unido por linha ao voltar (`mergeThreeWay` guarda as duas versões quando as duas pessoas mexeram na mesma linha); a dona confirma o que recebeu (`yjs:ack`) e, sem confirmação, fechar o Estúdio pede para confirmar.
+   - **Perda de acesso troca a sala:** remoção, bloqueio ou amizade desfeita muda o endereço no banco e o servidor avisa a sala antiga. Quem ficou segue para a nova; um cliente modificado que ignore o aviso fica numa sala vazia.
+   - **Código de outra pessoa não roda sozinho (2026-12-27):** projeto compartilhado, clonado ou criado pelo botão "Abrir como projeto" do chat (`chat-code-project.ts`) abre com a prévia parada (`startPaused` em `sandbox-preview.tsx`) até tocar em Executar. `received-projects.ts` lembra os ids neste aparelho; em outro aparelho o projeto abre como os demais, ainda no ambiente isolado. Teste: `tests/e2e/received-code.spec.ts`.
+   - **Seguir colega (2026-12-27):** tocar no avatar em `collab-presence-bar.tsx` abre o arquivo da pessoa e leva a tela ao cursor dela (`use-follow-peer.ts`, `collab/follow-peer.ts`). Clicar, rolar, digitar ou abrir outro arquivo devolve o controle.
+   - O arquivo aberto viaja pelo awareness, junto do cursor. **Não chame `track()` a cada troca:** o Realtime encerra o canal acima de 5 em 30 s, e trocar de arquivo derrubava a sessão. Teste: `tests/e2e/collab-follow.spec.ts`.
 
 ---
 
@@ -69,6 +75,10 @@
 - **Aviso perdido:** ao abrir ou voltar ao app, `ringing-recovery.ts` lê `call_sessions` em `ringing` e mostra "Atender". A `send-push` depende dos `GRANT`s de `20261206000001`.
 - **Juntos na chamada (`call-plus.tsx`):** na chamada 1:1 e no menu da DM, "Estudar junto" cria `study_sessions` e abre `/trilhas/licao?slug=&estudo=<id>` (`StudyBuddyBanner` mostra o parceiro pelo canal privado `codit:study:<id>`, só estado, nunca código); "Programar junto" convida pelas RPCs de colaboração (limite 4, bloqueios) e posta `project_share` com `collab_invite`; o foco 25/5 ou 50/10 viaja em `call:pomodoro` (`shared-pomodoro.ts`, contador derivado do relógio; `pomodoro-bridge.ts` liga o canal do `VoiceCallSessionManager` à UI).
 3. **Encerramento & Diagnóstico:** `leaveCall()` envia `hangup`, limpa trilhas/serviço nativo e emite 1 resumo sanitizado `webrtc:call_summary` (`call-telemetry.ts` → `error_events`, detalhado em [[call-diagnostics-report]]).
+- **Ler a tela de outra pessoa (2026-12-27):** `zoomable-screen.tsx` aproxima até 5 vezes por botão, teclado (`+`, `-`, `0`, setas), Ctrl + roda, dois cliques e pinça; a conta fica em `screen-zoom.ts`. A tela cheia agora é do cartão inteiro, para manter esses controles, e "Janela flutuante" aparece só onde o navegador oferece. Teste: `tests/e2e/shared-screen.spec.ts`.
+- **Removido do grupo sai da chamada (2026-12-27):** `use-call-inbox-channel.ts` confere os membros quando chega mensagem no grupo (a remoção gera uma mensagem do sistema) e a cada 30 s. Cada participante corta a própria conexão com quem saiu, sem depender do aplicativo dessa pessoa, e quem entra no grupo durante a chamada passa a ser aceito. Antes, a pessoa removida continuava ouvindo. Teste: `tests/e2e/group-call-removal.spec.ts`.
+- **Limite conhecido:** os canais `codit:conv:*` e `codit:call:*` só conferem o acesso na entrada. Quem já estava dentro continua vendo o aviso de mensagem nova e a sinalização da chamada (que inclui endereços de rede), mas nunca o texto das mensagens nem a mídia.
+
 
 ---
 

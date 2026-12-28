@@ -147,6 +147,33 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     expect(failures).toEqual([]);
   });
 
+  it("quem não tem conta não lê dados de pessoas, mas segue vendo o que é público", async () => {
+    const { data: someone } = await admin.from("public_profiles").select("id").limit(1).single();
+    const target = (someone as { id: string }).id;
+
+    for (const table of ["public_profiles", "profile_portfolios", "user_badges"]) {
+      const { data, error } = await anon.from(table).select("*").limit(1);
+      expect(error, table).not.toBeNull();
+      expect(data, table).toBeNull();
+    }
+    expect((await anon.rpc("get_profile_friend_count", { p_user_id: target })).error).not.toBeNull();
+    expect((await anon.rpc("get_study_heatmap", { p_user_id: target })).error).not.toBeNull();
+    expect((await anon.from("app_announcements").insert({ message: "x" })).error).not.toBeNull();
+
+    // Com conta continua funcionando.
+    const signedIn = await userA.client.from("public_profiles").select("id").eq("id", target);
+    expect(signedIn.error).toBeNull();
+    expect(signedIn.data).toHaveLength(1);
+    expect(
+      (await userA.client.rpc("get_profile_friend_count", { p_user_id: target })).error,
+    ).toBeNull();
+
+    // Páginas públicas de verdade.
+    expect((await anon.from("tracks").select("id").limit(1)).data).toHaveLength(1);
+    expect((await anon.rpc("verify_track_certificate", { p_code: "CDT-0000-0000-0000" })).error).toBeNull();
+    expect((await anon.rpc("get_public_project", { p_id: target })).error).toBeNull();
+  });
+
   it("enforces strict user_id isolation on profiles and private sandbox_projects", async () => {
     const { data: anonProfiles } = await anon.from("profiles").select("id");
     expect(anonProfiles ?? []).toHaveLength(0);
@@ -2124,5 +2151,527 @@ describe("Supabase RLS & SECURITY DEFINER integration suite", () => {
     await userA.client.from("sandbox_projects").update({ deleted_at: new Date().toISOString() }).eq("id", publicId);
     const { data: deleted } = await anon.rpc("get_public_project", { p_id: publicId });
     expect(deleted ?? []).toHaveLength(0);
+  });
+
+  describe("nivelamento de trilha", () => {
+    const suffix = Math.random().toString(36).slice(2, 8);
+    const language = "go";
+    const ids: Record<"beginner" | "intermediate" | "advanced", string> = {
+      beginner: "",
+      intermediate: "",
+      advanced: "",
+    };
+    const right = [0, 1, 2, 0, 1];
+    const wrong = [1, 0, 0, 1, 0];
+
+    beforeAll(async () => {
+      for (const difficulty of ["beginner", "intermediate", "advanced"] as const) {
+        const { data, error } = await admin
+          .from("tracks")
+          .insert({
+            slug: `nivel-${difficulty}-${suffix}`,
+            title: `Nível ${difficulty}`,
+            description: "Trilha de teste",
+            language,
+            difficulty,
+            category: "programming",
+            is_published: true,
+          })
+          .select("id")
+          .single();
+        expect(error).toBeNull();
+        ids[difficulty] = (data as { id: string }).id;
+        const lesson = await admin.from("lessons").insert({
+          track_id: ids[difficulty],
+          slug: `nivel-licao-${difficulty}-${suffix}`,
+          title: "Lição",
+          order_index: 1,
+          is_published: true,
+        });
+        expect(lesson.error).toBeNull();
+        const questions = await admin.from("track_exam_questions").insert(
+          right.map((correct_index, index) => ({
+            track_id: ids[difficulty],
+            position: index + 1,
+            prompt: `Questão ${index + 1}`,
+            options: ["a", "b", "c"],
+            correct_index,
+          })),
+        );
+        expect(questions.error).toBeNull();
+      }
+    });
+
+    afterAll(async () => {
+      await admin.from("tracks").delete().in("id", Object.values(ids));
+    });
+
+    async function unlocked(actor: TestActor, trackId: string) {
+      const { data } = await actor.client.rpc("get_track_unlock_states");
+      return (data as { track_id: string; is_unlocked: boolean; is_completed: boolean; exam_passed: boolean }[])
+        .find((row) => row.track_id === trackId)!;
+    }
+
+    it("abre um nível de cada vez, sem gabarito, conclusão, XP nem certificado", async () => {
+      const actor = await createSignedInActor("nivel");
+      const place = (id: string, answers: number[]) =>
+        actor.client.rpc("submit_track_placement", { p_track_id: id, p_answers: answers });
+
+      const exam = await actor.client.rpc("get_track_placement", { p_track_id: ids.beginner });
+      expect(exam.error).toBeNull();
+      expect((exam.data as { questions: unknown[] }).questions).toHaveLength(5);
+      expect(JSON.stringify(exam.data)).not.toMatch(/correct_index|explanation/);
+
+      // Não dá para pular direto para a prova da intermediária.
+      const early = await actor.client.rpc("get_track_placement", { p_track_id: ids.intermediate });
+      expect(early.data).toMatchObject({ is_unlocked: false, questions: [] });
+      expect((await place(ids.intermediate, right)).error).not.toBeNull();
+
+      expect((await place(ids.beginner, [0, 1])).error).not.toBeNull();
+      expect((await place(ids.beginner, [0, 1, 2, 0, 9])).error).not.toBeNull();
+
+      const passed = await place(ids.beginner, right);
+      expect(passed.error).toBeNull();
+      expect(passed.data).toMatchObject({ passed: true, score: 5, review: [] });
+      const opened = (passed.data as { unlocked_tracks: { id: string }[] }).unlocked_tracks;
+      expect(opened[0]!.id).toBe(ids.intermediate);
+      expect(opened.map((item) => item.id)).not.toContain(ids.advanced);
+
+      const beginner = await unlocked(actor, ids.beginner);
+      expect(beginner).toMatchObject({ is_completed: false, exam_passed: false });
+      expect((await unlocked(actor, ids.intermediate)).is_unlocked).toBe(true);
+      expect((await unlocked(actor, ids.advanced)).is_unlocked).toBe(false);
+
+      const { data: profile } = await actor.client.from("profiles").select("xp_total").eq("id", actor.id).single();
+      expect(profile).toMatchObject({ xp_total: 0 });
+      const attempts = await admin.from("track_exam_attempts").select("id").eq("user_id", actor.id);
+      expect(attempts.data).toEqual([]);
+      const activity = await admin.from("activity_events").select("id").eq("user_id", actor.id);
+      expect(activity.data ?? []).toEqual([]);
+
+      expect((await place(ids.beginner, right)).error).not.toBeNull();
+      expect((await place(ids.intermediate, right)).error).toBeNull();
+      expect((await unlocked(actor, ids.advanced)).is_unlocked).toBe(true);
+    });
+
+    it("reprovação espera, não vaza acertos, e ninguém grava ou lê a tentativa de outra pessoa", async () => {
+      const actor = await createSignedInActor("nivel2");
+      const failed = await actor.client.rpc("submit_track_placement", {
+        p_track_id: ids.beginner,
+        p_answers: wrong,
+      });
+      expect(failed.data).toMatchObject({ passed: false, review: [], unlocked_tracks: [] });
+      expect((failed.data as { retry_after: string | null }).retry_after).not.toBeNull();
+      const again = await actor.client.rpc("submit_track_placement", {
+        p_track_id: ids.beginner,
+        p_answers: right,
+      });
+      expect(again.error).not.toBeNull();
+      expect((await unlocked(actor, ids.intermediate)).is_unlocked).toBe(false);
+
+      const forged = await actor.client.from("track_placement_attempts").insert({
+        user_id: actor.id,
+        track_id: ids.beginner,
+        score: 5,
+        total: 5,
+        passed: true,
+      });
+      expect(forged.error).not.toBeNull();
+      const other = await userB.client.from("track_placement_attempts").select("id").eq("user_id", actor.id);
+      expect(other.data).toEqual([]);
+      expect((await anon.rpc("get_track_placement", { p_track_id: ids.beginner })).error).not.toBeNull();
+      expect((await anon.from("track_placement_attempts").select("id")).error).not.toBeNull();
+    });
+  });
+
+  describe("dicas da lição", () => {
+    const suffix = Math.random().toString(36).slice(2, 8);
+    let trackId = "";
+    let lessonId = "";
+    type Hint = { hint_level: number; content: string | null; attempts_needed: number | null };
+
+    beforeAll(async () => {
+      const track = await admin
+        .from("tracks")
+        .insert({
+          slug: `dicas-${suffix}`,
+          title: "Dicas",
+          description: "Trilha de teste",
+          language: "javascript",
+          difficulty: "beginner",
+          category: "tutorial",
+          is_published: true,
+        })
+        .select("id")
+        .single<{ id: string }>();
+      trackId = track.data!.id;
+      const lesson = await admin
+        .from("lessons")
+        .insert({
+          track_id: trackId,
+          slug: `dicas-licao-${suffix}`,
+          title: "Lição",
+          language: "javascript",
+          order_index: 1,
+          xp_reward: 40,
+          is_published: true,
+          hints: [1, 2, 3].map((level) => ({ level, title: `T${level}`, content: `texto ${level}` })),
+          test_cases: [{ id: "a", label: "a", expression: "f()", expected: 1 }],
+        })
+        .select("id")
+        .single<{ id: string }>();
+      expect(lesson.error).toBeNull();
+      lessonId = lesson.data!.id;
+    });
+
+    afterAll(async () => {
+      await admin.from("tracks").delete().eq("id", trackId);
+    });
+
+    const hintsOf = (client: SupabaseClient, level?: number) =>
+      client.rpc("get_lesson_hints", {
+        p_lesson_id: lessonId,
+        ...(level ? { p_open_level: level } : {}),
+      });
+    const texts = (data: unknown) => (data as Hint[]).map((hint) => hint.content);
+    const attempt = (actor: TestActor, passed: boolean) =>
+      actor.client.rpc("record_lesson_attempt", {
+        p_lesson_id: lessonId,
+        p_code: "function f() { return 1; }",
+        p_passed: passed,
+        p_passed_cases: passed ? 1 : 0,
+        p_total_cases: 1,
+        p_hint_level_used: 0,
+        p_failed_case_ids: passed ? [] : ["a"],
+      });
+
+    it("abre uma por vez conforme as tentativas, e a última corta o XP mesmo com cliente mentindo", async () => {
+      const actor = await createSignedInActor("dicas");
+      expect(texts((await hintsOf(actor.client)).data)).toEqual([null, null, null]);
+      expect((await actor.client.from("lessons").select("hints").eq("id", lessonId)).error).not.toBeNull();
+
+      for (const level of [2, 3, 4]) expect((await hintsOf(actor.client, level)).error).not.toBeNull();
+      expect(texts((await hintsOf(actor.client, 1)).data)).toEqual(["texto 1", null, null]);
+      expect((await hintsOf(actor.client, 2)).error?.message).toBe("LESSON_HINT_LOCKED");
+
+      await attempt(actor, false);
+      expect(texts((await hintsOf(actor.client, 2)).data)).toEqual(["texto 1", "texto 2", null]);
+      const waiting = (await hintsOf(actor.client)).data as Hint[];
+      expect(waiting.map((hint) => hint.attempts_needed)).toEqual([0, 0, 2]);
+      expect((await hintsOf(actor.client, 3)).error).not.toBeNull();
+
+      await attempt(actor, false);
+      await attempt(actor, false);
+      expect(texts((await hintsOf(actor.client, 3)).data)).toEqual(["texto 1", "texto 2", "texto 3"]);
+
+      const passed = await attempt(actor, true);
+      expect(passed.data).toMatchObject({ xp_earned: 20 });
+      expect((passed.data as { badges: string[] }).badges).not.toContain("no_hint_solver");
+    });
+
+    it("sem dica o XP é inteiro, e a lição concluída mostra todas", async () => {
+      const actor = await createSignedInActor("dicas2");
+      const passed = await attempt(actor, true);
+      expect(passed.data).toMatchObject({ xp_earned: 40 });
+      expect((passed.data as { badges: string[] }).badges).toContain("no_hint_solver");
+      expect(texts((await hintsOf(actor.client)).data)).toEqual(["texto 1", "texto 2", "texto 3"]);
+    });
+
+    it("visitante abre só a primeira, e ninguém lê dica de lição não publicada", async () => {
+      const guest = (await hintsOf(anon, 1)).data as Hint[];
+      expect(texts(guest)).toEqual(["texto 1", null, null]);
+      expect(guest.map((hint) => hint.attempts_needed)).toEqual([0, null, null]);
+      expect((await hintsOf(anon, 2)).error).not.toBeNull();
+
+      await admin.from("lessons").update({ is_published: false }).eq("id", lessonId);
+      expect((await hintsOf(anon, 1)).data).toEqual([]);
+      await admin.from("lessons").update({ is_published: true }).eq("id", lessonId);
+    });
+  });
+
+  describe("sala ao vivo do projeto", () => {
+    async function canJoin(actor: TestActor, topic: string): Promise<boolean> {
+      const channel = actor.client.channel(topic, { config: { private: true } });
+      const status = await new Promise<string>((resolve) => {
+        const timeout = setTimeout(() => resolve("TIMEOUT"), 4000);
+        channel.subscribe((next) => {
+          clearTimeout(timeout);
+          resolve(next);
+        });
+      });
+      await actor.client.removeChannel(channel);
+      return status === "SUBSCRIBED";
+    }
+
+    const topicOf = (actor: TestActor, projectId: string) =>
+      actor.client.rpc("get_project_collab_topic", { p_project_id: projectId });
+
+    it.each(["remoção", "bloqueio", "amizade desfeita"])(
+      "%s troca a sala, e quem perdeu o acesso não entra em nenhuma",
+      async (how) => {
+        const [owner, friend] = await Promise.all([
+          createSignedInActor("salaowner"),
+          createSignedInActor("salafriend"),
+        ]);
+        await admin
+          .from("friendships")
+          .insert({ requester_id: owner.id, addressee_id: friend.id, status: "accepted" });
+        const { data: project } = await owner.client
+          .from("sandbox_projects")
+          .insert({ user_id: owner.id, title: "Sala", source_code: "x", primary_language: "javascript" })
+          .select("id")
+          .single<{ id: string }>();
+        const projectId = project!.id;
+        await owner.client.rpc("invite_project_collaborator", {
+          p_project_id: projectId,
+          p_friend_id: friend.id,
+        });
+        // Convite pendente ainda não abre a sala.
+        expect((await topicOf(friend, projectId)).error?.message).toContain("COLLAB_ACCESS_ENDED");
+        await friend.client.rpc("respond_project_collaborator_invite", {
+          p_project_id: projectId,
+          p_accept: true,
+        });
+
+        const before = (await topicOf(owner, projectId)).data as string;
+        expect(before).toBe(`codit:collab:${projectId}`);
+        expect((await topicOf(friend, projectId)).data).toBe(before);
+        expect(await canJoin(friend, before)).toBe(true);
+
+        // Alguém que já está na sala é avisado pelo servidor.
+        const warned = new Promise<boolean>((resolve) => {
+          const channel = owner.client
+            .channel(before, { config: { private: true } })
+            .on("broadcast", { event: "collab:room-changed" }, () => resolve(true))
+            .subscribe((status) => {
+              if (status !== "SUBSCRIBED") return;
+              setTimeout(() => resolve(false), 6000);
+              void endAccess();
+            });
+          void channel;
+        });
+        async function endAccess() {
+          if (how === "remoção") {
+            await owner.client.rpc("remove_project_collaborator", {
+              p_project_id: projectId,
+              p_target_user_id: friend.id,
+            });
+          } else if (how === "bloqueio") {
+            await owner.client
+              .from("user_blocks")
+              .insert({ blocker_id: owner.id, blocked_id: friend.id });
+          } else {
+            await owner.client.from("friendships").delete().eq("requester_id", owner.id);
+          }
+        }
+        expect(await warned).toBe(true);
+        await owner.client.removeAllChannels();
+
+        const after = (await topicOf(owner, projectId)).data as string;
+        expect(after).toMatch(new RegExp(`^${before}:[0-9a-f-]{36}$`));
+        expect((await topicOf(friend, projectId)).error?.message).toContain("COLLAB_ACCESS_ENDED");
+        expect(await canJoin(owner, after)).toBe(true);
+        expect(await canJoin(friend, after)).toBe(false);
+        expect(await canJoin(friend, before)).toBe(false);
+        expect(await canJoin(owner, before)).toBe(false);
+
+        const rooms = await friend.client.from("sandbox_project_collab_rooms").select("*");
+        expect(rooms.error).not.toBeNull();
+        // Apagar o projeto leva a sala junto, sem travar nos convites.
+        const removed = await admin.from("sandbox_projects").delete().eq("id", projectId);
+        expect(removed.error).toBeNull();
+      },
+      30_000,
+    );
+
+    it("visitante não pergunta o endereço", async () => {
+      const { error } = await anon.rpc("get_project_collab_topic", {
+        p_project_id: "11111111-1111-4111-8111-111111111111",
+      });
+      expect(error).not.toBeNull();
+    });
+  });
+
+  describe("Codit Connect (celular como câmera e microfone)", () => {
+    let owner: TestActor;
+    let friend: TestActor;
+    let conversationId: string;
+
+    interface Pairing {
+      id: string;
+      token: string;
+      code: string;
+      primary_key: string;
+    }
+
+    async function openPairing(actor = owner): Promise<Pairing> {
+      const { data, error } = await actor.client
+        .rpc("create_companion_session", { p_conversation_id: conversationId })
+        .single<Pairing>();
+      expect(error).toBeNull();
+      return data!;
+    }
+
+    async function claim(actor: TestActor, secret: string) {
+      const { data, error } = await actor.client
+        .rpc("claim_companion_session", { p_secret: secret, p_device_label: "Celular" })
+        .single<{ result: string; id: string | null; call_title: string | null }>();
+      expect(error).toBeNull();
+      return data!;
+    }
+
+    async function canJoinTopic(actor: TestActor, sessionId: string): Promise<boolean> {
+      const channel = actor.client.channel(`codit:companion:${sessionId}`, {
+        config: { private: true },
+      });
+      const status = await new Promise<string>((resolve) => {
+        const timeout = setTimeout(() => resolve("TIMEOUT"), 4000);
+        channel.subscribe((next) => {
+          clearTimeout(timeout);
+          resolve(next);
+        });
+      });
+      await actor.client.removeChannel(channel);
+      return status === "SUBSCRIBED";
+    }
+
+    beforeAll(async () => {
+      owner = await createSignedInActor("connectowner");
+      friend = await createSignedInActor("connectfriend");
+      await admin.from("friendships").insert({
+        requester_id: owner.id,
+        addressee_id: friend.id,
+        status: "accepted",
+      });
+      const { data, error } = await owner.client.rpc("get_or_create_direct_conversation", {
+        p_friend_id: friend.id,
+      });
+      expect(error).toBeNull();
+      conversationId = data as string;
+    });
+
+    it("só quem está na conversa cria, e a tabela não é lida direto", async () => {
+      const asAnon = await anon.rpc("create_companion_session", {
+        p_conversation_id: conversationId,
+      });
+      expect(asAnon.error).not.toBeNull();
+      const asStranger = await userC.client.rpc("create_companion_session", {
+        p_conversation_id: conversationId,
+      });
+      expect(asStranger.error?.message).toContain("companion_not_allowed");
+
+      const pairing = await openPairing();
+      expect(pairing.code).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+      for (const table of ["companion_sessions", "companion_claim_failures"]) {
+        const read = await owner.client.from(table).select("*");
+        expect(read.error).not.toBeNull();
+      }
+      const { data: stored } = await admin
+        .from("companion_sessions")
+        .select("*")
+        .eq("id", pairing.id)
+        .single();
+      expect(JSON.stringify(stored)).not.toContain(pairing.token);
+      expect(JSON.stringify(stored)).not.toContain(pairing.code);
+    });
+
+    it("o código vale uma vez, só na mesma conta, e o celular não se aprova", async () => {
+      const pairing = await openPairing();
+      // A outra pessoa da chamada, mesmo com o código certo, não conecta aparelho.
+      expect(await claim(friend, pairing.code)).toMatchObject({ result: "invalid", id: null });
+
+      expect(await claim(owner, pairing.code)).toMatchObject({
+        result: "ok",
+        id: pairing.id,
+        call_title: "Teste RLS CONNECTFRIEND",
+      });
+      expect((await claim(owner, pairing.code)).result).toBe("invalid");
+      expect((await claim(owner, pairing.token)).result).toBe("invalid");
+
+      const approve = (actor: TestActor, key: string) =>
+        actor.client.rpc("approve_companion_session", {
+          p_session_id: pairing.id,
+          p_primary_key: key,
+        });
+      expect((await approve(owner, "chave-errada")).data).toBe(false);
+      expect((await approve(friend, pairing.primary_key)).data).toBe(false);
+      expect((await approve(owner, pairing.primary_key)).data).toBe(true);
+      expect((await approve(owner, pairing.primary_key)).data).toBe(false);
+    });
+
+    it("o canal é só do dono e fecha quando a sessão termina", async () => {
+      const pairing = await openPairing();
+      expect(await canJoinTopic(owner, pairing.id)).toBe(true);
+      expect(await canJoinTopic(friend, pairing.id)).toBe(false);
+
+      const seenByFriend = await friend.client.rpc("get_companion_session", {
+        p_session_id: pairing.id,
+      });
+      expect(seenByFriend.data).toEqual([]);
+      const endedByFriend = await friend.client.rpc("end_companion_session", {
+        p_session_id: pairing.id,
+      });
+      expect(endedByFriend.data).toBe(false);
+
+      const ended = await owner.client.rpc("end_companion_session", { p_session_id: pairing.id });
+      expect(ended.data).toBe(true);
+      expect(await canJoinTopic(owner, pairing.id)).toBe(false);
+      expect((await claim(owner, pairing.token)).result).toBe("invalid");
+    });
+
+    it("código vencido não entra, e um pareamento novo encerra o anterior", async () => {
+      const first = await openPairing();
+      const second = await openPairing();
+      const { data: previous } = await owner.client
+        .rpc("get_companion_session", { p_session_id: first.id })
+        .single<{ status: string }>();
+      expect(previous?.status).toBe("ended");
+
+      await admin
+        .from("companion_sessions")
+        .update({ expires_at: new Date(Date.now() - 1000).toISOString() })
+        .eq("id", second.id);
+      await admin.from("companion_claim_failures").delete().eq("user_id", owner.id);
+      expect((await claim(owner, second.token)).result).toBe("invalid");
+    });
+
+    it("cinco erros bloqueiam até o código certo, e criar tem limite", async () => {
+      await admin.from("companion_claim_failures").delete().eq("user_id", owner.id);
+      const pairing = await openPairing();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect((await claim(owner, `ERRADO${attempt}`)).result).toBe("invalid");
+      }
+      expect((await claim(owner, pairing.code)).result).toBe("blocked");
+
+      const attempts = await Promise.all(
+        Array.from({ length: 10 }, () =>
+          owner.client.rpc("create_companion_session", { p_conversation_id: conversationId }),
+        ),
+      );
+      expect(attempts.some((item) => item.error?.message.includes("companion_rate_limited"))).toBe(
+        true,
+      );
+    });
+
+    it("quem sai da conversa perde o pareamento aberto", async () => {
+      const { data: group, error: groupError } = await friend.client.rpc(
+        "create_group_conversation",
+        { p_title: "Grupo Connect", p_member_ids: [owner.id] },
+      );
+      expect(groupError).toBeNull();
+      await admin.from("companion_sessions").delete().eq("owner_id", owner.id);
+      await admin.from("companion_claim_failures").delete().eq("user_id", owner.id);
+      const { data: pairing } = await owner.client
+        .rpc("create_companion_session", { p_conversation_id: group })
+        .single<Pairing>();
+      expect(await canJoinTopic(owner, pairing!.id)).toBe(true);
+
+      const left = await owner.client.rpc("remove_or_leave_group_member", {
+        p_conversation_id: group,
+      });
+      expect(left.error).toBeNull();
+      expect((await claim(owner, pairing!.token)).result).toBe("invalid");
+      expect(await canJoinTopic(owner, pairing!.id)).toBe(false);
+    });
   });
 });

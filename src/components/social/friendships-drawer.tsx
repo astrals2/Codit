@@ -25,6 +25,8 @@ import {
   SocialServiceError,
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 export interface FriendshipsDrawerProps {
   isOpen: boolean;
@@ -47,6 +49,7 @@ export function FriendshipsDrawer({
   onClose,
   onRefresh,
 }: FriendshipsDrawerProps) {
+  const { t } = useI18n();
   const isOnline = useIsOnline();
   const { user, profile, isConfigured } = useAuth();
   const userId = user?.id ?? null;
@@ -128,7 +131,7 @@ export function FriendshipsDrawer({
           setPeopleError(
             err instanceof Error
               ? err.message
-              : "Não foi possível carregar usuários.",
+              : translateForScreen("friendships.couldNotLoadPeople"),
           );
         }
       } finally {
@@ -174,7 +177,7 @@ export function FriendshipsDrawer({
       if (err instanceof SocialServiceError) {
         setPeopleError(err.message);
       } else {
-        setPeopleError("Não foi possível pesquisar usuários agora.");
+        setPeopleError(t("friendships.couldNotSearchForPeopleRight"));
       }
     } finally {
       setPeopleLoading(false);
@@ -210,13 +213,13 @@ export function FriendshipsDrawer({
       setCopiedOwnHandle(true);
       setTimeout(() => setCopiedOwnHandle(false), 2000);
     } catch {
-      setActionError("Não foi possível copiar seu @usuário.");
+      setActionError(t("community.error.copyHandle"));
     }
   }
 
   async function handleAcceptIncoming(friendshipId: string, fullName: string) {
     if (!userId || !isOnline) {
-      setActionError("Conecte-se à internet para aceitar esta solicitação.");
+      setActionError(t("friendships.connectToTheInternetToAccept"));
       return;
     }
 
@@ -230,14 +233,14 @@ export function FriendshipsDrawer({
     setActionMessage(null);
     try {
       await acceptFriendRequest(userId, friendshipId, client);
-      setActionMessage(`Agora você e ${fullName} são amigos no Codit!`);
+      setActionMessage(t("friendships.youAndNameAreNowFriends", { name: fullName }));
       await onRefresh();
       emitFriendshipsChanged();
     } catch (err) {
       setActionError(
         err instanceof Error
           ? err.message
-          : "Não foi possível aceitar a solicitação.",
+          : t("friendships.couldNotAcceptTheRequest"),
       );
     } finally {
       setBusyRequestId(null);
@@ -249,7 +252,7 @@ export function FriendshipsDrawer({
     feedbackText: string,
   ) {
     if (!userId || !isOnline) {
-      setActionError("Conecte-se à internet para atualizar a solicitação.");
+      setActionError(t("friendships.connectToTheInternetToUpdate"));
       return;
     }
 
@@ -270,7 +273,7 @@ export function FriendshipsDrawer({
       setActionError(
         err instanceof Error
           ? err.message
-          : "Não foi possível atualizar esta solicitação.",
+          : t("friendships.couldNotUpdateThisRequest"),
       );
     } finally {
       setBusyRequestId(null);
@@ -324,21 +327,21 @@ export function FriendshipsDrawer({
                 id="codit-friendships-drawer-title"
                 className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
               >
-                Amizades
+                {t("friendships.friends")}
               </h2>
             </div>
             <p className="text-xs text-[var(--text-secondary)]">
-              Gerencie amigos, pedidos recebidos e busca rápida por @.
+              {t("friendships.manageFriendsReceivedRequestsAndQuick")}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar painel de amizades"
+            aria-label={t("friendships.closeFriendsPanel")}
             className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -356,12 +359,11 @@ export function FriendshipsDrawer({
               </div>
               <div className="space-y-1.5">
                 <h3 className="text-base font-bold text-[var(--text-primary)]">
-                  Conecte-se com colegas no Codit
+                  {t("friendships.connectWithClassmatesOnCodit")}
                 </h3>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  Entre na sua conta para adicionar amigos por{" "}
-                  <code className="font-mono">@usuário</code>, aceitar
-                  solicitações e visualizar mini-projetos exclusivos para amigos.
+                  {t("friendships.signInToAddFriendsBy")}{" "}
+                  <code className="font-mono">{t("community.handle")}</code>, {t("friendships.acceptRequestsAndSeeFriendsOnly")}
                 </p>
               </div>
               <div className="flex flex-col gap-2.5 pt-1">
@@ -370,14 +372,14 @@ export function FriendshipsDrawer({
                   onClick={onClose}
                   className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                 >
-                  Entrar / Criar conta
+                  {t("friendships.signInCreateAccount")}
                 </Link>
                 <Link
                   href="/comunidade"
                   onClick={onClose}
                   className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
-                  Explorar Comunidade
+                  {t("friendships.exploreTheCommunity")}
                 </Link>
               </div>
             </div>
@@ -386,9 +388,9 @@ export function FriendshipsDrawer({
               {/* Faixa com @ do próprio usuário + Atualizar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/50 px-3.5 py-2.5">
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[var(--text-secondary)]">Seu @usuário</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">{t("friendships.yourUsername")}</p>
                   <p className="truncate font-mono text-xs font-bold text-[var(--accent-primary-hover)]">
-                    {ownHandle || "Defina seu @ no Perfil"}
+                    {ownHandle || t("friendships.setYourInProfile")}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -398,7 +400,7 @@ export function FriendshipsDrawer({
                       onClick={() => void handleCopyOwnHandle()}
                       className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                     >
-                      {copiedOwnHandle ? "Copiado!" : "Copiar @"}
+                      {copiedOwnHandle ? t("friendships.copied") : t("community.copyHandle")}
                     </button>
                   ) : null}
                   <button
@@ -407,7 +409,7 @@ export function FriendshipsDrawer({
                     disabled={isLoading || !isOnline || !isConfigured}
                     className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                   >
-                    {isLoading ? "..." : "Atualizar"}
+                    {isLoading ? "..." : t("community.refresh")}
                   </button>
                 </div>
               </div>
@@ -417,13 +419,12 @@ export function FriendshipsDrawer({
                   role="status"
                   className="rounded-xl border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/10 p-3.5 text-xs leading-relaxed text-[var(--text-primary)]"
                 >
-                  Configure{" "}
+                  {t("messages.set")}{" "}
                   <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> e{" "}
                   <code className="font-mono">
                     NEXT_PUBLIC_SUPABASE_ANON_KEY
                   </code>{" "}
-                  no <code className="font-mono">.env.local</code> para carregar
-                  suas amizades.
+                  no <code className="font-mono">.env.local</code> {t("friendships.toLoadYourFriends")}
                 </div>
               ) : null}
 
@@ -448,7 +449,7 @@ export function FriendshipsDrawer({
               {/* Abas do painel de amizades */}
               <div
                 role="tablist"
-                aria-label="Seções de amizades"
+                aria-label={t("friendships.friendsSections")}
                 className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
               >
                 <button
@@ -462,7 +463,7 @@ export function FriendshipsDrawer({
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Amigos ({friendshipsBundle.friends.length})
+                  {t("nav.friends")} ({friendshipsBundle.friends.length})
                 </button>
                 <button
                   type="button"
@@ -475,7 +476,7 @@ export function FriendshipsDrawer({
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <span>Pedidos</span>
+                  <span>{t("friendships.requests")}</span>
                   {incomingCount > 0 ? (
                     <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--accent-primary)] px-1 text-[11px] font-bold text-[var(--accent-primary-fg)]">
                       {incomingCount}
@@ -497,7 +498,7 @@ export function FriendshipsDrawer({
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Adicionar @
+                  {t("friendships.add")}
                 </button>
               </div>
 
@@ -505,18 +506,18 @@ export function FriendshipsDrawer({
                 friendshipsBundle.friends.length === 0 ? (
                   <div className="space-y-3 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-6 text-center">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      Você ainda não adicionou amigos no Codit.
+                      {t("friendships.youHaveNotAddedFriendsOn")}
                     </p>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      Pesquise colegas por <code className="font-mono">@</code>{" "}
-                      para trocar feedbacks e ver projetos de amigos.
+                      {t("friendships.searchForClassmatesBy")} <code className="font-mono">@</code>{" "}
+                      {t("friendships.toTradeFeedbackAndSeeFriends")}
                     </p>
                     <button
                       type="button"
                       onClick={() => onSelectTab("find")}
                       className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                     >
-                      Procurar pessoas por @
+                      {t("friendships.findPeopleBy")}
                     </button>
                   </div>
                 ) : (
@@ -565,14 +566,14 @@ export function FriendshipsDrawer({
                                   onClick={onClose}
                                   className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                                 >
-                                  Mensagem
+                                  {t("admin.reports.target.message")}
                                 </Link>
                                 <Link
                                   href={profileHref}
                                   onClick={onClose}
                                   className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                                 >
-                                  Perfil
+                                  {t("nav.route.profile")}
                                 </Link>
                               </div>
                               <FriendshipActionButton
@@ -598,11 +599,11 @@ export function FriendshipsDrawer({
                 <div className="space-y-5">
                   <div className="space-y-2.5">
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">
-                      Pedidos recebidos ({incomingCount})
+                      {t("friendships.receivedRequests")} ({incomingCount})
                     </h3>
                     {incomingCount === 0 ? (
                       <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-4 text-center text-xs text-[var(--text-secondary)]">
-                        Nenhuma solicitação pendente para você no momento.
+                        {t("friendships.noRequestsWaitingForYouRight")}
                       </p>
                     ) : (
                       <ul className="space-y-2.5">
@@ -651,7 +652,7 @@ export function FriendshipsDrawer({
                                 >
                                   {busyRequestId === friendship.id
                                     ? "..."
-                                    : "Aceitar"}
+                                    : t("gamePlus.pair.accept")}
                                 </button>
                                 <button
                                   type="button"
@@ -661,12 +662,12 @@ export function FriendshipsDrawer({
                                   onClick={() =>
                                     void handleRemoveRequest(
                                       friendship.id,
-                                      `Solicitação de ${sender.full_name} recusada.`,
+                                      t("friendships.requestFromNameDeclined", { name: sender.full_name }),
                                     )
                                   }
                                   className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] disabled:opacity-60"
                                 >
-                                  Recusar
+                                  {t("gamePlus.pair.decline")}
                                 </button>
                               </div>
                             </li>
@@ -678,11 +679,11 @@ export function FriendshipsDrawer({
 
                   <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
                     <h3 className="text-xs font-bold text-[var(--text-primary)]">
-                      Pedidos enviados ({outgoingCount})
+                      {t("friendships.sentRequests")} ({outgoingCount})
                     </h3>
                     {outgoingCount === 0 ? (
                       <p className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-4 text-center text-xs text-[var(--text-secondary)]">
-                        Nenhuma solicitação enviada aguardando resposta.
+                        {t("friendships.noSentRequestsWaitingForA")}
                       </p>
                     ) : (
                       <ul className="space-y-2.5">
@@ -722,12 +723,12 @@ export function FriendshipsDrawer({
                                 onClick={() =>
                                   void handleRemoveRequest(
                                     friendship.id,
-                                    `Solicitação para ${recipient.full_name} cancelada.`,
+                                    t("friendships.requestToNameCanceled", { name: recipient.full_name }),
                                   )
                                 }
                                 className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-60"
                               >
-                                Cancelar
+                                {t("common.cancel")}
                               </button>
                             </li>
                           ),
@@ -746,7 +747,7 @@ export function FriendshipsDrawer({
                       htmlFor="codit-drawer-people-search"
                       className="sr-only"
                     >
-                      Buscar pessoas por @usuário ou nome
+                      {t("friendships.searchPeopleByUsernameOrName")}
                     </label>
                     <input
                       id="codit-drawer-people-search"
@@ -755,7 +756,7 @@ export function FriendshipsDrawer({
                       onChange={(event) =>
                         handlePeopleSearchChange(event.target.value)
                       }
-                      placeholder="Buscar por @usuário ou nome..."
+                      placeholder={t("friendships.searchByUsernameOrName")}
                       className="min-h-10 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
                     />
                     <button
@@ -763,7 +764,7 @@ export function FriendshipsDrawer({
                       disabled={peopleLoading || !isConfigured || !isOnline}
                       className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
                     >
-                      {peopleLoading ? "..." : "Buscar"}
+                      {peopleLoading ? "..." : t("nav.search")}
                     </button>
                   </form>
 
@@ -778,11 +779,11 @@ export function FriendshipsDrawer({
 
                   {peopleLoading && peopleResults.length === 0 ? (
                     <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
-                      Buscando pessoas no Codit...
+                      {t("friendships.searchingPeopleOnCodit")}
                     </div>
                   ) : peopleResults.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-5 text-center text-xs text-[var(--text-secondary)]">
-                      Nenhuma pessoa encontrada para essa busca.
+                      {t("friendships.noOneFoundForThisSearch")}
                     </div>
                   ) : (
                     <ul className="space-y-2.5">
@@ -827,7 +828,7 @@ export function FriendshipsDrawer({
                                 onClick={onClose}
                                 className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                               >
-                                Ver perfil
+                                {t("studioPlus.publicPage.viewProfile")}
                               </Link>
                               <FriendshipActionButton
                                 viewerId={userId}

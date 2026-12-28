@@ -41,6 +41,7 @@ import {
   listUserFriendships,
   type UserFriendshipsBundle,
 } from "@/modules/social/social-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 // PERF-01: paleta e amizades só carregam quando abertas.
 const CommandPalette = dynamic(
@@ -296,7 +297,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         setFriendshipsError(
           error instanceof Error
             ? error.message
-            : "Não foi possível carregar suas amizades.",
+            : translateForScreen("topNavbar.couldNotLoadYourFriends"),
         );
       } finally {
         if (!cancelled) {
@@ -385,7 +386,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       setFriendshipsError(
         error instanceof Error
           ? error.message
-          : "Não foi possível atualizar suas amizades.",
+          : t("topNavbar.couldNotUpdateYourFriends"),
       );
     } finally {
       setLoadingFriendships(false);
@@ -567,7 +568,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             type="button"
             onClick={() => setShortcutsHelpOpen(true)}
             aria-label={t("nav.shortcutsLabel")}
-            title="Atalhos de teclado (?)"
+            title={t("topNavbar.keyboardShortcuts")}
             className="flex h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
           >
             <span className="flex items-center gap-2.5">

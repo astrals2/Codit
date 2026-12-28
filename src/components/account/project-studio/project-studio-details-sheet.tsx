@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode, RefObject } from "react";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 /** Folha de detalhes do projeto no celular (o foco e o Esc vêm do useDialogA11y do estúdio). */
 export function ProjectStudioDetailsSheet({
@@ -12,11 +15,12 @@ export function ProjectStudioDetailsSheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Detalhes do projeto"
+      aria-label={t("projectStudioDetailsSheet.projectDetails")}
       className="fixed inset-0 z-[65] flex items-end justify-center bg-black/60 lg:hidden"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -30,12 +34,12 @@ export function ProjectStudioDetailsSheet({
       >
         <div className="flex min-h-11 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4">
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Detalhes do projeto
+            {t("projectStudioDetailsSheet.projectDetails")}
           </span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar detalhes"
+            aria-label={t("projectStudioDetailsSheet.closeDetails")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-sm text-[var(--text-secondary)]"
           >
             ✕

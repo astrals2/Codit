@@ -1,5 +1,6 @@
 // Regras puras de presença e status personalizado.
 
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
 export type PresencePreference = "online" | "idle" | "dnd" | "invisible";
 export type VisiblePresence = "online" | "idle" | "dnd" | "offline";
 export type StatusExpiryOption = "never" | "1h" | "4h" | "today" | "7d";
@@ -22,24 +23,24 @@ export const PRESENCE_LABELS: Record<VisiblePresence, string> = {
 
 export const PRESENCE_PREFERENCE_OPTIONS: ReadonlyArray<{
   id: PresencePreference;
-  label: string;
-  description: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
 }> = [
-  { id: "online", label: "Online", description: "Visível enquanto o app estiver aberto." },
-  { id: "idle", label: "Ausente", description: "Mostra que você deu uma pausa." },
-  { id: "dnd", label: "Não perturbe", description: "Mostra que você está concentrado." },
-  { id: "invisible", label: "Invisível", description: "Você aparece offline para os outros." },
+  { id: "online", labelKey: "presence.online", descriptionKey: "presence.onlineHint" },
+  { id: "idle", labelKey: "presence.idle", descriptionKey: "presence.idleHint" },
+  { id: "dnd", labelKey: "presence.dnd", descriptionKey: "presence.dndHint" },
+  { id: "invisible", labelKey: "presence.invisible", descriptionKey: "presence.invisibleHint" },
 ];
 
 export const STATUS_EXPIRY_OPTIONS: ReadonlyArray<{
   id: StatusExpiryOption;
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { id: "never", label: "Não limpar" },
-  { id: "1h", label: "1 hora" },
-  { id: "4h", label: "4 horas" },
-  { id: "today", label: "Hoje" },
-  { id: "7d", label: "7 dias" },
+  { id: "never", labelKey: "statusExpiry.never" },
+  { id: "1h", labelKey: "statusExpiry.1h" },
+  { id: "4h", labelKey: "statusExpiry.4h" },
+  { id: "today", labelKey: "statusExpiry.today" },
+  { id: "7d", labelKey: "statusExpiry.7d" },
 ];
 
 export function computeStatusExpiry(

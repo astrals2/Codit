@@ -5,8 +5,10 @@ import { AuthProvider } from "@/modules/auth/auth-provider";
 import { I18nProvider } from "@/modules/i18n/i18n-provider";
 import { AccessibilityApplier } from "@/modules/settings/accessibility-applier";
 import { GlassApplier } from "@/modules/settings/glass-applier";
+import { EARLY_TAP_SCRIPT } from "@/modules/theme/early-tap";
 import { GLASS_BOOT_SCRIPT } from "@/modules/settings/glass-boot";
 import { AppearanceProvider } from "@/modules/theme/appearance-provider";
+import { CODIT_PUBLIC_WEB_ORIGIN } from "@/modules/social/public-project-link";
 import { APPEARANCE_BOOT_SCRIPT } from "@/modules/theme/appearance-boot";
 import "./globals.css";
 
@@ -32,13 +34,30 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(CODIT_PUBLIC_WEB_ORIGIN),
   title: {
-    default: "Codit — Aprenda a programar resolvendo desafios",
+    default: "Codit: aprenda a programar, crie projetos e colabore ao vivo",
     template: "%s | Codit",
   },
   description:
-    "Aprenda a programar no navegador com lições curtas, correção na hora e um tutor que te faz pensar. Grátis, com turmas para professores.",
+    "Trilhas de programação com correção na hora, um estúdio que roda no navegador e chamadas para programar junto. Grátis, com turmas para professores.",
   applicationName: "Codit",
+  // Relativo de propósito: cada página aponta para o próprio endereço, sem a busca.
+  alternates: { canonical: "./" },
+  openGraph: {
+    type: "website",
+    siteName: "Codit",
+    locale: "pt_BR",
+    images: [
+      {
+        url: "/og/codit.png",
+        width: 1200,
+        height: 630,
+        alt: "Estúdio do Codit com o código de um placar e a prévia ao lado",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image", images: ["/og/codit.png"] },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -87,6 +106,7 @@ export default function RootLayout({
         {/* Tema salvo antes do primeiro paint: evita o pisca ao recarregar. */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: GLASS_BOOT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
       </head>
       <body className="codit-app-shell bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
         <AccessibilityApplier />

@@ -117,7 +117,7 @@ function AppearanceControlsBody({
         </div>
         <div
           role="radiogroup"
-          aria-label="Modo de iluminação"
+          aria-label={t("appearance.colorMode")}
           className="grid grid-cols-3 gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1"
         >
           {APP_COLOR_MODES.map((item) => {
@@ -135,7 +135,7 @@ function AppearanceControlsBody({
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {item.label}
+                {t(item.label)}
               </button>
             );
           })}
@@ -163,7 +163,7 @@ function AppearanceControlsBody({
       {/* Temas globais */}
       <div className="space-y-2">
         <span className="block text-xs font-semibold text-[var(--text-primary)]">
-          Tema de cores
+          {t("appearance.colorTheme")}
         </span>
         <div
           className={`grid gap-2 ${
@@ -199,11 +199,11 @@ function AppearanceControlsBody({
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold text-[var(--text-primary)]">
-                    {theme.label}
+                    {t(theme.label)}
                   </span>
                   {!compact ? (
                     <span className="block truncate text-[11px] text-[var(--text-secondary)]">
-                      {theme.description}
+                      {t(theme.description)}
                     </span>
                   ) : null}
                 </span>
@@ -219,10 +219,10 @@ function AppearanceControlsBody({
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Papel de parede
+            {t("appearance.wallpaper")}
           </span>
           <span className="text-[11px] text-[var(--text-secondary)]">
-            Leve, vetorial e offline
+            {t("appearance.lightVectorAndOffline")}
           </span>
         </div>
         <div
@@ -256,17 +256,17 @@ function AppearanceControlsBody({
                   ) : null}
                   {active ? (
                     <span className="relative z-10 float-right mr-1.5 mt-1.5 rounded-md bg-[var(--accent-primary)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)]">
-                      Ativo
+                      {t("appearance.on")}
                     </span>
                   ) : null}
                 </div>
                 <div className="bg-[var(--bg-surface)] px-2.5 py-2">
                   <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                    {preset.label}
+                    {t(preset.label)}
                   </p>
                   {!compact ? (
                     <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--text-secondary)]">
-                      {preset.description}
+                      {t(preset.description)}
                     </p>
                   ) : null}
                 </div>
@@ -280,7 +280,7 @@ function AppearanceControlsBody({
       {prefs.wallpaperPreset !== "minimal_paper" ? (
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-[var(--text-primary)]">
-            Presença do papel de parede
+            {t("appearance.wallpaperStrength")}
           </span>
           <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1">
             {WALLPAPER_INTENSITIES.map((item) => {
@@ -299,7 +299,7 @@ function AppearanceControlsBody({
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  {item.label}
+                  {t(item.label)}
                 </button>
               );
             })}
@@ -335,21 +335,21 @@ function AppearanceControlsBody({
       <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[var(--text-primary)]">
-            Editor de código
+            {t("appearance.editorSection")}
           </span>
           <span className="text-[11px] text-[var(--text-secondary)]">
-            Aplicado em todos os projetos
+            {t("appearance.appliedToEveryProject")}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
-              Tamanho da fonte
+              {t("appearance.fontSize")}
             </span>
             <div
               role="radiogroup"
-              aria-label="Tamanho da fonte do editor"
+              aria-label={t("appearance.editorFontSize")}
               className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1"
             >
               {EDITOR_FONT_SIZES.map((size) => {
@@ -376,11 +376,11 @@ function AppearanceControlsBody({
 
           <div className="space-y-1.5">
             <span className="block text-[11px] font-medium text-[var(--text-secondary)]">
-              Tamanho do tab
+              {t("appearance.tabSize2")}
             </span>
             <div
               role="radiogroup"
-              aria-label="Tamanho do tab do editor"
+              aria-label={t("appearance.editorTabSize")}
               className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 p-1"
             >
               {EDITOR_TAB_SIZES.map((tabSize) => {
@@ -398,7 +398,7 @@ function AppearanceControlsBody({
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    {tabSize} espaços
+                    {tabSize} {t("appearance.spaces")}
                   </button>
                 );
               })}
@@ -416,7 +416,7 @@ function AppearanceControlsBody({
               }
               className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
             />
-            <span>Quebra de linha</span>
+            <span>{t("appearance.wordWrap")}</span>
           </label>
 
           <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
@@ -428,14 +428,14 @@ function AppearanceControlsBody({
               }
               className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--accent-primary)]"
             />
-            <span>Números de linha</span>
+            <span>{t("appearance.lineNumbers")}</span>
           </label>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
         <span className="text-[11px] text-[var(--text-secondary)]">
-          Salvo automaticamente no dispositivo e na conta.
+          {t("appearance.savedAutomaticallyOnThisDeviceAnd")}
         </span>
         <button
           type="button"
@@ -446,7 +446,7 @@ function AppearanceControlsBody({
           disabled={usingDefault}
           className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Restaurar original
+          {t("appearance.restoreOriginal")}
         </button>
       </div>
     </div>
@@ -533,7 +533,7 @@ export function AppearanceNavbarControl({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Aparência e papéis de parede"
+          aria-label={t("appearance.appearanceAndWallpapers")}
           className="codit-safe-modal fixed inset-0 z-50 flex items-end justify-center bg-black/50 lg:items-end lg:justify-start lg:bg-transparent"
         >
           <div

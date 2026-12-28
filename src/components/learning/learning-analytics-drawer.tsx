@@ -10,6 +10,7 @@ import {
   fetchLearningRetentionAnalytics,
   type LearningAnalyticsPayload,
 } from "@/modules/learning/learning-analytics-service";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface LearningAnalyticsDrawerProps {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export function LearningAnalyticsDrawer({
   const loadAnalytics = useCallback(async () => {
     const client = getSupabaseClient();
     if (!client) {
-      setError("Cliente Supabase não configurado.");
+      setError(translateForScreen("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -62,7 +63,7 @@ export function LearningAnalyticsDrawer({
       setError(
         err instanceof Error
           ? err.message
-          : "Não foi possível carregar as métricas de aprendizado.",
+          : translateForScreen("learningAnalytics.couldNotLoadTheLearningMetrics"),
       );
     } finally {
       setLoading(false);
@@ -81,7 +82,7 @@ export function LearningAnalyticsDrawer({
       if (!client) {
         await Promise.resolve();
         if (!cancelled) {
-          setError("Cliente Supabase não configurado.");
+          setError(translateForScreen("projects.supabaseClientIsNotConfigured"));
         }
         return;
       }
@@ -103,7 +104,7 @@ export function LearningAnalyticsDrawer({
           setError(
             err instanceof Error
               ? err.message
-              : "Não foi possível carregar as métricas de aprendizado.",
+              : translateForScreen("learningAnalytics.couldNotLoadTheLearningMetrics"),
           );
         }
       } finally {
@@ -180,22 +181,22 @@ export function LearningAnalyticsDrawer({
           ) : null}
 
           {loading && !payload ? (
-            <SkeletonList count={4} label="Carregando funil de aprendizado..." />
+            <SkeletonList count={4} label={t("learningAnalytics.loadingLearningFunnel")} />
           ) : payload?.migrationMissing ? (
             <EmptyStateCard
-              title="Migração de analytics pendente"
-              description="Aplique a migração 20261126000004_add_python_track_and_telemetry.sql no Supabase para ativar o funil por lição e a telemetria."
+              title={t("learningAnalytics.analyticsMigrationPending")}
+              description={t("learningAnalytics.applyTheMigration20261126000004AddPython")}
             />
           ) : (
             <>
               {summary ? (
                 <section
-                  aria-label="Resumo geral de aprendizado"
+                  aria-label={t("learningAnalytics.learningOverview")}
                   className="grid grid-cols-2 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-5 sm:divide-x sm:divide-y-0"
                 >
                   <div className="p-3">
                     <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                      Conclusão média
+                      {t("learningAnalytics.averageCompletion")}
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {summary.avgCompletionRate}%
@@ -203,7 +204,7 @@ export function LearningAnalyticsDrawer({
                   </div>
                   <div className="p-3">
                     <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                      Retenção média
+                      {t("learningAnalytics.averageRetention")}
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {summary.avgRetentionRate}%
@@ -211,7 +212,7 @@ export function LearningAnalyticsDrawer({
                   </div>
                   <div className="p-3">
                     <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                      Tentativas médias
+                      {t("learningAnalytics.averageAttempts")}
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {summary.avgAttemptsToPass}
@@ -219,7 +220,7 @@ export function LearningAnalyticsDrawer({
                   </div>
                   <div className="p-3">
                     <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                      Tempo médio
+                      {t("learningAnalytics.averageTime")}
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       {formatDurationSeconds(summary.avgDurationSeconds)}
@@ -227,7 +228,7 @@ export function LearningAnalyticsDrawer({
                   </div>
                   <div className="p-3">
                     <p className="font-mono text-[11px] text-[var(--text-muted)]">
-                      Nível médio Octopy
+                      {t("learningAnalytics.averageOctopyLevel")}
                     </p>
                     <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
                       N{summary.avgHintLevel}
@@ -239,10 +240,10 @@ export function LearningAnalyticsDrawer({
               {summary?.topBottleneck ? (
                 <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3.5 text-xs">
                   <p className="font-semibold text-[var(--text-primary)]">
-                    Principal gargalo detectado: {summary.topBottleneck.lessonTitle}
+                    {t("learningAnalytics.mainBottleneckFound")} {summary.topBottleneck.lessonTitle}
                   </p>
                   <p className="mt-1 font-mono text-xs text-[var(--text-secondary)]">
-                    Critério que mais reprova: &ldquo;{summary.topBottleneck.assertionLabel}&rdquo; (
+                    {t("learningAnalytics.checkThatFailsMost")}{summary.topBottleneck.assertionLabel}&rdquo; (
                     {summary.topBottleneck.failCount}{" "}
                     {summary.topBottleneck.failCount === 1 ? "falha" : "falhas"}).
                   </p>
@@ -251,13 +252,13 @@ export function LearningAnalyticsDrawer({
 
               {rows.length === 0 ? (
                 <EmptyStateCard
-                  title="Nenhuma lição registrada ainda"
-                  description="Assim que tentativas de exercícios Python ou web forem executadas, o funil de conclusão e retenção aparecerá aqui."
+                  title={t("learningAnalytics.noLessonsRecordedYet")}
+                  description={t("learningAnalytics.oncePythonOrWebExercisesAre")}
                 />
               ) : (
-                <section aria-label="Funil por lição" className="space-y-3">
+                <section aria-label={t("gamePlus.dropoff.title")} className="space-y-3">
                   <h3 className="font-mono text-xs font-medium text-[var(--text-muted)]">
-                    Funil por lição ({rows.length})
+                    {t("gamePlus.dropoff.title")} ({rows.length})
                   </h3>
 
                   <ul className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
@@ -277,11 +278,11 @@ export function LearningAnalyticsDrawer({
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-primary)]">
-                              {row.completion_rate}% concluído
+                              {row.completion_rate}{t("learningAnalytics.finished")}
                             </span>
                             {(row.review_total_count ?? 0) > 0 ? (
                               <span className="rounded-md border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 px-2 py-0.5 font-mono text-xs font-medium text-[var(--status-success)]">
-                                {row.retention_rate ?? 0}% retenção
+                                {row.retention_rate ?? 0}{t("learningAnalytics.retention")}
                               </span>
                             ) : null}
                           </div>
@@ -298,21 +299,21 @@ export function LearningAnalyticsDrawer({
 
                         <div className="mt-3 grid grid-cols-1 gap-2 font-mono text-xs sm:grid-cols-3">
                           <div>
-                            <span className="text-[var(--text-muted)]">Tentativas:</span>{" "}
+                            <span className="text-[var(--text-muted)]">{t("learningAnalytics.attempts")}</span>{" "}
                             <strong className="font-medium text-[var(--text-primary)]">
-                              {row.total_attempts} (média {row.avg_attempts_to_pass})
+                              {row.total_attempts} {t("learningAnalytics.average")} {row.avg_attempts_to_pass})
                             </strong>
                           </div>
                           <div>
-                            <span className="text-[var(--text-muted)]">Tempo médio:</span>{" "}
+                            <span className="text-[var(--text-muted)]">{t("learningAnalytics.averageTime2")}</span>{" "}
                             <strong className="font-medium text-[var(--text-primary)]">
                               {formatDurationSeconds(row.avg_duration_seconds)}
                             </strong>
                           </div>
                           <div>
-                            <span className="text-[var(--text-muted)]">Dica Octopy:</span>{" "}
+                            <span className="text-[var(--text-muted)]">{t("learningAnalytics.hint")}</span>{" "}
                             <strong className="font-medium text-[var(--text-primary)]">
-                              N{row.avg_hint_level} (máx N{row.max_hint_level_used})
+                              N{row.avg_hint_level} {t("learningAnalytics.maxL")}{row.max_hint_level_used})
                             </strong>
                           </div>
                         </div>
@@ -320,7 +321,7 @@ export function LearningAnalyticsDrawer({
                         {row.top_failed_assertion_label ? (
                           <p className="mt-2.5 rounded-md border border-[var(--status-error)]/30 bg-[var(--status-error)]/10 px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]">
                             <span className="font-semibold text-[var(--status-error)]">
-                              Assert que mais reprova:
+                              {t("learningAnalytics.assertThatFailsMost")}
                             </span>{" "}
                             {row.top_failed_assertion_label} (
                             {row.top_failed_assertion_count}x)

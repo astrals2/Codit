@@ -1398,6 +1398,7 @@ export type UserLessonProgressRow = {
   best_code: string | null;
   attempts_count: number;
   max_hint_level_used: number;
+  hints_opened: number;
   xp_awarded: number;
   completed_at: string | null;
   last_attempt_at: string | null;
@@ -1719,6 +1720,9 @@ export type TrackExamAttemptRow = {
   answers: number[];
   created_at: string;
 };
+
+/** Nivelamento (20261230000003): abre níveis, não conclui a trilha. */
+export type TrackPlacementAttemptRow = Omit<TrackExamAttemptRow, "answers">;
 
 export type TrackExamQuestionPublic = {
   position: number;
@@ -2601,6 +2605,12 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      track_placement_attempts: {
+        Row: TrackPlacementAttemptRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       live_quizzes: {
         Row: LiveQuizRow;
         Insert: never;
@@ -3146,6 +3156,41 @@ export type Database = {
         };
         Returns: boolean;
       };
+      create_companion_session: {
+        Args: { p_conversation_id: string };
+        Returns: {
+          id: string;
+          token: string;
+          code: string;
+          primary_key: string;
+          expires_at: string;
+        }[];
+      };
+      claim_companion_session: {
+        Args: { p_secret: string; p_device_label: string };
+        Returns: {
+          result: "ok" | "invalid" | "blocked";
+          id: string | null;
+          call_title: string | null;
+          expires_at: string | null;
+        }[];
+      };
+      get_companion_session: {
+        Args: { p_session_id: string };
+        Returns: {
+          status: "waiting" | "requested" | "approved" | "ended";
+          device_label: string | null;
+          expires_at: string;
+        }[];
+      };
+      approve_companion_session: {
+        Args: { p_session_id: string; p_primary_key: string };
+        Returns: boolean;
+      };
+      end_companion_session: {
+        Args: { p_session_id: string };
+        Returns: boolean;
+      };
       try_parse_uuid: {
         Args: {
           p_raw: string;
@@ -3642,6 +3687,15 @@ export type Database = {
         Args: { p_track_id: string };
         Returns: string;
       };
+      get_lesson_hints: {
+        Args: { p_lesson_id: string; p_open_level?: number };
+        Returns: {
+          hint_level: number;
+          title: string;
+          content: string | null;
+          attempts_needed: number | null;
+        }[];
+      };
       get_track_unlock_states: {
         Args: Record<string, never>;
         Returns: TrackUnlockStateRow[];
@@ -3651,6 +3705,14 @@ export type Database = {
         Returns: GetTrackExamRpcResult;
       };
       submit_track_exam: {
+        Args: { p_track_id: string; p_answers: number[] };
+        Returns: SubmitTrackExamRpcResult;
+      };
+      get_track_placement: {
+        Args: { p_track_id: string };
+        Returns: GetTrackExamRpcResult;
+      };
+      submit_track_placement: {
         Args: { p_track_id: string; p_answers: number[] };
         Returns: SubmitTrackExamRpcResult;
       };
@@ -3871,6 +3933,14 @@ export type Database = {
           p_accept: boolean;
         };
         Returns: SandboxProjectCollaboratorRow;
+      };
+      get_project_collab_topic: {
+        Args: { p_project_id: string };
+        Returns: string;
+      };
+      can_join_collab_topic: {
+        Args: { p_topic: string };
+        Returns: boolean;
       };
       remove_project_collaborator: {
         Args: {

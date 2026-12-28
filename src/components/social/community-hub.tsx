@@ -15,7 +15,7 @@ import { ProjectViewerModal } from "@/components/social/project-viewer-modal";
 import {
   formatDatePtBr,
   SANDBOX_LANGUAGE_LABELS,
-  SANDBOX_VISIBILITY_LABELS,
+  SANDBOX_VISIBILITY_LABEL_KEYS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { SignInGate, SignInGateListPreview } from "@/components/ui/sign-in-gate";
@@ -681,9 +681,9 @@ export function CommunityHub() {
             role="status"
             className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-4 text-sm text-[var(--text-primary)]"
           >
-            <p className="font-semibold">Configuração do Supabase pendente</p>
+            <p className="font-semibold">{t("authScreen.supabaseSetupPending")}</p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              Configure{" "}
+              {t("messages.set")}{" "}
               <code className="font-mono text-xs text-[var(--text-primary)]">
                 NEXT_PUBLIC_SUPABASE_URL
               </code>{" "}
@@ -695,7 +695,7 @@ export function CommunityHub() {
               <code className="font-mono text-xs text-[var(--text-primary)]">
                 .env.local
               </code>{" "}
-              para carregar perfis e projetos da Comunidade.
+              {t("communityHub.toLoadCommunityProfilesAndProjects")}
             </p>
           </div>
         ) : null}
@@ -930,7 +930,7 @@ export function CommunityHub() {
                           {meta.fileName}
                         </span>
                         <span className="shrink-0">
-                          {SANDBOX_VISIBILITY_LABELS[item.project.visibility]}
+                          {t(SANDBOX_VISIBILITY_LABEL_KEYS[item.project.visibility])}
                         </span>
                       </div>
                       <pre className="max-h-28 overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">

@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   title: "Projeto no Codit",
   description:
     "Veja o código e rode um projeto público feito no Codit, sem precisar de conta.",
+  // O conteúdo depende da busca da URL: um canonical único juntaria tudo.
+  alternates: {},
 };
 
 export default function PublicProjectRoute() {

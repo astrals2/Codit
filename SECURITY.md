@@ -14,7 +14,7 @@ O projeto encontra-se ativo na branch `master` (`v0.1.27`). Correções de segur
 **Não abra issues públicas** para reportar falhas de segurança, vazamento de dados ou bypasses de isolamento.
 
 1. Utilize o canal privado do **GitHub Security Advisories**:
-   `https://github.com/siriuszzz17/Codit/security/advisories/new`
+   `https://github.com/astrals2/Codit/security/advisories/new`
 2. Inclua passos de reprodução, camada afetada (Web/PWA, Edge Function, Sandbox/Pyodide, Tauri Desktop ou Android Capacitor), impacto potencial e versão analisada.
 
 ## Garantias e Controles Ativos (`v0.1.27`)

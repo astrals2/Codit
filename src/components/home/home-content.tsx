@@ -1,158 +1,117 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import {
-  HeroChallenge,
-  HomeHeroActions,
-  HomeLearningProgressSlot,
-} from "@/components/home/hero-workbench";
-import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useSyncExternalStore } from "react";
+import { HomeFlows } from "@/components/home/home-flows";
+import { HomePlatforms } from "@/components/home/home-platforms";
+import { HomeStudio } from "@/components/home/home-studio";
+import { buttonClasses, ButtonLink } from "@/components/ui/button";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { importWithRetry } from "@/lib/lazy-import";
+import { AUTH_STORAGE_KEY } from "@/lib/supabase/client";
+import { useAuth } from "@/modules/auth/auth-provider";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 
-const HOW_IT_WORKS: ReadonlyArray<{ title: TranslationKey; description: TranslationKey }> = [
-  { title: "home.how.step1.title", description: "home.how.step1.description" },
-  { title: "home.how.step2.title", description: "home.how.step2.description" },
-  { title: "home.how.step3.title", description: "home.how.step3.description" },
-];
+// Visitante não baixa o painel de quem tem conta.
+const HomeDashboard = dynamic(
+  () =>
+    importWithRetry(() => import("@/components/home/home-dashboard")).then(
+      (module) => module.HomeDashboard,
+    ),
+  { ssr: false, loading: HomeDashboardSkeleton },
+);
 
-const BEYOND_LESSONS: ReadonlyArray<{
-  title: TranslationKey;
-  description: TranslationKey;
-  linkLabel: TranslationKey;
-  href: string;
-}> = [
-  {
-    title: "home.beyond.projects.title",
-    description: "home.beyond.projects.description",
-    linkLabel: "home.beyond.projects.link",
-    href: "/projetos",
-  },
-  {
-    title: "home.beyond.community.title",
-    description: "home.beyond.community.description",
-    linkLabel: "home.beyond.community.link",
-    href: "/comunidade",
-  },
-  {
-    title: "home.beyond.certificates.title",
-    description: "home.beyond.certificates.description",
-    linkLabel: "home.beyond.certificates.link",
-    href: "/certificado",
-  },
-];
+const subscribeNever = () => () => undefined;
+
+function readHasStoredSession(): boolean {
+  try {
+    return window.localStorage.getItem(AUTH_STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function HomeDashboardSkeleton() {
+  const { t } = useI18n();
+  return (
+    <main className="w-full px-4 py-8 sm:px-6 lg:px-8">
+      <SkeletonList count={3} label={t("home.dashboard.loading")} />
+    </main>
+  );
+}
 
 export function HomeContent() {
+  const { user, isLoading } = useAuth();
+  // Quem já entrou neste aparelho não vê a página de visitante piscar.
+  const hasStoredSession = useSyncExternalStore(subscribeNever, readHasStoredSession, () => false);
+
+  if (user) return <HomeDashboard userId={user.id} />;
+  if (isLoading && hasStoredSession) return <HomeDashboardSkeleton />;
+  return <VisitorHome />;
+}
+
+function VisitorHome() {
   const { t } = useI18n();
-
   return (
-    <div className="flex w-full flex-col gap-14 px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <main className="space-y-16">
-        {/* Quem já tem conta vê primeiro onde parou (vazio para visitantes) */}
-        <HomeLearningProgressSlot />
-
-        <section
-          aria-labelledby="hero-title"
-          className="grid items-center gap-8 lg:grid-cols-[1.04fr_0.96fr] lg:gap-12"
-        >
-          <div className="min-w-0 space-y-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-4 pt-8 pb-6 sm:px-6 sm:pt-12">
+      <main className="space-y-16 sm:space-y-20">
+        <div className="space-y-8">
+          <section aria-labelledby="hero-title" className="space-y-5">
             <h1
               id="hero-title"
-              className="font-display max-w-[18ch] text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--text-primary)] md:text-5xl"
+              className="font-display max-w-[22ch] text-3xl leading-[1.08] font-semibold tracking-[-0.03em] text-balance text-[var(--text-primary)] sm:text-4xl md:text-5xl"
             >
               {t("home.hero.title")}
             </h1>
-
-            <p className="max-w-[52ch] text-base leading-relaxed text-[var(--text-secondary)]">
+            <p className="max-w-[58ch] text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
               {t("home.hero.lead")}
             </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <ButtonLink href="/demo" size="lg">
+                {t("home.hero.try")}
+              </ButtonLink>
+              <a href="#estudio" className={buttonClasses({ variant: "secondary", size: "lg" })}>
+                {t("home.hero.seeDemo")}
+              </a>
+            </div>
+          </section>
+          <HomeStudio />
+        </div>
+        <HomeFlows />
+        <HomePlatforms />
+      </main>
 
-            <HomeHeroActions />
-          </div>
-
-          <HeroChallenge />
-        </section>
-
-        <section aria-labelledby="how-title" className="space-y-6">
-          <h2
-            id="how-title"
-            className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] md:text-2xl"
-          >
-            {t("home.how.title")}
-          </h2>
-          <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
-            {HOW_IT_WORKS.map((step, index) => (
-              <li key={step.title} className="space-y-2">
-                <span
-                  aria-hidden="true"
-                  className="font-display text-3xl font-semibold text-[var(--accent-primary)]"
-                >
-                  {index + 1}
-                </span>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  {t(step.title)}
-                </h3>
-                <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {t(step.description)}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section
-          aria-labelledby="teachers-title"
-          className="grid gap-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center"
-        >
-          <div className="space-y-3">
-            <h2
-              id="teachers-title"
-              className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] md:text-2xl"
-            >
-              {t("home.teachers.title")}
-            </h2>
-            <p className="max-w-[60ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-              {t("home.teachers.description")}
-            </p>
-          </div>
-          <Link
-            href="/turmas"
-            className="inline-flex min-h-11 items-center justify-center self-start rounded-md border border-[var(--border-strong)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] lg:self-center"
-          >
-            {t("home.teachers.cta")}
-          </Link>
-        </section>
-
-        <section aria-labelledby="beyond-title" className="space-y-6">
-          <h2
-            id="beyond-title"
-            className="font-display text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] md:text-2xl"
-          >
-            {t("home.beyond.title")}
-          </h2>
-          <ul className="grid gap-6 divide-y divide-[var(--border-subtle)] md:grid-cols-3 md:gap-8 md:divide-y-0">
-            {BEYOND_LESSONS.map((item) => (
-              <li key={item.title} className="space-y-2 pt-6 first:pt-0 md:pt-0">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  {t(item.title)}
-                </h3>
-                <p className="max-w-[40ch] text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {t(item.description)}
-                </p>
+      <footer className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-5 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
+        <p>{t("home.footer.tagline")}</p>
+        <nav aria-label={t("home.footer.label")}>
+          <ul className="-mx-2 flex flex-wrap gap-x-2">
+            {(
+              [
+                ["/certificado", t("home.footer.certificate")],
+                ["/privacidade", t("home.footer.privacy")],
+                ["/termos", t("home.footer.terms")],
+              ] as const
+            ).map(([href, label]) => (
+              <li key={href}>
                 <Link
-                  href={item.href}
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-primary)] underline-offset-4 hover:underline"
+                  href={href}
+                  className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
                 >
-                  {t(item.linkLabel)}
+                  {label}
                 </Link>
               </li>
             ))}
+            <li>
+              <a
+                href="https://github.com/astrals2/Codit"
+                className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+              >
+                GitHub
+              </a>
+            </li>
           </ul>
-        </section>
-      </main>
-
-      <footer className="flex flex-col gap-2 border-t border-[var(--border-subtle)] pt-5 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
-        <p>{t("home.footer.tagline")}</p>
-        <p>{t("home.footer.platforms")}</p>
+        </nav>
       </footer>
     </div>
   );

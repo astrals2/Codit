@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://codit-omega.vercel.app/</loc></url>
+  <url><loc>https://codit-omega.vercel.app/demo</loc></url>
   <url><loc>https://codit-omega.vercel.app/trilhas</loc></url>
-  <url><loc>https://codit-omega.vercel.app/comunidade</loc></url>
-  <url><loc>https://codit-omega.vercel.app/projetos</loc></url>
   <url><loc>https://codit-omega.vercel.app/turmas</loc></url>
   <url><loc>https://codit-omega.vercel.app/certificado</loc></url>
+  <url><loc>https://codit-omega.vercel.app/termos</loc></url>
   <url><loc>https://codit-omega.vercel.app/privacidade</loc></url>
 </urlset>

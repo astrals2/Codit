@@ -14,23 +14,26 @@ import {
   useNotifications,
   type FeedNotificationItem,
 } from "@/modules/notifications/notifications-provider";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 
 type BellTab = "activity" | "preferences";
 type ActivityFilter = "all" | "unread";
 
-const CATEGORY_LABELS: Record<NotificationCategory, string> = {
-  message: "Mensagem",
-  voice_call: "Ligação de voz",
-  project_like: "Curtida",
-  project_comment: "Comentário",
-  friend_request: "Amizade",
-  friend_accepted: "Novo amigo",
-  group_invite: "Grupo",
-  classroom: "Turma",
-  achievement: "Conquista",
-  duel: "Duelo",
-  applause: "Aplauso",
-  streak: "Sequência",
+const CATEGORY_LABELS: Record<NotificationCategory, TranslationKey> = {
+  message: "admin.reports.target.message",
+  voice_call: "notificationsBell.voiceCall",
+  project_like: "notificationsBell.like",
+  project_comment: "notificationsBell.comment",
+  friend_request: "notificationsBell.friendship",
+  friend_accepted: "notificationsBell.newFriend",
+  group_invite: "notificationsBell.group",
+  classroom: "notificationsBell.class",
+  achievement: "notificationsBell.achievement",
+  duel: "notificationsBell.duel",
+  applause: "notificationsBell.applause",
+  streak: "learning.stats.streak",
 };
 
 function formatNotificationTime(iso: string): string {
@@ -40,7 +43,7 @@ function formatNotificationTime(iso: string): string {
   }
   const diffMs = Date.now() - timestamp;
   if (diffMs >= 0 && diffMs < 60_000) {
-    return "agora";
+    return translateForScreen("notificationsBell.justNow");
   }
   const diffMin = Math.floor(diffMs / 60_000);
   if (diffMin > 0 && diffMin < 60) {
@@ -50,7 +53,7 @@ function formatNotificationTime(iso: string): string {
   if (diffHours > 0 && diffHours < 24) {
     return `${diffHours} h`;
   }
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     day: "2-digit",
     month: "2-digit",
   }).format(timestamp);
@@ -152,6 +155,7 @@ function CategoryMiniIcon({ category }: { category: NotificationCategory }) {
 }
 
 export function NotificationsNavbarControl() {
+  const { t } = useI18n();
   const router = useRouter();
   const { user } = useAuth();
   const userId = user?.id ?? null;
@@ -232,12 +236,12 @@ export function NotificationsNavbarControl() {
         aria-haspopup="dialog"
         aria-label={
           prefs.muteAll
-            ? "Notificações silenciadas"
+            ? t("notificationsBell.notificationsMuted")
             : unreadBadgeCount > 0
-              ? `Notificações, ${unreadBadgeCount > 9 ? "9+" : unreadBadgeCount} não lidas`
-              : "Notificações"
+              ? t("notificationsBell.notificationsCountUnread", { count: unreadBadgeCount > 9 ? "9+" : unreadBadgeCount })
+              : t("notificationsBell.notifications")
         }
-        title={prefs.muteAll ? "Notificações silenciadas" : "Notificações"}
+        title={prefs.muteAll ? t("notificationsBell.notificationsMuted") : t("notificationsBell.notifications")}
         className={`relative inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
           open
             ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
@@ -290,7 +294,7 @@ export function NotificationsNavbarControl() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Central de notificações"
+          aria-label={t("notificationsBell.notificationCenter")}
           className="codit-safe-modal fixed inset-0 z-50 flex items-end justify-center bg-black/50 lg:items-start lg:justify-start lg:bg-transparent"
         >
           <div
@@ -306,14 +310,14 @@ export function NotificationsNavbarControl() {
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 pb-3 pt-4">
               <div>
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">
-                  Notificações
+                  {t("notificationsBell.notifications")}
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
                   {prefs.muteAll
-                    ? "Modo silencioso ativo no momento."
+                    ? t("notificationsBell.quietModeIsOnRightNow")
                     : unreadBadgeCount > 0
-                      ? `${unreadBadgeCount} alerta(s) pendente(s).`
-                      : "Tudo em dia por aqui."}
+                      ? t("notificationsBell.pendingAlertsCount", { count: unreadBadgeCount })
+                      : t("notificationsBell.youAreAllCaughtUp")}
                 </p>
               </div>
               <button
@@ -321,7 +325,7 @@ export function NotificationsNavbarControl() {
                 onClick={() => setOpen(false)}
                 className="inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
               >
-                Fechar
+                {t("common.close")}
               </button>
             </div>
 
@@ -336,7 +340,7 @@ export function NotificationsNavbarControl() {
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Atividade
+                {t("lesson.phase.activity")}
                 {unreadBadgeCount > 0 && !prefs.muteAll
                   ? ` (${unreadBadgeCount})`
                   : ""}
@@ -350,7 +354,7 @@ export function NotificationsNavbarControl() {
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Preferências e mudo
+                {t("notificationsBell.preferencesAndMute")}
               </button>
             </div>
 
@@ -359,10 +363,10 @@ export function NotificationsNavbarControl() {
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent-primary)]/35 bg-accent-soft/40 p-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      Receba alertas fora do Codit
+                      {t("notificationsBell.getAlertsOutsideCodit")}
                     </p>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                      O sistema pode avisar quando o app estiver em segundo plano.
+                      {t("notificationsBell.theSystemCanNotifyYouWhile")}
                     </p>
                   </div>
                   <button
@@ -370,7 +374,7 @@ export function NotificationsNavbarControl() {
                     onClick={() => void requestBrowserPermission()}
                     className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                   >
-                    Ativar alertas
+                    {t("notificationsBell.turnOnAlerts")}
                   </button>
                 </div>
               ) : browserPermission === "denied" && activeTab === "activity" ? (
@@ -378,7 +382,7 @@ export function NotificationsNavbarControl() {
                   role="status"
                   className="mb-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-3 text-[11px] leading-relaxed text-[var(--text-secondary)]"
                 >
-                  Alertas bloqueados nas configurações do sistema. Reative as notificações do Codit para receber avisos fora do app.
+                  {t("notificationsBell.alertsAreBlockedInTheSystem")}
                 </p>
               ) : null}
 
@@ -392,16 +396,14 @@ export function NotificationsNavbarControl() {
                       className="rounded-xl border border-[var(--accent-primary)]/40 bg-[var(--accent-soft)] p-3 text-xs leading-relaxed text-[var(--text-primary)]"
                     >
                       <p className="font-semibold">
-                        Histórico de notificações no banco ainda pendente
+                        {t("notificationsBell.notificationHistoryIsNotSetUp")}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                        Alertas de mensagens e ligações já funcionam ao vivo.
-                        Para receber curtidas, comentários e pedidos de amizade
-                        salvos, execute{" "}
+                        {t("notificationsBell.messageAndCallAlertsAlreadyWork")}{" "}
                         <code className="font-mono text-[var(--text-primary)]">
                           20261124000004_add_notifications_system.sql
                         </code>{" "}
-                        no Supabase.
+                        {t("notificationsBell.inSupabase")}
                       </p>
                     </div>
                   ) : null}
@@ -410,8 +412,8 @@ export function NotificationsNavbarControl() {
                     <div className="flex items-center gap-1.5">
                       {(
                         [
-                          { id: "all", label: "Todas" },
-                          { id: "unread", label: "Não lidas" },
+                          { id: "all", label: t("admin.reports.status.all") },
+                          { id: "unread", label: t("notificationsBell.unread") },
                         ] as const
                       ).map((tab) => {
                         const selected = filter === tab.id;
@@ -439,7 +441,7 @@ export function NotificationsNavbarControl() {
                           onClick={() => void markAllAsRead()}
                           className="text-xs font-semibold text-[var(--accent-primary-hover)] hover:underline"
                         >
-                          Marcar lidas
+                          {t("notificationsBell.markAsRead")}
                         </button>
                       ) : null}
                       {hasReadItems ? (
@@ -448,7 +450,7 @@ export function NotificationsNavbarControl() {
                           onClick={() => void clearRead()}
                           className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                         >
-                          Limpar lidas
+                          {t("notificationsBell.clearRead")}
                         </button>
                       ) : null}
                     </div>
@@ -456,21 +458,21 @@ export function NotificationsNavbarControl() {
 
                   {isLoading && filteredItems.length === 0 ? (
                     <div className="py-10 text-center text-xs text-[var(--text-secondary)]">
-                      Carregando notificações...
+                      {t("notificationsBell.loadingNotifications")}
                     </div>
                   ) : filteredItems.length === 0 ? (
                     <div className="rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-6 text-center">
                       <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {prefs.muteAll
-                          ? "Notificações silenciadas"
+                          ? t("notificationsBell.notificationsMuted")
                           : filter === "unread"
-                            ? "Nenhuma notificação pendente"
-                            : "Nenhuma atividade por aqui ainda"}
+                            ? t("notificationsBell.noPendingNotifications")
+                            : t("notificationsBell.nothingHereYet")}
                       </p>
                       <p className="mt-1 text-xs text-[var(--text-secondary)]">
                         {prefs.muteAll
-                          ? "Desative o modo silencioso na aba Preferências e mudo quando quiser voltar a ver alertas."
-                          : "Mensagens, ligações de voz, curtidas, comentários e amizades aparecerão aqui."}
+                          ? t("notificationsBell.turnOffQuietModeUnderPreferences")
+                          : t("notificationsBell.messagesVoiceCallsLikesCommentsAnd")}
                       </p>
                       {prefs.muteAll ? (
                         <button
@@ -478,7 +480,7 @@ export function NotificationsNavbarControl() {
                           onClick={() => setActiveTab("preferences")}
                           className="mt-3 inline-flex min-h-8 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                         >
-                          Ajustar preferências
+                          {t("notificationsBell.adjustPreferences")}
                         </button>
                       ) : null}
                     </div>
@@ -527,7 +529,7 @@ export function NotificationsNavbarControl() {
                                         category={item.category}
                                       />
                                       <span>
-                                        {CATEGORY_LABELS[item.category]}
+                                        {t(CATEGORY_LABELS[item.category])}
                                       </span>
                                     </span>
                                     <span className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
@@ -536,7 +538,7 @@ export function NotificationsNavbarControl() {
                                       </span>
                                       {item.isUnread ? (
                                         <span
-                                          aria-label="Não lida"
+                                          aria-label={t("notificationsBell.unreadItem")}
                                           className="h-2 w-2 rounded-full bg-[var(--accent-primary)]"
                                         />
                                       ) : null}
@@ -564,7 +566,7 @@ export function NotificationsNavbarControl() {
                                       }}
                                       className="text-[11px] font-semibold text-[var(--accent-primary-hover)] hover:underline"
                                     >
-                                      Ver pedidos
+                                      {t("notificationsBell.seeRequests")}
                                     </button>
                                   ) : null}
 
@@ -580,7 +582,7 @@ export function NotificationsNavbarControl() {
                                       }
                                       className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                                     >
-                                      Silenciar conversa
+                                      {t("notificationsBell.muteConversation")}
                                     </button>
                                   ) : (
                                     <button
@@ -590,7 +592,7 @@ export function NotificationsNavbarControl() {
                                       }
                                       className="text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
                                     >
-                                      Silenciar categoria
+                                      {t("notificationsBell.muteCategory")}
                                     </button>
                                   )}
 
@@ -602,7 +604,7 @@ export function NotificationsNavbarControl() {
                                       }
                                       className="ml-auto text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                     >
-                                      Remover
+                                      {t("classroom.remove")}
                                     </button>
                                   ) : null}
                                 </div>

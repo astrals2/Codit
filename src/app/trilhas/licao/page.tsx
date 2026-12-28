@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   title: "Lição Prática",
   description:
     "Resolva o exercício com testes automáticos em sandbox isolado e tutor socrático Octopy.",
+  // O conteúdo depende da busca da URL: um canonical único juntaria tudo.
+  alternates: {},
 };
 
 export default function LicaoPage() {

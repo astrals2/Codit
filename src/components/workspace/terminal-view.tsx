@@ -8,11 +8,14 @@ import {
   desktopBridge,
   type AuthorizedFolder,
 } from "@/modules/workspace/desktop-bridge";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const BUTTON =
   "rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)]";
 
 export default function TerminalView({ scope }: { scope: string }) {
+  const { t } = useI18n();
   const [folder, setFolder] = useState<AuthorizedFolder | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,9 +36,7 @@ export default function TerminalView({ scope }: { scope: string }) {
   return (
     <div className="flex flex-1 flex-col items-start gap-2 p-3 text-xs text-[var(--text-secondary)]">
       <p>
-        O terminal é o shell do seu computador, com as suas permissões. A pasta
-        escolhida é só o ponto de partida: comandos podem acessar o restante do
-        sistema.
+        {t("terminal.theTerminalIsYourComputerS")}
       </p>
       <div className="flex flex-wrap gap-2">
         {known ? (
@@ -44,7 +45,7 @@ export default function TerminalView({ scope }: { scope: string }) {
             onClick={() => void open(false)}
             className={BUTTON}
           >
-            Abrir em {known.name}
+            {t("terminal.openIn")} {known.name}
           </button>
         ) : null}
         <button
@@ -52,7 +53,7 @@ export default function TerminalView({ scope }: { scope: string }) {
           onClick={() => void open(true)}
           className={BUTTON}
         >
-          Escolher pasta
+          {t("agent.chooseFolder")}
         </button>
       </div>
       {error ? (
@@ -65,6 +66,7 @@ export default function TerminalView({ scope }: { scope: string }) {
 }
 
 function TerminalSession({ folder }: { folder: AuthorizedFolder }) {
+  const { t } = useI18n();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState(folder.path);
 
@@ -118,7 +120,7 @@ function TerminalSession({ folder }: { folder: AuthorizedFolder }) {
         desktopBridge.watchTerminal(
           opened,
           (data) => terminal.write(data),
-          () => setStatus("Processo encerrado."),
+          () => setStatus(translateForScreen("terminal.processEnded")),
         );
       })
       .catch((err: unknown) => setStatus(String(err)));
@@ -138,7 +140,7 @@ function TerminalSession({ folder }: { folder: AuthorizedFolder }) {
         role="status"
         className="shrink-0 truncate px-2 py-1 font-mono text-[11px] text-[var(--text-muted)]"
       >
-        {status} · F6 sai do terminal
+        {status} · {t("terminal.f6LeavesTheTerminal")}
       </p>
       <div
         ref={hostRef}

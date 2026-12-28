@@ -16,6 +16,7 @@ import {
   isAllowedNameplatePreset,
   isAllowedNameplateType,
 } from "@/modules/profiles/profile-themes";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface UserNameplateCardProps {
   name: string;
@@ -110,6 +111,7 @@ export function UserNameplateCard({
   onClick,
   className = "",
 }: UserNameplateCardProps) {
+  const { t } = useI18n();
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const nameplatesEnabled = useFeatureFlag("nameplates");
 
@@ -194,12 +196,12 @@ export function UserNameplateCard({
           )}
           {statusDot === "call" ? (
             <span
-              aria-label="Chamada de voz ativa"
+              aria-label={t("nav.activeCall")}
               className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 animate-pulse rounded-full border-2 border-[var(--bg-surface)] bg-[var(--status-success)]"
             />
           ) : statusDot === "online" ? (
             <span
-              aria-label="Online"
+              aria-label={t("common.online")}
               className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[var(--bg-surface)] bg-[var(--status-success)]"
             />
           ) : null}

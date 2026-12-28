@@ -1,3 +1,5 @@
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+
 // Catálogo das categorias de /conta (barra lateral estilo configurações de apps de chat).
 
 export type SettingsSectionId =
@@ -13,13 +15,13 @@ export type SettingsSectionId =
 
 export interface SettingsSection {
   id: SettingsSectionId;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
 }
 
 export interface SettingsGroup {
   id: string;
-  label: string | null;
+  label: TranslationKey | null;
   sections: ReadonlyArray<SettingsSection>;
 }
 
@@ -30,54 +32,54 @@ export const SETTINGS_GROUPS: ReadonlyArray<SettingsGroup> = [
     sections: [
       {
         id: "profile",
-        label: "Meu perfil",
-        description: "Identidade, estilo do perfil e habilidades.",
+        label: "settingsCatalog.myProfile",
+        description: "settingsCatalog.identityProfileStyleAndSkills",
       },
       {
         id: "portfolio",
-        label: "Perfil profissional",
-        description: "GitHub, repositórios em destaque e redes sociais.",
+        label: "settingsCatalog.professionalProfile",
+        description: "settingsCatalog.githubFeaturedRepositoriesAndSocialLinks",
       },
       {
         id: "security",
-        label: "Senha e sessão",
-        description: "Altere a senha e encerre a sessão neste aparelho.",
+        label: "settingsCatalog.passwordAndSession",
+        description: "settingsCatalog.changeYourPasswordAndSignOut",
       },
       {
         id: "privacy",
-        label: "Dados e privacidade",
-        description: "Controles de privacidade, exportação em JSON e exclusão.",
+        label: "settingsCatalog.dataAndPrivacy",
+        description: "settingsCatalog.privacyControlsJsonExportAndDeletion",
       },
       {
         id: "notifications",
-        label: "Notificações",
-        description: "Escolha o que avisa você e silencie conversas.",
+        label: "notificationsBell.notifications",
+        description: "settingsCatalog.chooseWhatAlertsYouAndMute",
       },
     ],
   },
   {
     id: "experience",
-    label: "Experiência",
+    label: "settingsCatalog.experience",
     sections: [
       {
         id: "voice",
-        label: "Voz e vídeo",
-        description: "Microfone, volume das chamadas e processamento de áudio.",
+        label: "settingsCatalog.voiceAndVideo",
+        description: "settingsCatalog.microphoneCallVolumeAndSoundProcessing",
       },
       {
         id: "appearance",
-        label: "Aparência e editor",
-        description: "Tema, papel de parede, idioma e editor de código.",
+        label: "account.appearanceAndEditor",
+        description: "settingsCatalog.themeWallpaperLanguageAndCodeEditor",
       },
       {
         id: "accessibility",
-        label: "Acessibilidade e sons",
-        description: "Texto, contraste, movimento, sons e vibração.",
+        label: "settingsCatalog.accessibilityAndSounds",
+        description: "settingsCatalog.textContrastMotionSoundsAndVibration",
       },
       {
         id: "ai",
-        label: "Octopy IA",
-        description: "Chaves próprias, provedores e uso do assistente.",
+        label: "lesson.tabTutor",
+        description: "settingsCatalog.yourOwnKeysProvidersAndAssistant",
       },
     ],
   },

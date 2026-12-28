@@ -10,6 +10,7 @@ import {
   MAX_GROUP_TITLE_LENGTH,
 } from "@/modules/messaging/messaging-schemas";
 import type { FriendshipListItem } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 export interface CreateGroupModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export function CreateGroupModal({
   onCreateGroup,
   onOpenFindFriends,
 }: CreateGroupModalProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -81,7 +83,7 @@ export function CreateGroupModal({
       }
       if (current.length >= MAX_GROUP_INVITEES) {
         setLocalError(
-          `Um grupo no Codit comporta no máximo ${MAX_GROUP_MEMBERS} pessoas (você + ${MAX_GROUP_INVITEES} amigos).`,
+          t("createGroup.aCoditGroupHoldsAtMost", { max: MAX_GROUP_MEMBERS, invitees: MAX_GROUP_INVITEES }),
         );
         return current;
       }
@@ -95,11 +97,11 @@ export function CreateGroupModal({
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      setLocalError("Informe um nome para o grupo.");
+      setLocalError(t("createGroup.enterANameForTheGroup"));
       return;
     }
     if (selectedIds.length === 0) {
-      setLocalError("Selecione pelo menos 1 amigo aceito para criar o grupo.");
+      setLocalError(t("createGroup.pickAtLeast1AcceptedFriend"));
       return;
     }
 
@@ -125,14 +127,14 @@ export function CreateGroupModal({
               id="codit-create-group-title"
               className="text-base font-bold text-[var(--text-primary)] sm:text-lg"
             >
-              Novo grupo com amigos
+              {t("createGroup.newGroupWithFriends")}
             </h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Apenas amigos aceitos podem participar. Limite máximo de{" "}
+              {t("createGroup.onlyAcceptedFriendsCanJoinLimit")}{" "}
               <strong className="text-[var(--text-primary)]">
                 {MAX_GROUP_MEMBERS} pessoas
               </strong>{" "}
-              no grupo.
+              {t("createGroup.inTheGroup")}
             </p>
           </div>
 
@@ -141,7 +143,7 @@ export function CreateGroupModal({
             onClick={onClose}
             className="inline-flex min-h-9 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -155,7 +157,7 @@ export function CreateGroupModal({
                 htmlFor="codit-group-name-input"
                 className="block text-xs font-semibold text-[var(--text-primary)]"
               >
-                Nome do grupo
+                {t("createGroup.groupName")}
               </label>
               <input
                 id="codit-group-name-input"
@@ -163,14 +165,14 @@ export function CreateGroupModal({
                 maxLength={MAX_GROUP_TITLE_LENGTH}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="Ex.: Grupo TCC Python, Clube React..."
+                placeholder={t("createGroup.eGPythonProjectGroupReact")}
                 className="min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none sm:text-sm"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                Selecionar amigos ({selectedIds.length}/{MAX_GROUP_INVITEES})
+                {t("createGroup.pickFriends")} ({selectedIds.length}/{MAX_GROUP_INVITEES})
               </p>
               <span
                 className={`rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -179,19 +181,18 @@ export function CreateGroupModal({
                     : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--accent-primary-hover)]"
                 }`}
               >
-                Total no grupo: {totalMembers}/{MAX_GROUP_MEMBERS} pessoas
+                {t("createGroup.totalInTheGroup")} {totalMembers}/{MAX_GROUP_MEMBERS} pessoas
               </span>
             </div>
 
             {friends.length === 0 ? (
               <div className="space-y-3 rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)]/35 p-5 text-center">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Você ainda não tem amigos aceitos para convidar.
+                  {t("createGroup.youHaveNoAcceptedFriendsTo")}
                 </p>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Adicione colegas por{" "}
-                  <code className="font-mono">@usuário</code> para conversar ou
-                  criar grupos de até {MAX_GROUP_MEMBERS} pessoas.
+                  {t("createGroup.addClassmatesBy")}{" "}
+                  <code className="font-mono">{t("community.handle")}</code> {t("createGroup.toChatOrCreateGroupsOf")} {MAX_GROUP_MEMBERS} {t("createGroup.people")}
                 </p>
                 <button
                   type="button"
@@ -201,7 +202,7 @@ export function CreateGroupModal({
                   }}
                   className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90"
                 >
-                  Adicionar amigos por @
+                  {t("createGroup.addFriendsBy")}
                 </button>
               </div>
             ) : (
@@ -210,15 +211,15 @@ export function CreateGroupModal({
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Filtrar amigos por nome ou @usuário..."
-                  aria-label="Filtrar amigos"
+                  placeholder={t("createGroup.filterFriendsByNameOrUsername")}
+                  aria-label={t("createGroup.filterFriends")}
                   className="min-h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
 
                 <ul className="max-h-60 space-y-2 overflow-y-auto pr-1">
                   {filteredFriends.length === 0 ? (
                     <li className="rounded-xl border border-dashed border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-secondary)]">
-                      Nenhum amigo corresponde à busca.
+                      {t("createGroup.noFriendMatchesTheSearch")}
                     </li>
                   ) : (
                     filteredFriends.map(({ profile }) => {
@@ -284,14 +285,14 @@ export function CreateGroupModal({
               onClick={onClose}
               className="inline-flex min-h-10 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
             >
-              Cancelar
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || friends.length === 0}
               className="inline-flex min-h-10 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:opacity-90 disabled:opacity-60"
             >
-              {isSubmitting ? "Criando grupo..." : "Criar grupo"}
+              {isSubmitting ? t("createGroup.creatingGroup") : t("messages.createGroup")}
             </button>
           </div>
         </form>

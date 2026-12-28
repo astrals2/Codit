@@ -8,6 +8,7 @@ import { ClassroomLessonsPanel } from "@/components/classroom/classroom-lessons-
 import { ClassroomWeeklySummaryCard } from "@/components/classroom/classroom-weekly-summary-card";
 import { LiveQuizClassroomEntry } from "@/components/live-quiz/live-quiz-classroom-entry";
 import { LiveQuizJoinCard } from "@/components/live-quiz/live-quiz-join-card";
+import { ClassroomsVisitorPage } from "@/components/classroom/classrooms-visitor-page";
 import { ClassroomLiveBoard } from "@/components/classroom/classroom-live-board";
 import { AttemptReplayDialog } from "@/components/learning/attempt-replay-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -39,6 +40,7 @@ import {
 } from "@/modules/classroom/classroom-service";
 import type { ClassroomLesson } from "@/modules/classroom/classroom-lesson-service";
 import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface TrackOption {
   id: string;
@@ -57,6 +59,10 @@ const PRIMARY_BUTTON =
 const GHOST_BUTTON =
   "min-h-9 rounded-md border border-[var(--border-subtle)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] disabled:opacity-50";
 
+/** Esperando o primeiro aluno entrar com o código, a lista confere mais vezes. */
+const ROSTER_WAITING_MS = 6_000;
+const ROSTER_REFRESH_MS = 25_000;
+
 const DUE_TONE: Record<string, string> = {
   overdue: "text-[var(--status-error)]",
   today: "text-[var(--status-warning)]",
@@ -74,7 +80,7 @@ function toastError(title: string, error: unknown) {
 
 function downloadText(fileName: string, content: string, mime: string) {
   void saveFile(fileName, new Blob([content], { type: mime })).catch((error) =>
-    toastError("Não foi possível exportar o arquivo", error),
+    toastError(translateForScreen("classrooms.couldNotExportTheFile"), error),
   );
 }
 
@@ -83,6 +89,7 @@ export function ClassroomsWorkspace() {
   const { t, formatDate } = useI18n();
   const [classrooms, setClassrooms] = useState<ClassroomSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [joinCode, setJoinCode] = useState("");
@@ -116,7 +123,9 @@ export function ClassroomsWorkspace() {
     }
     try {
       setClassrooms(await listMyClassrooms(client));
+      setLoadFailed(false);
     } catch (error) {
+      setLoadFailed(true);
       toastError(toastTitle, error);
     } finally {
       setLoading(false);
@@ -172,6 +181,37 @@ export function ClassroomsWorkspace() {
     );
     return () => window.clearTimeout(timer);
   }, [detailId, selectedRole, loadDetail]);
+
+  // O professor deixa a tela aberta durante a aula: alunos e progresso aparecem sozinhos.
+  const isEmptyRoster = progress.length === 0;
+  const refreshRoster = useCallback(async (classroomId: string) => {
+    const client = getSupabaseClient();
+    if (!client || document.visibilityState !== "visible") return;
+    try {
+      const rows = await getClassroomProgress(classroomId, client);
+      setProgress(rows);
+      setClassrooms((current) =>
+        current.map((item) =>
+          item.id === classroomId ? { ...item, member_count: rows.length } : item,
+        ),
+      );
+    } catch {
+      // Sem rede: fica o que já está na tela e a próxima rodada tenta de novo.
+    }
+  }, []);
+  useEffect(() => {
+    if (!detailId || selectedRole !== "owner") return;
+    const refresh = () => void refreshRoster(detailId);
+    const timer = window.setInterval(
+      refresh,
+      isEmptyRoster ? ROSTER_WAITING_MS : ROSTER_REFRESH_MS,
+    );
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [detailId, selectedRole, isEmptyRoster, refreshRoster]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -266,21 +306,7 @@ export function ClassroomsWorkspace() {
     );
   }
 
-  if (!user) {
-    return (
-      <main className="mx-auto max-w-xl px-4 py-12 text-center">
-        <h1 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-          {t("classroom.signInTitle")}
-        </h1>
-        <Link
-          href="/auth"
-          className="mt-4 inline-flex min-h-9 items-center rounded-md bg-[var(--accent-primary)] px-4 text-xs font-semibold text-[var(--accent-primary-fg)]"
-        >
-          {t("classroom.signIn")}
-        </Link>
-      </main>
-    );
-  }
+  if (!user) return <ClassroomsVisitorPage />;
 
   const trackTitle = (id: string) =>
     tracks.find((track) => track.id === id)?.title ?? t("classroom.track");
@@ -405,10 +431,24 @@ export function ClassroomsWorkspace() {
       {loading ? (
         <SkeletonList count={2} compact label={t("classroom.loading")} />
       ) : classrooms.length === 0 ? (
-        <EmptyStateCard
-          title={t("classroom.empty")}
-          description={t("classroom.emptyDetail")}
-        />
+        loadFailed ? (
+          <EmptyStateCard
+            title={t("classroom.loadFailed")}
+            description={t("classroom.loadFailedDetail")}
+            action={{
+              label: t("common.retry"),
+              onClick: () => {
+                setLoading(true);
+                void loadClassrooms();
+              },
+            }}
+          />
+        ) : (
+          <EmptyStateCard
+            title={t("classroom.empty")}
+            description={t("classroom.emptyDetail")}
+          />
+        )
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {classrooms.map((item) => (
@@ -623,6 +663,7 @@ export function ClassroomsWorkspace() {
                 key={`live-${selected.id}`}
                 classroomId={selected.id}
                 students={progress}
+                onUnknownStudent={refreshRoster}
                 lessons={classroomLessons.map((lesson) => ({
                   id: lesson.id,
                   title: lesson.title,

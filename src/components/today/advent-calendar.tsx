@@ -64,15 +64,15 @@ function AdventDoor({ state }: { state: SeasonDayState }) {
   return (
     <Link
       href={seasonDayHref(challenge)}
-      aria-label={
-        state.completed
-          ? t("today.advent.dayDone", { day, title: challenge.title })
-          : t("today.advent.dayOpen", { day, title: challenge.title, language: language.label })
-      }
       aria-current={state.today ? "date" : undefined}
       className={`${base} ${tone} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]`}
     >
-      <span className="font-mono text-sm font-semibold tabular-nums">{day}</span>
+      <span className="sr-only">
+        {state.completed
+          ? t("today.advent.dayDone", { day, title: challenge.title })
+          : t("today.advent.dayOpen", { day, title: challenge.title, language: language.label })}
+      </span>
+      <span aria-hidden="true" className="font-mono text-sm font-semibold tabular-nums">{day}</span>
       <span className="flex items-end justify-between gap-1">
         <span aria-hidden="true" className="font-mono text-[11px] text-[var(--text-secondary)]">
           {language.short}

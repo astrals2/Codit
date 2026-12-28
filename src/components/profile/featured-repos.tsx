@@ -1,17 +1,22 @@
+"use client";
+
+import { readScreenLocale } from "@/modules/i18n/i18n-service";
 import { ProfileIcon } from "@/components/profile/profile-identity";
 import type { FeaturedRepo } from "@/modules/github/github-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 function formatRelativeMonth(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(
+  return new Intl.DateTimeFormat(readScreenLocale(), { month: "short", year: "numeric" }).format(
     date,
   );
 }
 
 /** Repositórios do GitHub escolhidos pelo aluno, retrato tirado pelo servidor. */
 export function FeaturedRepos({ repos }: { repos: readonly FeaturedRepo[] }) {
+  const { t } = useI18n();
   if (repos.length === 0) return null;
 
   return (
@@ -20,7 +25,7 @@ export function FeaturedRepos({ repos }: { repos: readonly FeaturedRepo[] }) {
         id="featured-repos-heading"
         className="font-display text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]"
       >
-        Repositórios em destaque
+        {t("professionalProfile.featuredRepositories")}
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {repos.map((repo) => {
@@ -48,7 +53,7 @@ export function FeaturedRepos({ repos }: { repos: readonly FeaturedRepo[] }) {
                 </p>
               ) : null}
               {repo.topics.length > 0 ? (
-                <ul className="flex flex-wrap gap-1.5" aria-label="Tópicos">
+                <ul className="flex flex-wrap gap-1.5" aria-label={t("featuredRepos.topics")}>
                   {repo.topics.map((topic) => (
                     <li
                       key={topic}
@@ -64,11 +69,11 @@ export function FeaturedRepos({ repos }: { repos: readonly FeaturedRepo[] }) {
                 {repo.stars > 0 ? (
                   <span className="inline-flex items-center gap-1">
                     <ProfileIcon name="star" size={12} />
-                    <span className="sr-only">Estrelas:</span>
+                    <span className="sr-only">{t("featuredRepos.stars")}</span>
                     {repo.stars}
                   </span>
                 ) : null}
-                {updated ? <span>Atualizado em {updated}</span> : null}
+                {updated ? <span>{t("publicProfile.updatedOn")} {updated}</span> : null}
                 {repo.homepage ? (
                   <a
                     href={repo.homepage}
@@ -77,7 +82,7 @@ export function FeaturedRepos({ repos }: { repos: readonly FeaturedRepo[] }) {
                     className="relative z-10 inline-flex items-center gap-1 text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline"
                   >
                     <ProfileIcon name="link" size={12} />
-                    Demonstração
+                    {t("nav.route.demo")}
                   </a>
                 ) : null}
               </div>
@@ -91,13 +96,14 @@ export function FeaturedRepos({ repos }: { repos: readonly FeaturedRepo[] }) {
 
 /** Selo exibido ao lado do título profissional. */
 export function OpenToWorkBadge() {
+  const { t } = useI18n();
   return (
     <span className="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--status-success)_45%,transparent)] bg-[color-mix(in_srgb,var(--status-success)_12%,transparent)] px-2.5 text-[11px] font-medium text-[var(--text-primary)]">
       <span
         aria-hidden="true"
         className="size-1.5 rounded-full bg-[var(--status-success)]"
       />
-      Aberto a oportunidades
+      {t("professionalProfile.openToOpportunities")}
     </span>
   );
 }

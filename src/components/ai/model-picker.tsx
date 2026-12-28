@@ -15,6 +15,8 @@ import {
   type ProviderId,
 } from "@/modules/ai/ai-schemas";
 import { chatModels } from "@/modules/ai/model-choice";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const MAX_PER_PROVIDER = 40;
 
@@ -40,7 +42,7 @@ interface Group {
 function describe(value: AiSelection | null, catalog: AiCatalogEntry[]) {
   if (!value) return { title: "Escolher modelo", detail: "" };
   if (value.mode === "auto") {
-    return { title: "Automático", detail: "catálogo do Codit" };
+    return { title: translateForScreen("common.languageSystem"), detail: translateForScreen("modelPicker.coditCatalog") };
   }
   const entry = catalog.find(
     (item) => item.modelId === value.model && item.tier === value.tier,
@@ -49,7 +51,7 @@ function describe(value: AiSelection | null, catalog: AiCatalogEntry[]) {
     title: entry?.displayName ?? value.model,
     detail:
       value.tier === "byok"
-        ? `${PROVIDERS[value.provider].label} · sua chave`
+        ? translateForScreen("modelPicker.providerYourKey", { provider: PROVIDERS[value.provider].label })
         : TIER_LABELS[value.tier],
   };
 }
@@ -112,6 +114,7 @@ function PickerList({
   onPick: (value: AiSelection) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
@@ -133,7 +136,7 @@ function PickerList({
         })
         .catch((err: unknown) => {
           if (cancelled) return;
-          const message = err instanceof Error ? err.message : "Falha.";
+          const message = err instanceof Error ? err.message : translateForScreen("modelPicker.failed");
           setFailures((prev) => ({ ...prev, [provider]: message }));
         });
     }
@@ -148,11 +151,11 @@ function PickerList({
     text.toLowerCase().includes(needle.toLowerCase());
 
   const free: Option[] = [
-    ...(catalog.length && matches("automático")
+    ...(catalog.length && matches(t("modelPicker.automatic"))
       ? [
           {
-            label: "Automático",
-            hint: "escolhe pelo tipo de pedido",
+            label: t("common.languageSystem"),
+            hint: t("modelPicker.picksByTypeOfRequest"),
             selection: { mode: "auto" as const },
           },
         ]
@@ -179,7 +182,7 @@ function PickerList({
   });
 
   const groups: Group[] = [
-    { title: "Grátis no Codit", options: free },
+    { title: t("modelPicker.freeOnCodit"), options: free },
     ...credentials.map(({ provider }) => {
       const list = chatModels(models[provider] ?? [], needle);
       const options: Option[] = list
@@ -194,9 +197,9 @@ function PickerList({
       }
       const note =
         failures[provider] ??
-        (models[provider] ? undefined : "Carregando modelos...");
+        (models[provider] ? undefined : t("modelPicker.loadingModels"));
       return {
-        title: `Sua chave · ${PROVIDERS[provider].label}`,
+        title: t("modelPicker.yourKeyProvider", { provider: PROVIDERS[provider].label }),
         ...(note ? { note } : {}),
         options,
       };
@@ -210,12 +213,12 @@ function PickerList({
     <div
       ref={containerRef}
       role="dialog"
-      aria-label="Escolha de modelo"
+      aria-label={t("modelPicker.modelChoice")}
       className="absolute inset-x-0 top-full z-20 mt-1 flex max-h-80 flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-lg"
     >
       <input
         ref={searchRef}
-        aria-label="Buscar modelo"
+        aria-label={t("modelPicker.searchModel")}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
@@ -225,7 +228,7 @@ function PickerList({
           const first = groups.flatMap((group) => group.options)[0];
           if (!secret && first) onPick(first.selection);
         }}
-        placeholder="Buscar modelo"
+        placeholder={t("modelPicker.searchModel")}
         autoComplete="off"
         className="shrink-0 border-b border-[var(--border-subtle)] bg-transparent px-3 py-2 text-xs text-[var(--text-primary)] outline-none"
       />
@@ -235,8 +238,7 @@ function PickerList({
             role="alert"
             className="p-2 text-[11px] text-[var(--status-error)]"
           >
-            Isso parece uma chave de API. Não cole chaves aqui: salve em Minha
-            conta e, se ela já foi enviada em algum lugar, revogue.
+            {t("modelPicker.thatLooksLikeAnApiKey")}
           </p>
         ) : (
           groups.map((group) =>
@@ -276,8 +278,7 @@ function PickerList({
         )}
         {!catalog.length && !credentials.length ? (
           <p className="p-2 text-[11px] text-[var(--text-secondary)]">
-            Nenhum modelo disponível ainda. Salve sua chave em Minha conta, na
-            seção Inteligência artificial.
+            {t("modelPicker.noModelsAvailableYetSaveYour")}
           </p>
         ) : null}
       </div>

@@ -13,35 +13,37 @@ import {
   isDefaultFeedbackPrefs,
   type FeedbackSoundCategory,
 } from "@/modules/settings/feedback-settings";
+import type { TranslationKey } from "@/modules/i18n/dictionaries/pt-br";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const CATEGORY_ROWS: ReadonlyArray<{
   key: FeedbackSoundCategory;
-  label: string;
-  description: string;
+  label: TranslationKey;
+  description: TranslationKey;
   sample: UiFeedbackEvent;
 }> = [
   {
     key: "messages",
-    label: "Mensagens",
-    description: "Enviar, receber e ser mencionado.",
+    label: "nav.messages",
+    description: "feedbackSettings.sendingReceivingAndBeingMentioned",
     sample: "receive",
   },
   {
     key: "calls",
-    label: "Chamadas",
-    description: "Entrar, sair, mutar e desmutar.",
+    label: "feedbackSettings.calls",
+    description: "feedbackSettings.joiningLeavingMutingAndUnmuting",
     sample: "callJoin",
   },
   {
     key: "learning",
-    label: "Aprendizado",
-    description: "Teste aprovado, lição concluída e subida de nível.",
+    label: "feedbackSettings.learning",
+    description: "feedbackSettings.testPassedLessonFinishedAndLevel",
     sample: "complete",
   },
   {
     key: "interface",
-    label: "Cliques e interruptores",
-    description: "Um tique bem baixo a cada clique.",
+    label: "feedbackSettings.clicks",
+    description: "feedbackSettings.aVerySoftTickOnEach",
     sample: "toggleOn",
   },
 ];
@@ -58,33 +60,34 @@ function previewVolume(volume: number) {
 }
 
 export function FeedbackSettingsPanel() {
+  const { t } = useI18n();
   const prefs = feedbackPrefsStore.useValue();
   const soundsOff = !prefs.soundsEnabled;
 
   return (
     <SettingsPanel
-      title="Sons e vibração"
-      description="Sons curtos gerados no próprio aparelho, sem baixar arquivos. Valem só neste aparelho."
+      title={t("feedbackSettings.soundsAndVibration")}
+      description={t("feedbackSettings.shortSoundsMadeOnTheDevice")}
       actions={
         <SecondaryButton
           onClick={() => feedbackPrefsStore.reset()}
           disabled={isDefaultFeedbackPrefs(prefs)}
         >
-          Restaurar padrões
+          {t("voiceVideoSettings.restoreDefaults")}
         </SecondaryButton>
       }
     >
       <div className="grid gap-3 lg:grid-cols-2">
         <ToggleRow
-          label="Sons da interface"
-          description="Desligar aqui silencia todas as categorias abaixo. O toque de chamada não muda."
+          label={t("feedbackSettings.interfaceSounds")}
+          description={t("feedbackSettings.turningThisOffMutesEveryCategory")}
           checked={prefs.soundsEnabled}
           onChange={(soundsEnabled) =>
             feedbackPrefsStore.update({ soundsEnabled })
           }
         />
         <SliderRow
-          label="Volume"
+          label={t("voiceVideoSettings.volume")}
           value={prefs.volume}
           min={0}
           max={100}
@@ -98,14 +101,14 @@ export function FeedbackSettingsPanel() {
         />
       </div>
 
-      <SettingsGroupTitle>Categorias</SettingsGroupTitle>
+      <SettingsGroupTitle>{t("feedbackSettings.categories")}</SettingsGroupTitle>
       <div className="grid gap-3 lg:grid-cols-2">
         {CATEGORY_ROWS.map((row) => (
           <div key={row.key} className="flex items-stretch gap-2">
             <div className="min-w-0 flex-1">
               <ToggleRow
-                label={row.label}
-                description={row.description}
+                label={t(row.label)}
+                description={t(row.description)}
                 checked={prefs[row.key]}
                 disabled={soundsOff}
                 onChange={(enabled) =>
@@ -117,8 +120,8 @@ export function FeedbackSettingsPanel() {
               type="button"
               onClick={() => playUiSound(row.sample, prefs.volume)}
               disabled={soundsOff || prefs.volume === 0}
-              aria-label={`Ouvir exemplo: ${row.label}`}
-              title="Ouvir"
+              aria-label={t("feedbackSettings.listenTo", { name: t(row.label) })}
+              title={t("feedbackSettings.listen")}
               className="flex w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] disabled:opacity-40"
             >
               <svg
@@ -141,11 +144,11 @@ export function FeedbackSettingsPanel() {
         ))}
       </div>
 
-      <SettingsGroupTitle>Vibração</SettingsGroupTitle>
+      <SettingsGroupTitle>{t("feedbackSettings.vibration")}</SettingsGroupTitle>
       <div className="grid gap-3 lg:grid-cols-2">
         <ToggleRow
-          label="Vibrar ao interagir"
-          description="Toques curtos ao ligar opções, enviar mensagens, acertar ou errar testes. Só em celulares."
+          label={t("feedbackSettings.vibrateOnInteraction")}
+          description={t("feedbackSettings.shortTapsWhenYouSwitchOptions")}
           checked={prefs.haptics}
           onChange={(haptics) => feedbackPrefsStore.update({ haptics })}
         />

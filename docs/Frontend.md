@@ -37,7 +37,7 @@
   - `mobile-code-toolbar.tsx` + `src/hooks/use-visual-viewport.ts`: barra rápida de símbolos (`Tab`, `{}`, `()`, `[]`, `=>`, `;`, `"`, `'`) acoplada acima do teclado virtual mobile, compactando cabeçalho/rodapé e ocultando o Octopy enquanto o teclado está aberto.
   - `project-studio-versions-drawer.tsx`: lista `sandbox_project_versions` e exibe diff colorido linha a linha (`sandbox-diff.ts`) antes de restaurar uma versão.
 - **Editor & Preview (`src/components/sandbox/`):**
-  - `sandbox-code-editor.tsx`: CodeMirror 6 com `--codit-editor-font-size` dinâmico (`12/13/14/16px`, sem tamanho fixo hardcoded), `tabSize` (`2/4`) aplicado com `Prec.high`, extensões de linguagem e binding colaborativo `yCollab` (`y-codemirror.next`) quando há sessão ativa em `use-project-collaboration.ts`.
+  - `sandbox-code-editor.tsx`: CodeMirror 6 com `--codit-editor-font-size` dinâmico (`12/13/14/16px`, sem tamanho fixo hardcoded), `tabSize` (`2/4`) aplicado com `Prec.high`, extensões de linguagem e binding colaborativo `yCollab` (`y-codemirror.next`) quando há sessão ativa em `use-project-collaboration.ts` (a instância muda só quando o `Y.Doc` muda, levando foco e cursor; texto vindo de outra pessoa não rola a tela).
   - `sandbox-preview.tsx`: despacha o código/mapa de arquivos para o runner correspondente (`client_iframe`, `client_pyodide`, `client_sql_wasm` ou `remote-runner`), exibe barra de bootstrap WASM separada do watchdog de execução (`5s`), console unificado e estados de erro acionáveis (*Tentar novamente* vs aviso informativo `service_not_configured`).
 
 ### 2.2 Mensagens & Chamadas (`src/components/messaging/*` + `src/modules/messaging/voice-call/*`)
@@ -49,7 +49,11 @@
 - **Ações da mensagem:** mouse → barra de ícones ao passar o mouse ao lado da bolha; toque → segurar a bolha 450 ms abre `MessageActionSheet` (reações rápidas + ações com ícones). Sem botão `...`; voz só no microfone do composer.
 - **Plano de fundo do chat (sem flag):** `chat-wallpaper-dialog.tsx`, aberto pelo menu `⋮` da conversa (escopo "só esta conversa" ou "todas"), por Aparência › "Plano de fundo das conversas" e pelo `Ctrl+K` (fundo padrão, via `openChatWallpaperSettings()` → `ChatWallpaperHost` em `app-chrome.tsx`). 8 estilos (`.codit-chat-wallpaper[data-chat-wallpaper]`), 8 cores sólidas (`data-chat-solid`), imagem própria (JPEG ≤2048 px no IndexedDB `codit-chat-wallpapers`, suavização sugerida pela luminância), desenhos por cima de cor/imagem, variante opcional para o modo escuro e "remover todos". Sobre o fundo, `.codit-chat-thread[data-wallpaper="on"]` transforma data, horário, "Visto", remetente e fila em pílulas opacas (`.codit-chat-float`).
 - **Conflito no Estúdio:** quando o auto-save recebe `SandboxProjectConflictError`, `project-studio/project-conflict-dialog.tsx` explica o conflito e oferece "Baixar minhas alterações (.zip)" antes de "Carregar a versão mais nova" (que substitui o editor).
-- **Home:** `HomeHeroActions` (`home/hero-workbench.tsx`) troca os CTAs de cadastro por "Ver todas as trilhas" para quem tem conta; `HomeLearningProgressSlot` vem antes do hero.
+- **Home:** `HomeContent` mostra a página de visitante ou, com conta, o `HomeDashboard` (carregado à parte). Quem tem sessão guardada no aparelho vê um esqueleto, não a página de visitante.
+  - `HomeStudio` é um `textarea` sobre o realce de `src/modules/demo/tint-code.ts` (sem CodeMirror no JS inicial) e a prévia é o `SandboxFrame` do produto. "Continuar na tela cheia" grava o rascunho e abre `/demo?exemplo=web`.
+  - `GoalPicker` pergunta o objetivo uma vez; a resposta fica no aparelho (`codit:onboarding-goal:v1:<user>`) e não altera XP nem travas.
+  - Downloads: `PUBLIC_RELEASE` em `src/lib/release-downloads.ts`. Ao publicar versão nova, atualize versão, links e tamanhos.
+- **Metadados:** `metadataBase`, canonical relativo e cartão `public/og/codit.png` ficam em `src/app/layout.tsx`. Página que depende da busca da URL (`/p`, `/trilhas/licao`) zera o canonical; página privada usa `robots: { index: false }`. O sitemap é conferido por `tests/unit/public-pages.test.ts`.
 - **Voz & Mídia:** `voice-note-recorder.tsx` (`MediaRecorder` cross-browser `audio/webm` ou `audio/mp4`, máx. `120s`, preview antes de enviar) e `chat-audio-attachment.tsx` (player com `1x`/`1.5x`/`2x` e barras de onda).
 
 ### 2.3 Acessibilidade, Feedback & Internacionalização
@@ -196,5 +200,51 @@
 
 ## Mapa das mudanças de 2026-12-26
 - Chamadas (`modules/messaging/voice-call/`): `call-room-observer.ts` (ligação em andamento), `microphone-session.ts`, `use-call-continuity.ts` (segundo plano).
+- Codit Connect (`modules/messaging/companion/`): `companion-host.ts` (computador), `companion-guest.ts` (celular), `companion-service.ts` (RPCs). Rota `/conectar`; painel na lista de aparelhos da chamada.
 - Mensagens (`components/messaging/workspace/`): `use-open-conversation`, `use-thread-messages`, `use-chat-scroll`, `use-message-jump`; a fila é enviada por `chat-outbox-sync.tsx`.
 - `dark:` segue `data-color-mode` e vale dentro de `.codit-code-surface`. Texto do Octopy usa `--octopy-accent-text`. O contraste do tema claro é medido por `tests/e2e/light-theme.spec.ts`.
+
+## Demonstração sem conta (2026-12-27)
+- **Rota `/demo`:** `DemoStudio` escolhe o exemplo (`src/modules/demo/demo-examples.ts`) e `DemoWorkbench` edita e roda. Página usa `SandboxFrame`; JavaScript, Python e SQL usam `runChatSnippet` (local). Nunca chama `code-runner` nem grava no banco.
+- **Rascunho:** `guest-draft.ts`, um por exemplo em `codit:demo-draft:v1:<exemplo>`, validade de 30 dias. "Criar conta e salvar" marca `importRequested`; `GuestDraftImportCard` (em `/demo` e `/projetos`) pergunta antes de criar o projeto privado.
+- **Volta depois do login:** `post-auth-path.ts` valida o `next` (`toSafeInternalPath`) e o guarda por 1 hora em `codit:auth:next:v1` para OAuth e confirmação por e-mail.
+
+## Visitante sem conta (2026-12-27)
+- **Trilhas:** decisão nova do dono troca a de 2026-12-10 ("trilhas só com conta"). O catálogo é público e `buildGuestUnlockMap` abre só o tutorial (ou as iniciantes, sem tutorial publicado). Duelo, ajuda e estudo em dupla continuam pedindo conta.
+- **Código do visitante:** `guest-lesson-code.ts` guarda a última lição rodada por 1 hora em `codit:guest-lesson:v1` e devolve uma única vez depois do login, se a conta não tiver código naquela lição.
+- **Turmas:** `ClassroomsVisitorPage` mostra `ClassroomDemoBoard` com alunos inventados e aviso na tela. O placar de cada aluno é conferido em `tests/unit/demo-classroom.test.ts`.
+- **`SignInGate`:** traduzido, volta para a página atual (com a busca da URL) depois do login.
+
+## Tradução (2026-12-27)
+Texto novo de tela vai para `pt-br.ts` e `en.ts`; no componente use `useI18n().t`, fora do React use `translateForScreen`. Parâmetros com chaves duplas (`{{nome}}`). Tabelas de módulo guardam a chave (`TranslationKey`) e traduzem no uso. `tests/unit/i18n-hardcoded-text.test.ts` limita os textos fixos: o número só pode cair. Falta traduzir admin, retorno do login e as mensagens de erro dos serviços em `src/modules`.
+
+## Peso inicial (2026-12-27)
+`mapFilePathToEditorLanguage` mora em `components/sandbox/editor-language.ts`: importar de `sandbox-code-editor.tsx` fora de um `dynamic()` leva o CodeMirror (150 KB) para o carregamento inicial. `QuickPracticeModal` também só baixa ao abrir.
+- **Toque antes da hora:** no celular lento de laboratório a tela aparece em 1,1 s e só responde aos 4,5 s (já era assim antes). `src/modules/theme/early-tap.ts`, no `<head>`, guarda o último toque em botão, mostra o botão mais claro (`data-tap-queued`) e o repete uma vez quando o React assume. Teste: `tests/e2e/early-tap.spec.ts`.
+
+## Nivelamento
+`/trilhas/prova?trilha=<slug>&nivelamento=1` reaproveita `track-exam.tsx`. Entradas: painel de quem já programa (`onboarding/placement-picker.tsx`) e aviso de trilha bloqueada (`pickPlacementTrack` em `track-unlock.ts` escolhe a prova que abre a trilha). Teste: `tests/e2e/placement.spec.ts`, só com teclado.
+
+## Câmera nas chamadas
+A câmera escolhida fica em `voicePrefsStore.cameraDeviceId` (por aparelho). `acquireCameraVideoStream(…, deviceId)` usa `exact` e volta para a padrão quando ela não está mais ligada; virar para a traseira ignora a escolha. `components/settings/camera-settings.tsx` mostra a prévia local, aberta só pelo botão e desligada ao sair ou esconder a aba. Trocar durante a chamada vale na hora. Teste: `tests/e2e/camera-settings.spec.ts`.
+
+## Rolagem do editor (2026-12-27)
+- `SandboxCodeEditor` só rola por dentro se o contêiner for flex em coluna com altura definida; sem altura ele cresce e quem rola é a página, como na lição. Antes faltava a altura no elemento do meio: na IDE, um arquivo maior que a tela era cortado e nem roda nem dedo rolavam. Teste: `tests/e2e/editor-scroll.spec.ts`, no computador e no celular.
+
+## Barras do celular (2026-12-27)
+- Topo e barra inferior usam vidro com 92% de preenchimento em `globals.css`. Com 40%, os nomes tinham contraste de 1,6 para 1 sobre o editor escuro e 1 para 1 no tema escuro sobre prévia clara. O axe não mede vidro: `tests/e2e/mobile-bars.spec.ts` compara o texto com os pixels.
+
+## Servidor lento, mudo ou com erro (2026-12-27)
+- `src/lib/supabase/fetch-with-deadline.ts`: leituras do banco e da conta desistem em 15 s e gravações em 30 s, contando só até a resposta começar. Arquivos e Edge Functions ficam de fora. Sem isso, um banco que aceita a conexão e não responde deixava seis telas em carregamento sem fim.
+- Falha de carregamento nunca vira estado vazio: `/turmas`, a lição, o progresso da home e a lista de mensagens dizem que não carregou e oferecem "Tentar novamente". Zero de XP só aparece quando o perfil carregou.
+- Lição com cópia no aparelho abre a cópia depois de 4 s de silêncio do servidor.
+- `auth-provider.tsx` e `stored-session.ts`: token vencido com rede ruim não desconecta. A sessão guardada vale na tela depois de 4 s, o cliente renova sozinho e só a recusa do servidor encerra a conta. Perfil que não carregou é buscado de novo quando a rede ou a aba volta.
+- Testes: `tests/e2e/database-down.spec.ts`, `tests/unit/fetch-with-deadline.test.ts`.
+
+## Dicas da lição e turma ao vivo (2026-12-27)
+- `lesson-hints.tsx` mostra as dicas escritas (`get_lesson_hints`), sem depender da IA. Regras em [[Banco-Dados]].
+- `/turmas`: a lista de alunos do professor se atualiza sozinha (6 s enquanto vazia, 25 s depois, só com a aba visível). Antes, quem entrava só aparecia ao recarregar.
+
+## Histórico de versões por trecho (2026-12-27)
+- Na comparação, cada trecho alterado tem "Usar só este trecho da vN" (`findHunkStarts`/`applyDiffHunk` em `sandbox-diff.ts`). A troca passa por `commitFiles`, então vale também na edição em dupla, e o auto-save grava. Arquivo sem nenhuma linha em comum só volta pela restauração inteira.
+- Projeto web sem `index.html` executa o arquivo principal (`compileProjectFilesToSource`); antes o JavaScript aparecia como texto na prévia. Testes: `version-part.spec.ts`, `sandbox-files.test.ts`.

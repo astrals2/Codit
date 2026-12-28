@@ -16,13 +16,17 @@ import {
   PASSWORD_RESET_PATH,
   resolvePostAuthDestination,
 } from "@/modules/auth/password-recovery";
+import { consumePostAuthPath } from "@/modules/auth/post-auth-path";
 import { ensureProfile } from "@/modules/profiles/profile-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 export default function AuthCallbackPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusTitle, setStatusTitle] = useState<string>(
-    "Finalizando seu login com segurança...",
+    t("page.finishingYourSignInSecurely"),
   );
 
   useEffect(() => {
@@ -38,6 +42,7 @@ export default function AuthCallbackPage() {
         otpType:
           parsedCallback.kind === "token_hash" ? parsedCallback.type : null,
         recoveryRequested: consumePasswordRecoveryRequest(),
+        returnPath: consumePostAuthPath(),
       });
 
       if (
@@ -52,9 +57,9 @@ export default function AuthCallbackPage() {
       }
 
       if (destination === PASSWORD_RESET_PATH) {
-        setStatusTitle("Abrindo a troca de senha com segurança...");
+        setStatusTitle(translateForScreen("page.openingThePasswordChangeSecurely"));
       } else if (parsedCallback.kind === "token_hash") {
-        setStatusTitle("Confirmando seu e-mail com segurança...");
+        setStatusTitle(translateForScreen("page.confirmingYourEmailSecurely"));
       }
 
       if (parsedCallback.kind === "error") {
@@ -68,7 +73,7 @@ export default function AuthCallbackPage() {
       if (!client) {
         if (!cancelled) {
           setErrorMessage(
-            "O Supabase ainda não foi configurado neste ambiente (.env.local).",
+            translateForScreen("page.supabaseIsNotSetUpIn"),
           );
         }
         return;
@@ -98,7 +103,7 @@ export default function AuthCallbackPage() {
             setErrorMessage(
               callbackError instanceof Error
                 ? callbackError.message
-                : "Não foi possível confirmar seu e-mail. Solicite um novo link na tela de acesso.",
+                : translateForScreen("page.weCouldNotConfirmYourEmail"),
             );
           }
           return;
@@ -165,13 +170,13 @@ export default function AuthCallbackPage() {
 
           if (isPkceVerifierMissingError(callbackError)) {
             setErrorMessage(
-              "Se você clicou no link de confirmação em outro navegador ou fora do app Codit, seu e-mail pode já estar confirmado. Volte para a tela de login e entre com seu e-mail e senha.",
+              translateForScreen("page.ifYouClickedTheConfirmationLink"),
             );
           } else {
             setErrorMessage(
               callbackError instanceof Error
                 ? callbackError.message
-                : "Não foi possível confirmar a sessão de retorno.",
+                : translateForScreen("page.weCouldNotConfirmTheReturning"),
             );
           }
           return;
@@ -209,7 +214,7 @@ export default function AuthCallbackPage() {
       timeoutId = setTimeout(() => {
         if (!cancelled) {
           setErrorMessage(
-            "Não foi possível confirmar a sessão de retorno. Tente entrar novamente na tela de acesso.",
+            translateForScreen("page.weCouldNotConfirmTheReturning2"),
           );
         }
       }, 6000);
@@ -237,10 +242,10 @@ export default function AuthCallbackPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <span className="inline-block rounded-lg bg-[var(--status-error)]/15 px-3 py-1 text-xs font-semibold text-[var(--status-error)]">
-                Falha na autenticação
+                {t("page.authenticationFailed")}
               </span>
               <h1 className="text-xl font-bold text-[var(--text-primary)]">
-                Não foi possível concluir seu acesso
+                {t("page.weCouldNotFinishSigningYou")}
               </h1>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 {errorMessage}
@@ -251,7 +256,7 @@ export default function AuthCallbackPage() {
               href="/auth"
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
-              Voltar para o login
+              {t("page.backToSignIn")}
             </Link>
           </div>
         ) : (
@@ -259,7 +264,7 @@ export default function AuthCallbackPage() {
             <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-[var(--accent-primary)]" />
             <h1 className="text-lg font-bold text-[var(--text-primary)]">{statusTitle}</h1>
             <p className="text-sm text-[var(--text-secondary)]">
-              O Octopy está preparando seu perfil e seus projetos no Codit.
+              {t("page.octopyIsGettingYourCoditProfile")}
             </p>
           </div>
         )}

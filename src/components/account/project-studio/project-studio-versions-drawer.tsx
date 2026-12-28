@@ -4,8 +4,10 @@ import type {
   SandboxProjectRow,
   SandboxProjectVersionRow,
 } from "@/lib/supabase/database.types";
-import type { computeProjectVersionDiff } from "@/modules/sandbox/sandbox-diff";
+import { Fragment, useMemo } from "react";
+import { findHunkStarts, type computeProjectVersionDiff } from "@/modules/sandbox/sandbox-diff";
 import { formatVersionTimestamp } from "@/components/account/project-studio/project-studio-types";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 type ProjectFileDiff = ReturnType<typeof computeProjectVersionDiff>[number];
 
@@ -24,6 +26,7 @@ interface ProjectStudioVersionsDrawerProps {
   onSelectDiffFileIndex: (index: number) => void;
   onOpenVersionDiff: (snapshot: SandboxProjectVersionRow) => void;
   onRestoreVersion: (snapshot: SandboxProjectVersionRow) => void;
+  onTakeHunk: (fileDiff: ProjectFileDiff, hunkStart: number) => void;
 }
 
 export function ProjectStudioVersionsDrawer({
@@ -41,25 +44,31 @@ export function ProjectStudioVersionsDrawer({
   onSelectDiffFileIndex,
   onOpenVersionDiff,
   onRestoreVersion,
+  onTakeHunk,
 }: ProjectStudioVersionsDrawerProps) {
+  const { t } = useI18n();
   const activeDiff = versionDiffFiles[diffFileIndex] ?? versionDiffFiles[0];
+  const hunkStarts = useMemo(() => new Set(findHunkStarts(activeDiff?.lines ?? [])), [activeDiff]);
 
   return (
     <aside
-      aria-label="Histórico de versões do projeto"
+      aria-label={t("projectStudioVersions.projectVersionHistory")}
       className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="font-mono text-xs font-medium text-[var(--text-primary)]">
             {comparingSnapshot
-              ? `Comparar atual (v${editingProject.version}) vs v${comparingSnapshot.version}`
-              : "Histórico de versões"}
+              ? t("studio.versions.compare", {
+                  current: editingProject.version,
+                  version: comparingSnapshot.version,
+                })
+              : t("studio.history.full")}
           </h3>
           <p className="text-[11px] text-[var(--text-secondary)]">
             {comparingSnapshot
-              ? "Revise as alterações linha a linha antes de confirmar a restauração."
-              : "Compare qualquer snapshot com a versão atual antes de restaurar."}
+              ? t("projectStudioVersions.reviewTheChangesLineByLine")
+              : t("projectStudioVersions.compareAnySnapshotWithTheCurrent")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -69,7 +78,7 @@ export function ProjectStudioVersionsDrawer({
               onClick={onCancelCompare}
               className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
-              Voltar à lista
+              {t("projectStudioVersions.backToTheList")}
             </button>
           ) : (
             <button
@@ -78,7 +87,7 @@ export function ProjectStudioVersionsDrawer({
               disabled={loadingVersions}
               className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)] disabled:opacity-60"
             >
-              {loadingVersions ? "Atualizando..." : "Atualizar"}
+              {loadingVersions ? t("community.refreshing") : t("community.refresh")}
             </button>
           )}
           <button
@@ -86,7 +95,7 @@ export function ProjectStudioVersionsDrawer({
             onClick={onClose}
             className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            Ocultar
+            {t("auth.hidePassword")}
           </button>
         </div>
       </div>
@@ -96,7 +105,7 @@ export function ProjectStudioVersionsDrawer({
           {versionDiffFiles.length > 1 ? (
             <div
               role="tablist"
-              aria-label="Arquivos comparados"
+              aria-label={t("projectStudioVersions.comparedFiles")}
               className="flex flex-wrap items-center gap-1"
             >
               {versionDiffFiles.map((fileDiff, index) => {
@@ -126,7 +135,7 @@ export function ProjectStudioVersionsDrawer({
                       </span>
                     ) : (
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        igual
+                        {t("studio.versions.same")}
                       </span>
                     )}
                   </button>
@@ -143,17 +152,17 @@ export function ProjectStudioVersionsDrawer({
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="text-[var(--status-success)]">
-                    +{activeDiff.added} linha(s)
+                    +{activeDiff.added} {t("projectStudioVersions.lineS")}
                   </span>
                   <span className="text-[var(--status-error)]">
-                    -{activeDiff.removed} linha(s)
+                    -{activeDiff.removed} {t("projectStudioVersions.lineS")}
                   </span>
                 </span>
               </div>
 
               {!activeDiff.hasChanges ? (
                 <p className="px-3 py-4 text-center font-mono text-xs text-[var(--text-muted)]">
-                  Nenhuma diferença neste arquivo em relação à versão atual.
+                  {t("projectStudioVersions.noDifferencesInThisFileFrom")}
                 </p>
               ) : (
                 <div className="max-h-52 overflow-auto font-mono text-[11.5px] leading-5">
@@ -171,10 +180,18 @@ export function ProjectStudioVersionsDrawer({
                           ? "-"
                           : " ";
                     return (
-                      <div
-                        key={`${idx}-${line.type}`}
-                        className={`flex whitespace-pre px-2 ${rowClass}`}
-                      >
+                      <Fragment key={`${idx}-${line.type}`}>
+                      {hunkStarts.has(idx) && activeDiff.unchanged > 0 ? (
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => onTakeHunk(activeDiff, idx)}
+                          className="sticky left-0 my-0.5 flex min-h-7 items-center rounded-md px-2 font-sans text-[11px] font-semibold text-[var(--accent-primary)] hover:bg-[var(--bg-elevated)] disabled:opacity-60"
+                        >
+                          {t("studio.versions.takePart", { version: comparingSnapshot.version })}
+                        </button>
+                      ) : null}
+                      <div className={`flex whitespace-pre px-2 ${rowClass}`}>
                         <span className="w-8 shrink-0 select-none pr-2 text-right text-[11px] text-[var(--text-muted)]">
                           {line.oldLineNumber ?? ""}
                         </span>
@@ -186,6 +203,7 @@ export function ProjectStudioVersionsDrawer({
                         </span>
                         <span className="min-w-0 flex-1">{line.content}</span>
                       </div>
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -195,7 +213,7 @@ export function ProjectStudioVersionsDrawer({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <span className="text-[11px] text-[var(--text-secondary)]">
-              Snapshot de{" "}
+              {t("projectStudioVersions.snapshotFrom")}{" "}
               {formatVersionTimestamp(comparingSnapshot.created_at)} ·{" "}
               {comparingSnapshot.summary || comparingSnapshot.title}
             </span>
@@ -205,7 +223,7 @@ export function ProjectStudioVersionsDrawer({
                 onClick={onCancelCompare}
                 className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
               >
-                Cancelar
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -216,8 +234,8 @@ export function ProjectStudioVersionsDrawer({
                 className="rounded-md bg-[var(--accent-primary)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {restoringVersionId === comparingSnapshot.id
-                  ? "Restaurando..."
-                  : `Confirmar restauração (v${comparingSnapshot.version})`}
+                  ? t("projectStudioVersions.restoring")
+                  : t("projectStudioVersions.confirmRestoreVversion", { version: comparingSnapshot.version })}
               </button>
             </div>
           </div>
@@ -226,12 +244,11 @@ export function ProjectStudioVersionsDrawer({
         <div className="mt-2.5 max-h-40 overflow-y-auto">
           {loadingVersions ? (
             <p className="py-2 text-xs text-[var(--text-secondary)]">
-              Carregando snapshots salvos...
+              {t("projectStudioVersions.loadingSavedSnapshots")}
             </p>
           ) : versions.length === 0 ? (
             <p className="py-2 text-xs text-[var(--text-secondary)]">
-              Nenhum snapshot anterior registrado ainda. Cada salvamento ou
-              auto-save grava uma versão aqui.
+              {t("projectStudioVersions.noEarlierSnapshotsYetEachSave")}
             </p>
           ) : (
             <ul className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
@@ -249,7 +266,7 @@ export function ProjectStudioVersionsDrawer({
                         </span>
                         {isCurrent ? (
                           <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--accent-primary)]">
-                            atual
+                            {t("studio.versions.current")}
                           </span>
                         ) : null}
                         <span className="font-mono text-[11px] text-[var(--text-muted)]">
@@ -259,8 +276,7 @@ export function ProjectStudioVersionsDrawer({
                       <p className="truncate text-[11px] text-[var(--text-secondary)]">
                         {snapshot.summary || snapshot.title} ·{" "}
                         <span className="font-mono">
-                          {snapshot.source_code.length.toLocaleString("pt-BR")}{" "}
-                          chars
+                          {t("studio.versions.chars", { count: snapshot.source_code.length })}
                         </span>
                       </p>
                     </div>
@@ -274,7 +290,7 @@ export function ProjectStudioVersionsDrawer({
                       onClick={() => onOpenVersionDiff(snapshot)}
                       className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      Comparar e restaurar
+                      {t("projectStudioVersions.compareAndRestore")}
                     </button>
                   </li>
                 );

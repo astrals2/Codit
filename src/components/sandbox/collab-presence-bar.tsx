@@ -4,12 +4,17 @@ import type {
   CollabConnectionStatus,
   CollabPresencePeer,
 } from "@/modules/sandbox/collab/collab-schemas";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 interface CollabPresenceBarProps {
   isOwner: boolean;
   isCollabActive: boolean;
   status: CollabConnectionStatus;
   peers: CollabPresencePeer[];
+  currentUserId: string;
+  followedUserId: string | null;
+  onToggleFollow: (userId: string) => void;
   ownerOnline: boolean;
   collaboratorCount: number;
   lastOwnerSavedVersion: number | null;
@@ -25,42 +30,42 @@ function getStatusLabel(
 ): { text: string; toneClass: string } {
   if (status === "revoked") {
     return {
-      text: "Acesso revogado",
+      text: translateForScreen("collabPresenceBar.revoked"),
       toneClass: "text-[var(--danger)]",
     };
   }
   if (status === "error") {
     return {
-      text: "Erro na sessão",
+      text: translateForScreen("collabPresenceBar.sessionError"),
       toneClass: "text-[var(--danger)]",
     };
   }
   if (status === "reconnecting") {
     return {
-      text: "Reconectando...",
+      text: translateForScreen("collabPresenceBar.reconnecting"),
       toneClass: "text-[var(--accent-primary)]",
     };
   }
   if (status === "connecting") {
     return {
-      text: "Conectando...",
+      text: translateForScreen("connect.phone.submitting"),
       toneClass: "text-[var(--text-muted)]",
     };
   }
   if (!isOwner && !ownerOnline) {
     return {
-      text: "Dono offline (em memória)",
+      text: translateForScreen("collabPresenceBar.ownerOfflineInMemory"),
       toneClass: "text-[var(--accent-primary)]",
     };
   }
   if (!isOwner && lastOwnerSavedVersion !== null) {
     return {
-      text: `Salvo pelo dono (v${lastOwnerSavedVersion})`,
+      text: translateForScreen("collabPresenceBar.savedByTheOwnerVversion", { version: lastOwnerSavedVersion }),
       toneClass: "text-[var(--success)]",
     };
   }
   return {
-    text: "Ao vivo",
+    text: translateForScreen("collabPresenceBar.live"),
     toneClass: "text-[var(--success)]",
   };
 }
@@ -70,18 +75,23 @@ export function CollabPresenceBar({
   isCollabActive,
   status,
   peers,
+  currentUserId,
+  followedUserId,
+  onToggleFollow,
   ownerOnline,
   collaboratorCount,
   lastOwnerSavedVersion,
   onOpenManageModal,
   onLeaveCollaboration,
 }: CollabPresenceBarProps) {
+  const { t } = useI18n();
   const statusMeta = getStatusLabel(
     status,
     isOwner,
     ownerOnline,
     lastOwnerSavedVersion,
   );
+  const followed = peers.find((peer) => peer.userId === followedUserId);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -101,27 +111,61 @@ export function CollabPresenceBar({
             }`}
           />
           <span className={`font-mono text-[11px] font-medium ${statusMeta.toneClass}`}>
-            {statusMeta.text}
+            {followed
+              ? t("collabPresenceBar.followingName", { name: followed.displayName })
+              : statusMeta.text}
           </span>
 
           {peers.length > 0 ? (
             <div
-              className="flex items-center -space-x-1.5 pl-1"
-              aria-label={`${peers.length} pessoa(s) na sessão`}
+              role="group"
+              className="flex items-center gap-1 pl-1"
+              aria-label={t("collabPresenceBar.countPeopleInTheSession", { count: peers.length })}
             >
-              {peers.map((peer) => (
-                <span
-                  key={peer.userId}
-                  title={`${peer.displayName} (@${peer.username})${peer.isOwner ? " · Dono" : ""} · ${peer.activeTab}`}
-                  style={{
-                    backgroundColor: peer.color,
-                    borderColor: "var(--bg-elevated)",
-                  }}
-                  className="inline-flex h-5 w-5 items-center justify-center rounded-full border font-mono text-[11px] font-bold text-[#111318]"
-                >
-                  {(peer.displayName || peer.username).slice(0, 1).toUpperCase()}
-                </span>
-              ))}
+              {peers.map((peer) => {
+                const initial = (peer.displayName || peer.username).slice(0, 1).toUpperCase();
+                const about = `${peer.displayName} (@${peer.username})${peer.isOwner ? ` · ${t("projectCollaborators.owner")}` : ""}`;
+                const avatarClass =
+                  "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold text-[#111318]";
+                if (peer.userId === currentUserId) {
+                  return (
+                    <span
+                      key={peer.userId}
+                      title={about}
+                      style={{ backgroundColor: peer.color }}
+                      className={avatarClass}
+                    >
+                      {initial}
+                    </span>
+                  );
+                }
+                const isFollowed = peer.userId === followedUserId;
+                return (
+                  <button
+                    key={peer.userId}
+                    type="button"
+                    aria-pressed={isFollowed}
+                    aria-label={
+                      isFollowed
+                        ? t("collabPresenceBar.stopFollowingName", { name: peer.displayName })
+                        : t("collabPresenceBar.followName", {
+                            name: peer.displayName,
+                            file: peer.activeTab,
+                          })
+                    }
+                    title={`${about} · ${peer.activeTab}`}
+                    onClick={() => onToggleFollow(peer.userId)}
+                    style={{ backgroundColor: peer.color }}
+                    className={`${avatarClass} transition-shadow ${
+                      isFollowed
+                        ? "ring-2 ring-[var(--text-primary)] ring-offset-1 ring-offset-[var(--bg-elevated)]"
+                        : "hover:ring-2 hover:ring-[var(--border-strong)]"
+                    }`}
+                  >
+                    {initial}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -133,7 +177,7 @@ export function CollabPresenceBar({
           onClick={onOpenManageModal}
           className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
         >
-          Colaborar{collaboratorCount > 0 ? ` (${collaboratorCount})` : ""}
+          {t("collabPresenceBar.collaborate")}{collaboratorCount > 0 ? ` (${collaboratorCount})` : ""}
         </button>
       ) : null}
 
@@ -143,7 +187,7 @@ export function CollabPresenceBar({
           onClick={onLeaveCollaboration}
           className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--danger)] hover:text-[var(--danger)]"
         >
-          Sair do projeto
+          {t("collabPresenceBar.leaveTheProject")}
         </button>
       ) : null}
     </div>

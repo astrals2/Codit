@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   formatDatePtBr,
   SANDBOX_LANGUAGE_LABELS,
-  SANDBOX_VISIBILITY_LABELS,
+  SANDBOX_VISIBILITY_LABEL_KEYS,
 } from "@/components/social/social-labels";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { CopyPublicLinkButton } from "@/components/social/copy-public-link-button";
@@ -26,6 +26,8 @@ import {
   type CommunityProjectCard,
   type ProjectCommentWithAuthor,
 } from "@/modules/social/social-service";
+import { useI18n } from "@/modules/i18n/i18n-provider";
+import { translateForScreen } from "@/modules/i18n/i18n-service";
 
 const ProjectHtmlPreview = dynamic(
   () => importWithRetry(() => import("@/components/social/project-html-preview")).then((m) => m.ProjectHtmlPreview),
@@ -57,6 +59,7 @@ export function ProjectViewerModal({
   onProjectMetaChange,
   onMigrationMissing,
 }: ProjectViewerModalProps) {
+  const { t } = useI18n();
   const { project, author } = item;
   const canPreviewHtml = project.primary_language === "html_css_js";
 
@@ -107,7 +110,7 @@ export function ProjectViewerModal({
       const client = getSupabaseClient();
       if (!client) {
         if (!cancelled) {
-          setCommentsError("Cliente Supabase não configurado.");
+          setCommentsError(translateForScreen("projects.supabaseClientIsNotConfigured"));
           setLoadedProjectId(project.id);
         }
         return;
@@ -128,7 +131,7 @@ export function ProjectViewerModal({
           setCommentsError(
             error instanceof Error
               ? error.message
-              : "Não foi possível carregar os comentários.",
+              : translateForScreen("projectViewer.couldNotLoadTheComments"),
           );
           setLoadedProjectId(project.id);
         }
@@ -145,17 +148,17 @@ export function ProjectViewerModal({
   async function handleToggleLike() {
     setActionError(null);
     if (!viewerId) {
-      setActionError("Entre na sua conta para curtir projetos da comunidade.");
+      setActionError(t("projectViewer.signInToLikeCommunityProjects"));
       return;
     }
     if (!isOnline) {
-      setActionError("Conecte-se à internet para curtir este projeto.");
+      setActionError(t("projectViewer.connectToTheInternetToLike"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setActionError("Cliente Supabase não configurado.");
+      setActionError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -184,7 +187,7 @@ export function ProjectViewerModal({
       setActionError(
         error instanceof Error
           ? error.message
-          : "Não foi possível registrar sua curtida.",
+          : t("projectViewer.couldNotRegisterYourLike"),
       );
     } finally {
       setTogglingLike(false);
@@ -196,13 +199,13 @@ export function ProjectViewerModal({
     setActionError(null);
     try {
       if (typeof navigator === "undefined" || !navigator.clipboard) {
-        throw new Error("Clipboard indisponível");
+        throw new Error(t("projectViewer.clipboardUnavailable"));
       }
       await navigator.clipboard.writeText(project.source_code);
-      setCopyFeedback("Código copiado!");
+      setCopyFeedback(t("projectViewer.codeCopied"));
     } catch {
       setActionError(
-        "Não foi possível copiar automaticamente. Selecione o código abaixo manualmente.",
+        t("projectViewer.couldNotCopyAutomaticallySelectThe"),
       );
     }
   }
@@ -211,17 +214,17 @@ export function ProjectViewerModal({
     setActionError(null);
     setClonedProject(null);
     if (!viewerId) {
-      setActionError("Entre na sua conta para clonar projetos para sua área.");
+      setActionError(t("projectViewer.signInToCloneProjectsTo"));
       return;
     }
     if (!isOnline) {
-      setActionError("Conecte-se à internet para clonar este mini-projeto.");
+      setActionError(t("projectViewer.connectToTheInternetToClone"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setActionError("Cliente Supabase não configurado.");
+      setActionError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -233,7 +236,7 @@ export function ProjectViewerModal({
       setActionError(
         error instanceof Error
           ? error.message
-          : "Não foi possível clonar o mini-projeto.",
+          : t("projectViewer.couldNotCloneTheMiniProject"),
       );
     } finally {
       setCloning(false);
@@ -245,17 +248,17 @@ export function ProjectViewerModal({
     setCommentsError(null);
 
     if (!viewerId) {
-      setCommentsError("Entre na sua conta para comentar neste projeto.");
+      setCommentsError(t("projectViewer.signInToCommentOnThis"));
       return;
     }
     if (!isOnline) {
-      setCommentsError("Conecte-se à internet para enviar seu comentário.");
+      setCommentsError(t("projectViewer.connectToTheInternetToSend"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setCommentsError("Cliente Supabase não configurado.");
+      setCommentsError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -280,7 +283,7 @@ export function ProjectViewerModal({
       setCommentsError(
         error instanceof Error
           ? error.message
-          : "Não foi possível publicar o comentário.",
+          : t("projectViewer.couldNotPostTheComment"),
       );
     } finally {
       setSubmittingComment(false);
@@ -289,13 +292,13 @@ export function ProjectViewerModal({
 
   async function handleDeleteComment(commentId: string) {
     if (!isOnline) {
-      setCommentsError("Conecte-se à internet para excluir o comentário.");
+      setCommentsError(t("projectViewer.connectToTheInternetToDelete"));
       return;
     }
 
     const client = getSupabaseClient();
     if (!client) {
-      setCommentsError("Cliente Supabase não configurado.");
+      setCommentsError(t("projects.supabaseClientIsNotConfigured"));
       return;
     }
 
@@ -316,7 +319,7 @@ export function ProjectViewerModal({
       setCommentsError(
         error instanceof Error
           ? error.message
-          : "Não foi possível excluir o comentário.",
+          : t("projectViewer.couldNotDeleteTheComment"),
       );
     } finally {
       setDeletingCommentId(null);
@@ -356,10 +359,10 @@ export function ProjectViewerModal({
                 {SANDBOX_LANGUAGE_LABELS[project.primary_language]}
               </span>
               <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]">
-                {SANDBOX_VISIBILITY_LABELS[project.visibility]}
+                {t(SANDBOX_VISIBILITY_LABEL_KEYS[project.visibility])}
               </span>
               <span className="text-[11px] text-[var(--text-muted)]">
-                Atualizado em {formatDatePtBr(project.updated_at)}
+                {t("publicProfile.updatedOn")} {formatDatePtBr(project.updated_at)}
               </span>
             </div>
 
@@ -384,7 +387,7 @@ export function ProjectViewerModal({
               />
               <span className="flex flex-wrap items-baseline gap-1.5">
                 <strong className="font-medium text-[var(--text-primary)]">
-                  {author?.full_name ?? "Estudante Codit"}
+                  {author?.full_name ?? t("community.studentFallback")}
                 </strong>
                 {author?.username ? (
                   <span className="font-mono text-xs text-[var(--text-muted)]">
@@ -398,10 +401,10 @@ export function ProjectViewerModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar visualização do projeto"
+            aria-label={t("projectViewer.closeProjectView")}
             className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
           >
-            Fechar
+            {t("common.close")}
           </button>
         </div>
 
@@ -428,7 +431,7 @@ export function ProjectViewerModal({
               >
                 <span aria-hidden="true">{likedByViewer ? "♥" : "♡"}</span>
                 <span>
-                  {likedByViewer ? "Curtido" : "Curtir"} ({likesCount})
+                  {likedByViewer ? t("projectViewer.liked") : t("projectViewer.like")} ({likesCount})
                 </span>
               </button>
 
@@ -437,7 +440,7 @@ export function ProjectViewerModal({
                 onClick={() => void handleCopyCode()}
                 className="inline-flex min-h-8 items-center justify-center rounded-md px-2 py-1 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
-                {copyFeedback ?? "Copiar código"}
+                {copyFeedback ?? t("classroom.copyCode")}
               </button>
 
               {isPubliclyLinkableVisibility(project.visibility) ? (
@@ -451,7 +454,7 @@ export function ProjectViewerModal({
                   disabled={!isOnline}
                   className="inline-flex min-h-8 items-center justify-center rounded-md px-2 py-1 font-mono text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10 disabled:opacity-60"
                 >
-                  Denunciar
+                  {t("chat.action.report")}
                 </button>
               ) : null}
             </div>
@@ -463,7 +466,7 @@ export function ProjectViewerModal({
                 disabled={cloning || !isOnline}
                 className="inline-flex min-h-8 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
               >
-                {cloning ? "Clonando..." : "Clonar"}
+                {cloning ? t("studioPlus.publicPage.cloning") : t("community.clone")}
               </button>
             ) : null}
           </div>
@@ -483,16 +486,16 @@ export function ProjectViewerModal({
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--status-success)]/40 bg-[var(--status-success)]/10 px-3.5 py-2.5 text-xs text-[var(--text-primary)]"
             >
               <span>
-                Cópia privada{" "}
+                {t("projectViewer.privateCopy")}{" "}
                 <strong className="font-semibold">{clonedProject.title}</strong>{" "}
-                salva nos seus mini-projetos.
+                {t("projectViewer.savedToYourMiniProjects")}
               </span>
               <Link
                 href="/projetos"
                 onClick={onClose}
                 className="text-xs font-medium text-[var(--accent-primary)] underline"
               >
-                Abrir em Meus Projetos
+                {t("projectViewer.openInMyProjects")}
               </Link>
             </div>
           ) : null}
@@ -502,7 +505,7 @@ export function ProjectViewerModal({
             {canPreviewHtml ? (
               <div
                 role="tablist"
-                aria-label="Modo de visualização do projeto"
+                aria-label={t("projectViewer.projectViewMode")}
                 className="inline-flex gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
               >
                 <button
@@ -516,7 +519,7 @@ export function ProjectViewerModal({
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Código-fonte
+                  {t("projectViewer.sourceCode")}
                 </button>
                 <button
                   type="button"
@@ -529,7 +532,7 @@ export function ProjectViewerModal({
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  Prévia isolada
+                  {t("projectViewer.isolatedPreview")}
                 </button>
               </div>
             ) : null}
@@ -538,12 +541,12 @@ export function ProjectViewerModal({
               <div className="space-y-2">
                 <ProjectHtmlPreview title={project.title} sourceCode={project.source_code} />
                 <p className="text-xs text-[var(--text-secondary)]">
-                  A prévia roda isolada no seu navegador, sem acesso à sua conta.
+                  {t("projectViewer.thePreviewRunsIsolatedInYour")}
                 </p>
               </div>
             ) : (
               <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-subtle)] codit-code-surface bg-[var(--bg-code)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
-                <code>{project.source_code || "// Sem código-fonte cadastrado."}</code>
+                <code>{project.source_code || t("projectViewer.noSourceCodeYet")}</code>
               </pre>
             )}
           </div>
@@ -557,7 +560,7 @@ export function ProjectViewerModal({
               id="codit-project-comments-title"
               className="font-mono text-xs font-medium text-[var(--text-muted)]"
             >
-              Comentários ({loadingComments ? "..." : comments.length})
+              {t("projectViewer.comments")} ({loadingComments ? "..." : comments.length})
             </h3>
 
             {commentsError ? (
@@ -578,7 +581,7 @@ export function ProjectViewerModal({
                   htmlFor="codit-project-comment-input"
                   className="sr-only"
                 >
-                  Adicionar comentário
+                  {t("projectViewer.addAComment")}
                 </label>
                 <textarea
                   id="codit-project-comment-input"
@@ -586,7 +589,7 @@ export function ProjectViewerModal({
                   maxLength={500}
                   value={commentInput}
                   onChange={(event) => setCommentInput(event.target.value)}
-                  placeholder="Deixe um feedback construtivo ou elogio sobre este código..."
+                  placeholder={t("projectViewer.leaveConstructiveFeedbackOrPraiseAbout")}
                   className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
                 <div className="flex items-center justify-between gap-2">
@@ -602,7 +605,7 @@ export function ProjectViewerModal({
                     }
                     className="inline-flex min-h-9 items-center justify-center rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {submittingComment ? "Publicando..." : "Comentar"}
+                    {submittingComment ? t("classroom.lessons.saving") : t("projectViewer.comment")}
                   </button>
                 </div>
               </form>
@@ -613,20 +616,19 @@ export function ProjectViewerModal({
                   onClick={onClose}
                   className="font-semibold text-[var(--accent-primary)] hover:underline"
                 >
-                  Entre na sua conta
+                  {t("projectViewer.signIn")}
                 </Link>{" "}
-                para curtir, comentar ou clonar este mini-projeto.
+                {t("projectViewer.toLikeCommentOnOrClone")}
               </p>
             )}
 
             {loadingComments ? (
               <p className="py-3 font-mono text-xs text-[var(--text-secondary)]">
-                Carregando comentários...
+                {t("projectViewer.loadingComments")}
               </p>
             ) : comments.length === 0 ? (
               <p className="rounded-lg border border-dashed border-[var(--border-subtle)] px-3.5 py-4 text-center text-xs text-[var(--text-secondary)]">
-                Ainda não há comentários neste projeto. Seja a primeira pessoa a
-                comentar!
+                {t("projectViewer.noCommentsOnThisProjectYet")}
               </p>
             ) : (
               <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
@@ -659,7 +661,7 @@ export function ProjectViewerModal({
                           />
                           <div className="min-w-0">
                             <p className="truncate font-medium text-[var(--text-primary)] hover:underline">
-                              {entry.author?.full_name ?? "Estudante Codit"}
+                              {entry.author?.full_name ?? t("community.studentFallback")}
                             </p>
                             <p className="font-mono text-xs text-[var(--text-muted)]">
                               {entry.author?.username
@@ -680,8 +682,8 @@ export function ProjectViewerModal({
                             className="shrink-0 rounded-md px-2 py-1 font-mono text-xs text-[var(--status-error)] transition-colors hover:bg-[var(--status-error)]/10 disabled:opacity-60"
                           >
                             {deletingCommentId === entry.comment.id
-                              ? "Excluindo..."
-                              : "Excluir"}
+                              ? t("privacyConsent.deleting")
+                              : t("studio.files.delete")}
                           </button>
                         ) : null}
                       </div>

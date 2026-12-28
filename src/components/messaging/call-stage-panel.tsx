@@ -7,8 +7,14 @@ import {
   CallIcon,
   MicrophoneControl,
 } from "@/components/messaging/call-controls";
+import {
+  CallDiagnosticsPanel,
+  CallQualityButton,
+} from "@/components/messaging/call-diagnostics-panel";
+import { ZoomableScreen } from "@/components/messaging/zoomable-screen";
 import { UserAvatar } from "@/components/social/user-avatar";
 import type { VoiceCallSnapshot } from "@/modules/messaging/voice-call-manager";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 const DEVICES_ID = "codit-call-stage-devices";
 
@@ -63,6 +69,9 @@ function StreamVideoElement({
     void element.play().catch(() => undefined);
 
     return () => {
+      if (document.pictureInPictureElement === element) {
+        void document.exitPictureInPicture().catch(() => undefined);
+      }
       element.srcObject = null;
     };
   }, [stream, targetRef]);
@@ -84,26 +93,62 @@ function PrimaryVideoCard({
   feed,
   speaking,
   compact,
+  zoomControlsSide = "left",
   onPin,
 }: {
   feed: VideoFeedItem;
   speaking: boolean;
   compact?: boolean;
+  zoomControlsSide?: "left" | "right";
   onPin?: () => void;
 }) {
+  const { t } = useI18n();
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   // Prévia da própria tela dentro do app captura a si mesma (efeito túnel/corrompido).
   const hideLivePreview = feed.isLocal && feed.kind === "screen";
 
-  function handleFullscreen() {
-    const element = videoRef.current;
-    if (element && typeof element.requestFullscreen === "function") {
-      void element.requestFullscreen().catch(() => undefined);
-    }
+  useEffect(() => {
+    const onChange = () =>
+      setIsFullscreen(
+        cardRef.current !== null && document.fullscreenElement === cardRef.current,
+      );
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // O cartão inteiro vai para a tela cheia: o vídeo sozinho perderia os controles de zoom.
+  function toggleFullscreen() {
+    const change = isFullscreen
+      ? document.exitFullscreen()
+      : cardRef.current?.requestFullscreen();
+    void change?.catch(() => undefined);
   }
+
+  function toggleFloatingWindow() {
+    const element = videoRef.current;
+    const change =
+      document.pictureInPictureElement === element
+        ? document.exitPictureInPicture()
+        : element?.requestPictureInPicture();
+    void change?.catch(() => undefined);
+  }
+
+  const video = (
+    <StreamVideoElement
+      stream={feed.stream}
+      mirror={feed.mirror}
+      objectFit={feed.kind === "screen" ? "contain" : "cover"}
+      videoRefExternal={videoRef}
+    />
+  );
+  const overlayButtonClass =
+    "rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20";
 
   return (
     <div
+      ref={cardRef}
       className={`relative overflow-hidden rounded-lg border bg-black  transition-colors ${
         speaking
           ? "border-[var(--status-success)]/80 ring-2 ring-[var(--status-success)]/30"
@@ -112,24 +157,23 @@ function PrimaryVideoCard({
     >
       <div
         className={`relative w-full bg-black ${
-          compact ? "h-[min(15vh,9rem)]" : "h-[min(28vh,18rem)]"
+          isFullscreen ? "h-full" : compact ? "h-[min(15vh,9rem)]" : "h-[min(28vh,18rem)]"
         }`}
       >
         {hideLivePreview ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center text-white/80">
             <CallIcon name="screen" size={28} />
-            <p className="text-sm font-semibold">Você está compartilhando sua tela</p>
+            <p className="text-sm font-semibold">{t("callStage.youAreSharingYourScreen")}</p>
             <p className="text-[11px] text-white/60">
-              A prévia fica oculta para evitar o efeito de espelho infinito.
+              {t("callStage.thePreviewIsHiddenToAvoid")}
             </p>
           </div>
+        ) : feed.kind === "screen" ? (
+          <ZoomableScreen name={feed.label} controlsSide={zoomControlsSide}>
+            {video}
+          </ZoomableScreen>
         ) : (
-          <StreamVideoElement
-            stream={feed.stream}
-            mirror={feed.mirror}
-            objectFit={feed.kind === "screen" ? "contain" : "cover"}
-            videoRefExternal={videoRef}
-          />
+          video
         )}
 
         {/* Barra superior translúcida */}
@@ -150,20 +194,25 @@ function PrimaryVideoCard({
               <button
                 type="button"
                 onClick={onPin}
-                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+                className={overlayButtonClass}
               >
-                Destacar
+                {t("callStage.spotlight")}
               </button>
             ) : null}
-            {hideLivePreview ? null : (
+            {!hideLivePreview && feed.kind === "screen" && document.pictureInPictureEnabled ? (
               <button
                 type="button"
-                onClick={handleFullscreen}
-                className="rounded-lg border border-white/15 bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+                onClick={toggleFloatingWindow}
+                className={overlayButtonClass}
               >
-                Tela cheia
+                {t("callStage.floatingWindow")}
               </button>
-            )}
+            ) : null}
+            {!hideLivePreview && document.fullscreenEnabled ? (
+              <button type="button" onClick={toggleFullscreen} className={overlayButtonClass}>
+                {t(isFullscreen ? "studio.fullscreen.exitShort" : "studio.fullscreen.enter")}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -211,6 +260,7 @@ export function CallStagePanel({
   onDismissError,
   extras = null,
 }: CallStagePanelProps) {
+  const { t } = useI18n();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pinnedFeedKey, setPinnedFeedKey] = useState<string | null>(null);
   const [stageCollapsed, setStageCollapsed] = useState(false);
@@ -245,8 +295,8 @@ export function CallStagePanel({
       isLocal: false,
       userId: remoteUserId,
       label: participant
-        ? `Tela de ${participant.fullName}`
-        : "Tela compartilhada",
+        ? t("callStage.nameSScreen", { name: participant.fullName })
+        : t("callStage.sharedScreen"),
       stream,
       mirror: false,
     });
@@ -258,7 +308,7 @@ export function CallStagePanel({
       kind: "screen",
       isLocal: true,
       userId: currentUserId,
-      label: "Sua tela",
+      label: t("callStage.yourScreen"),
       stream: activeCall.localScreenStream,
       mirror: false,
     });
@@ -276,7 +326,7 @@ export function CallStagePanel({
       kind: "camera",
       isLocal: false,
       userId: remoteUserId,
-      label: participant ? participant.fullName : "Câmera remota",
+      label: participant ? participant.fullName : t("callStage.remoteCamera"),
       stream,
       mirror: false,
     });
@@ -288,7 +338,7 @@ export function CallStagePanel({
         kind: "camera",
         isLocal: true,
         userId: currentUserId,
-        label: "Sua câmera",
+        label: t("callStage.yourCamera"),
         stream: activeCall.localCameraStream,
         mirror: activeCall.cameraFacingMode === "user",
       }
@@ -326,10 +376,10 @@ export function CallStagePanel({
 
   const callModeLabel =
     activeCall.isScreenSharing || activeCall.remoteScreenStreams.size > 0
-      ? "Tela ativa"
+      ? t("callStage.activeScreen")
       : activeCall.isCameraEnabled || activeCall.remoteCameraStreams.size > 0
-        ? "Chamada de vídeo"
-        : "Chamada de voz";
+        ? t("callStage.videoCall")
+        : t("callStage.voiceCall");
 
   function cyclePipCorner() {
     setPipCorner((current) =>
@@ -373,21 +423,21 @@ export function CallStagePanel({
 
   const statusLabel =
     activeCall.status !== "connected"
-      ? "Conectando sala..."
+      ? t("callStage.connectingRoom")
       : isWaitingForPeers
         ? isOutgoingRinging
-          ? "Chamando..."
-          : "Aguardando participante"
+          ? t("callStage.calling")
+          : t("callStage.waitingForParticipant")
         : activeCall.mediaStatus === "failed"
-          ? "Falha de rede. Tentando de novo..."
+          ? t("callStage.networkFailureTryingAgain")
           : activeCall.mediaStatus !== "connected"
-            ? "Conectando áudio..."
+            ? t("callStage.connectingAudio")
             : callModeLabel;
 
   const controls = (
     <div
       role="toolbar"
-      aria-label="Controles da chamada"
+      aria-label={t("callStage.callControls")}
       className="mx-auto flex max-w-full flex-wrap items-center justify-center gap-2"
     >
       <MicrophoneControl
@@ -402,21 +452,21 @@ export function CallStagePanel({
         icon={activeCall.isDeafened ? "headphonesOff" : "headphones"}
         tone={activeCall.isDeafened ? "off" : "idle"}
         label={
-          activeCall.isDeafened ? "Voltar a ouvir" : "Silenciar áudio recebido"
+          activeCall.isDeafened ? t("callStage.hearOthersAgain") : t("callStage.muteIncomingSound")
         }
         onClick={onToggleDeafen}
       />
       <CallButton
         icon={activeCall.isCameraEnabled ? "camera" : "cameraOff"}
         tone={activeCall.isCameraEnabled ? "on" : "idle"}
-        label={activeCall.isCameraEnabled ? "Desligar vídeo" : "Ligar vídeo"}
+        label={activeCall.isCameraEnabled ? t("callStage.turnCameraOff") : t("callStage.turnCameraOn")}
         disabled={togglingCamera}
         onClick={() => void handleCameraClick()}
       />
-      {activeCall.isCameraEnabled ? (
+      {activeCall.isCameraEnabled && activeCall.companion?.cameraSource !== "phone" ? (
         <CallButton
           icon="flip"
-          label="Virar câmera"
+          label={t("connect.phone.flip")}
           disabled={switchingCamera}
           onClick={() => void handleSwitchCameraClick()}
         />
@@ -424,7 +474,7 @@ export function CallStagePanel({
       <CallButton
         icon="screen"
         tone={activeCall.isScreenSharing ? "on" : "idle"}
-        label={activeCall.isScreenSharing ? "Parar tela" : "Compartilhar tela"}
+        label={activeCall.isScreenSharing ? t("globalCallOverlay.stopScreen") : t("callStage.shareScreen")}
         onClick={() => void onToggleScreenShare()}
       />
       <CallButton
@@ -433,8 +483,8 @@ export function CallStagePanel({
         wide
         label={
           isWaitingForPeers && isOutgoingRinging
-            ? "Cancelar chamada"
-            : "Encerrar chamada"
+            ? t("callStage.cancelCall")
+            : t("callStage.endCall")
         }
         onClick={() => void onLeaveCall()}
       />
@@ -443,7 +493,7 @@ export function CallStagePanel({
 
   return (
     <section
-      aria-label="Painel de chamada de voz, vídeo e tela"
+      aria-label={t("callStage.voiceVideoAndScreenCallPanel")}
       className="mx-3 mt-2 flex max-h-[66vh] shrink-0 flex-col gap-2 overflow-y-auto codit-code-surface rounded-xl p-2.5 sm:mx-4"
     >
       <div className="flex items-center justify-between gap-2">
@@ -466,29 +516,21 @@ export function CallStagePanel({
           </span>
         </p>
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            aria-label="Diagnóstico da conexão"
-            title="Diagnóstico da conexão"
-            aria-expanded={diagnosticsOpen}
-            onClick={() => {
+          <CallQualityButton
+            peers={activeCall.diagnostics?.peers ?? []}
+            hasWarning={Boolean(activeCall.diagnostics?.failureHint)}
+            isOpen={diagnosticsOpen}
+            onToggle={() => {
               setDiagnosticsOpen((prev) => !prev);
               setStageCollapsed(false);
             }}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/15 ${
-              activeCall.diagnostics?.failureHint
-                ? "text-[var(--status-warning)]"
-                : "text-white/70"
-            }`}
-          >
-            <CallIcon name="signal" size={16} />
-          </button>
+          />
           <button
             type="button"
             aria-label={
-              stageCollapsed ? "Expandir chamada" : "Minimizar chamada"
+              stageCollapsed ? t("callStage.expandCall") : t("callStage.minimizeCall")
             }
-            title={stageCollapsed ? "Expandir chamada" : "Minimizar chamada"}
+            title={stageCollapsed ? t("callStage.expandCall") : t("callStage.minimizeCall")}
             aria-expanded={!stageCollapsed}
             onClick={() => setStageCollapsed((prev) => !prev)}
             className="inline-flex h-8 w-8 items-center justify-center rounded-md text-white/70 hover:bg-white/15"
@@ -505,7 +547,7 @@ export function CallStagePanel({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent-primary)]/35 bg-[var(--accent-soft)] px-3 py-2 text-xs text-[var(--accent-primary)]"
         >
           <span className="min-w-0 flex-1">
-            <strong>Modo escuta:</strong> {activeCall.micWarning}
+            <strong>{t("callStage.listenMode")}</strong> {activeCall.micWarning}
           </span>
           <button
             type="button"
@@ -513,7 +555,7 @@ export function CallStagePanel({
             onClick={() => void handleRetryMicClick()}
             className="shrink-0 rounded-md bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--status-warning)] disabled:opacity-60"
           >
-            {retryingMic ? "Verificando..." : "Ativar microfone"}
+            {retryingMic ? t("mfa.verifying") : t("sidebarUser.unmuteMicrophone")}
           </button>
         </div>
       ) : null}
@@ -530,98 +572,15 @@ export function CallStagePanel({
             onClick={onDismissError}
             className="shrink-0 font-semibold text-white underline-offset-2 hover:underline"
           >
-            Ocultar
+            {t("auth.hidePassword")}
           </button>
         </div>
       ) : null}
 
       {extras && !stageCollapsed ? extras : null}
 
-      {/* B6: Painel recolhível de diagnóstico da chamada (RTCPeerConnection.getStats) */}
       {diagnosticsOpen && !stageCollapsed ? (
-        <div
-          aria-label="Diagnóstico técnico da chamada"
-          className="space-y-2 rounded-xl border border-white/15 bg-black/35 p-3 text-xs text-[var(--text-primary)]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-white">Diagnóstico WebRTC</span>
-            <span
-              className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                activeCall.diagnostics?.hasTurnConfigured
-                  ? "bg-[var(--status-success)]/20 text-[var(--status-success)]"
-                  : "bg-[var(--status-warning)]/20 text-[var(--status-warning)]"
-              }`}
-            >
-              TURN:{" "}
-              {activeCall.diagnostics?.hasTurnConfigured
-                ? "configurado"
-                : "ausente (só STUN)"}
-            </span>
-          </div>
-
-          {activeCall.diagnostics?.failureHint ? (
-            <p
-              role="status"
-              className="rounded-lg border border-[var(--status-warning)]/40 bg-[var(--status-warning)]/15 px-2.5 py-1.5 text-[11px] text-[var(--status-warning)]"
-            >
-              {activeCall.diagnostics.failureHint}
-            </p>
-          ) : null}
-
-          {!activeCall.diagnostics ||
-          activeCall.diagnostics.peers.length === 0 ? (
-            <p className="text-[11px] text-[var(--text-muted)]">
-              Aguardando conexão peer-to-peer para coletar métricas ICE.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {activeCall.diagnostics.peers.map((peer) => (
-                <li
-                  key={peer.remoteUserId}
-                  className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-white">
-                      {peer.remoteLabel}
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-                      ICE: {peer.iceConnectionState} · Conn:{" "}
-                      {peer.connectionState}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)] sm:grid-cols-4">
-                    <span>
-                      Candidato:{" "}
-                      <strong className="text-white">
-                        {peer.candidateType}
-                      </strong>
-                    </span>
-                    <span>
-                      Relay/TURN:{" "}
-                      <strong className="text-white">
-                        {peer.usingTurn ? "Sim" : "Não"}
-                      </strong>
-                    </span>
-                    <span>
-                      Perda:{" "}
-                      <strong className="text-white">
-                        {peer.packetLossPct !== null
-                          ? `${peer.packetLossPct}% (${peer.packetsLost ?? 0})`
-                          : "—"}
-                      </strong>
-                    </span>
-                    <span>
-                      Latência:{" "}
-                      <strong className="text-white">
-                        {peer.rttMs !== null ? `${peer.rttMs} ms` : "—"}
-                      </strong>
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <CallDiagnosticsPanel diagnostics={activeCall.diagnostics} />
       ) : null}
 
       {/* Palco responsivo de vídeo e tela com PiP local flutuante */}
@@ -639,7 +598,7 @@ export function CallStagePanel({
                       : "border-white/15 bg-white/10 text-[var(--text-primary)] hover:bg-white/20"
                   }`}
                 >
-                  Automático
+                  {t("common.languageSystem")}
                 </button>
               )}
               {videoFeeds.map((feed) => (
@@ -679,7 +638,9 @@ export function CallStagePanel({
               </div>
             ) : primaryFeed ? (
               <PrimaryVideoCard
+                key={primaryFeed.key}
                 feed={primaryFeed}
+                zoomControlsSide={pipCorner === "bl" ? "right" : "left"}
                 speaking={speakingSet.has(primaryFeed.userId)}
               />
             ) : null}
@@ -700,14 +661,14 @@ export function CallStagePanel({
 
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-[var(--bg-canvas)]/80 px-1.5 py-1">
                     <span className="truncate text-[11px] font-semibold text-white">
-                      Você
+                      {t("gamePlus.pair.you")}
                     </span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={cyclePipCorner}
-                        title="Mover posição da câmera"
-                        aria-label="Mover posição da câmera"
+                        title={t("callStage.moveCameraPosition")}
+                        aria-label={t("callStage.moveCameraPosition")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         Pos
@@ -715,8 +676,8 @@ export function CallStagePanel({
                       <button
                         type="button"
                         onClick={() => setPipExpanded((prev) => !prev)}
-                        title={pipExpanded ? "Reduzir PiP" : "Ampliar PiP"}
-                        aria-label={pipExpanded ? "Reduzir PiP" : "Ampliar PiP"}
+                        title={pipExpanded ? t("callStage.shrinkPip") : t("callStage.enlargePip")}
+                        aria-label={pipExpanded ? t("callStage.shrinkPip") : t("callStage.enlargePip")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
                         {pipExpanded ? "-" : "+"}
@@ -724,11 +685,11 @@ export function CallStagePanel({
                       <button
                         type="button"
                         onClick={() => setPinnedFeedKey("camera:local")}
-                        title="Ampliar sua câmera no palco principal"
-                        aria-label="Ampliar sua câmera no palco principal"
+                        title={t("callStage.showYourCameraOnTheMain")}
+                        aria-label={t("callStage.showYourCameraOnTheMain")}
                         className="rounded bg-black/60 px-1 py-0.5 text-[11px] font-bold text-white hover:bg-white/25"
                       >
-                        Foco
+                        {t("callPlus.pomodoro.focus")}
                       </button>
                     </div>
                   </div>
@@ -741,7 +702,7 @@ export function CallStagePanel({
 
       {stageCollapsed ? null : (
         <ul
-          aria-label="Participantes na chamada"
+          aria-label={t("callStage.peopleInTheCall")}
           className="codit-no-scrollbar flex shrink-0 justify-center gap-3 overflow-x-auto px-1 py-1"
         >
           {isWaitingForPeers && isOutgoingRinging ? (
@@ -767,9 +728,9 @@ export function CallStagePanel({
           {activeCall.participants.map((participant) => {
             const speaking = speakingSet.has(participant.userId);
             const isLocal = participant.userId === currentUserId;
-            const name = isLocal ? "Você" : participant.fullName;
+            const name = isLocal ? t("gamePlus.pair.you") : participant.fullName;
             const states = [
-              participant.muted ? "sem microfone" : "",
+              participant.muted ? t("callStage.noMicrophone") : "",
               participant.screenSharing ? "compartilhando tela" : "",
               speaking ? "falando" : "",
             ].filter(Boolean);

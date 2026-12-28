@@ -30,4 +30,11 @@ describe("i18n dictionary parity", () => {
       .map(([key]) => key);
     expect(mismatched).toEqual([]);
   });
+
+  it("usa {{chaves duplas}}: com uma só, o parâmetro aparece cru na tela", () => {
+    const raw = [...ptEntries, ...(Object.entries(en) as [string, string][])]
+      .filter(([, value]) => /(?<!\{)\{\w+\}(?!\})/.test(value))
+      .map(([key]) => key);
+    expect(raw).toEqual([]);
+  });
 });

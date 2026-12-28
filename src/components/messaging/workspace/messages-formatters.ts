@@ -1,3 +1,4 @@
+import { readScreenLocale, translateForScreen } from "@/modules/i18n/i18n-service";
 import type {
   ChatMessageItem,
   ConversationSummary,
@@ -26,7 +27,7 @@ export function formatShortTime(iso: string | null | undefined): string {
   if (Number.isNaN(timestamp)) {
     return "";
   }
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     hour: "2-digit",
     minute: "2-digit",
   }).format(timestamp);
@@ -46,7 +47,7 @@ export function formatInboxTimestamp(iso: string | null | undefined): string {
   const diffMs = now.getTime() - timestamp;
 
   if (diffMs >= 0 && diffMs < 60_000) {
-    return "agora";
+    return translateForScreen("date.now");
   }
 
   const startOfToday = new Date(
@@ -64,10 +65,10 @@ export function formatInboxTimestamp(iso: string | null | undefined): string {
     return formatShortTime(iso);
   }
   if (startOfToday - startOfTarget === 86_400_000) {
-    return "ontem";
+    return translateForScreen("date.yesterdayInline");
   }
 
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     day: "2-digit",
     month: "2-digit",
   }).format(target);
@@ -93,13 +94,13 @@ export function formatDateSeparatorLabel(iso: string): string {
   ).getTime();
 
   if (startOfTarget === startOfToday) {
-    return "Hoje";
+    return translateForScreen("date.today");
   }
   if (startOfToday - startOfTarget === 86_400_000) {
-    return "Ontem";
+    return translateForScreen("date.yesterday");
   }
 
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(readScreenLocale(), {
     day: "2-digit",
     month: "short",
     year: target.getFullYear() === now.getFullYear() ? undefined : "numeric",
@@ -123,7 +124,7 @@ export function getFirstName(
   if (cleaned) {
     return cleaned.split(/\s+/)[0] ?? cleaned;
   }
-  return username ? `@${username}` : "Amigo";
+  return username ? `@${username}` : translateForScreen("messages.friend");
 }
 
 export function formatLastSeenLabel(
@@ -138,9 +139,9 @@ export function formatLastSeenLabel(
   }
   const diffMs = Date.now() - timestamp;
   if (diffMs < 120_000) {
-    return "Ativo agora";
+    return translateForScreen("messages.activeNow");
   }
-  return `Visto por último ${formatInboxTimestamp(iso)}`;
+  return translateForScreen("messages.lastSeen", { when: formatInboxTimestamp(iso) });
 }
 
 export function filterConversationsList(

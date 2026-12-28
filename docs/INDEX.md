@@ -45,7 +45,7 @@ TCC-Codit/
 ├── AGENTS.md · GEMINI.md · CLAUDE.md            # Regras e protocolos cirúrgicos para agentes de IA
 ├── next.config.ts · vercel.json                 # Static export (`out/`) + Security Headers & CSP Web
 ├── src/
-│   ├── app/                                     # rotas App Router (inclui `/advento`, `/retrospectiva`, `/quiz`, `/p`) + error.tsx, global-error.tsx, not-found.tsx, globals.css
+│   ├── app/                                     # rotas App Router (inclui `/advento`, `/retrospectiva`, `/quiz`, `/p`, `/demo`) + error.tsx, global-error.tsx, not-found.tsx, globals.css
 │   ├── modules/                                 # domínios: admin, ai, auth, classroom, i18n, learning, messaging, notifications, privacy, profiles, sandbox, settings, social, theme, workspace
 │   ├── components/                              # pastas de UI desacopladas da camada de dados
 │   ├── hooks/                                   # use-dialog-a11y.ts, use-visual-viewport.ts
@@ -69,6 +69,8 @@ TCC-Codit/
 | Nota | Conteúdo Técnico Detalhado | Quando Ler Obrigatoriamente |
 | :--- | :--- | :--- |
 | [[ONBOARDING]] | Guia para pessoas novas no projeto: rodar local, comandos, onde fica cada coisa e regras que evitam retrabalho. | **Primeiro dia no projeto.** |
+| [[CODIT_NEXT_EXECUTION]] | Itens P0, P1 e P2 da evolução Codit Next, com aceite, estado e arquivos. | Ao continuar qualquer fatia do Codit Next. |
+| [[CODIT_NEXT_REPORT]] | Resultado do Codit Next: recomendação de beta e produção, migrações propostas, testes, medições, riscos e passos para publicar. Divulgação em `docs/marketing/`. | Antes de aprovar o beta, aplicar as migrações `20261230*` ou publicar. |
 | [[STATE]] | Versão `0.1.47`, inventário consolidado de todas as entregas na `master`, pendências externas de secrets e próximos passos. | **No início de qualquer sessão ou planejamento.** |
 | [[Arquitetura]] | Padrões client-first, árvore de providers em `layout.tsx`, 4 motores de execução de código, **matriz de 5 arquivos CSP**, `.env`, Tauri/Instalador e `DEC-XXX`. | Ao alterar build, CSP, runners WASM/iframe, variáveis de ambiente, Tauri ou arquitetura de módulos. |
 | [[Backend]] | Endpoints e payloads das Edge Functions (`send-push`, `lesson-ai-tutor`, `code-runner`, `turn-credentials`, `ai-gateway`, `storage-cleanup`, `github-bridge`), `/api/v1/health`, 3 buckets Storage, 5 canais Realtime privados e assinaturas das RPCs. | Ao editar Edge Functions, chamadas `supabase.rpc(...)`, uploads Storage, Web Push/FCM ou Realtime. |
@@ -80,4 +82,5 @@ TCC-Codit/
 | [[Fluxos-Criticos]] | 8 sequências ponta a ponta rastreando UI → Service → RPC/Edge Function → Trigger/Realtime → Side-effects nativos. | Ao depurar bugs multi-camada (Auth, Trilhas, IDE/Collab, Chat/Push, WebRTC, Perfil/Admin, LGPD, Erros). |
 | [[DESIGN]] | Tokens CSS semânticos (`--bg-*`, `--text-*`, `--accent-*`), tipografia tripla, geometria hairline, layout Sidebar/Bottom Bar e regras Anti-AI Slop. | Ao estilizar telas ou criar componentes visuais novos. |
 | [[design-system]] | Diretrizes `Warm Technical Craft`, 3 zonas de peso, regras de copy, a11y (`useDialogA11y`), 6 temas, 8 wallpapers CSS/SVG, 6 nameplates e 10 fontes de perfil. | Ao ajustar temas, papéis de parede, customização de perfil, modais ou microcopy. |
+| [[ADR-codit-connect]] | Celular como câmera e microfone da chamada no computador (`messaging/companion/*`, rota `/conectar`, flag `coditConnect`): caminho da mídia, pareamento, limites e o que falta testar em aparelho real. |
 | [[call-diagnostics-report]] | Telemetria WebRTC Zero-PII (`webrtc:*`), arquitetura `voice-call/*`, queries SQL de auditoria de 30 dias e matriz de decisão Go/No-Go para SFU (LiveKit). | Ao diagnosticar chamadas de voz/vídeo, TURN Cloudflare ou avaliar migração para SFU. |

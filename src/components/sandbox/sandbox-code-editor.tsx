@@ -1,5 +1,6 @@
 "use client";
 
+import type { CodeEditorLanguage } from "@/components/sandbox/editor-language";
 import {
   forwardRef,
   useImperativeHandle,
@@ -20,8 +21,8 @@ import { redo, undo } from "@codemirror/commands";
 import { EditorState, Prec, type Extension } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
-import { yCollab } from "y-codemirror.next";
-import type { SandboxLanguage } from "@/lib/supabase/database.types";
+import { yCollab, ySyncAnnotation } from "y-codemirror.next";
+import { followPeer } from "@/modules/sandbox/collab/follow-peer";
 import type { SandboxCollabEditorBinding } from "@/modules/sandbox/collab/use-project-collaboration";
 import {
   DEFAULT_EDITOR_PREFS,
@@ -55,57 +56,6 @@ export function buildEditorPreferenceConfig(
   };
 }
 
-export type CodeEditorLanguage =
-  | "html"
-  | "css"
-  | "javascript"
-  | "typescript"
-  | "jsx"
-  | "plain";
-
-export function mapSandboxLanguageToEditor(
-  language: SandboxLanguage,
-): CodeEditorLanguage {
-  if (language === "html_css_js" || language === "html") {
-    return "html";
-  }
-  if (language === "css") {
-    return "css";
-  }
-  if (language === "javascript" || language === "nodejs") {
-    return "javascript";
-  }
-  if (language === "typescript") {
-    return "typescript";
-  }
-  if (language === "react") {
-    return "jsx";
-  }
-  return "plain";
-}
-
-export function mapFilePathToEditorLanguage(
-  filePath: string,
-  fallbackLanguage: SandboxLanguage,
-): CodeEditorLanguage {
-  const lower = filePath.toLowerCase();
-  if (lower.endsWith(".html") || lower.endsWith(".htm")) {
-    return "html";
-  }
-  if (lower.endsWith(".css")) {
-    return "css";
-  }
-  if (lower.endsWith(".js") || lower.endsWith(".mjs") || lower.endsWith(".json")) {
-    return "javascript";
-  }
-  if (lower.endsWith(".ts")) {
-    return "typescript";
-  }
-  if (lower.endsWith(".jsx") || lower.endsWith(".tsx")) {
-    return "jsx";
-  }
-  return mapSandboxLanguageToEditor(fallbackLanguage);
-}
 
 const coditEditorTheme = EditorView.theme({
   "&": {
@@ -245,6 +195,9 @@ interface SandboxCodeEditorProps {
   minHeight?: string;
   readOnly?: boolean;
   collabBinding?: SandboxCollabEditorBinding | null;
+  /** Colega cujo cursor a tela acompanha. */
+  followUserId?: string | null;
+  onFollowStop?: () => void;
 }
 
 export const SandboxCodeEditor = forwardRef<
@@ -263,6 +216,8 @@ export const SandboxCodeEditor = forwardRef<
     minHeight = "280px",
     readOnly = false,
     collabBinding = null,
+    followUserId = null,
+    onFollowStop,
   },
   ref,
 ) {
@@ -274,6 +229,8 @@ export const SandboxCodeEditor = forwardRef<
     [editorPrefs],
   );
   const isCollab = Boolean(collabBinding);
+  // Entrar na sessão em dupla recria o editor: foco e cursor passam para o novo.
+  const caretRef = useRef({ focused: false, head: 0 });
 
   useImperativeHandle(
     ref,
@@ -415,6 +372,12 @@ export const SandboxCodeEditor = forwardRef<
     );
 
     const cursorListenerExt = EditorView.updateListener.of((update) => {
+      if (update.selectionSet || update.docChanged || update.focusChanged) {
+        caretRef.current = {
+          focused: update.view.hasFocus,
+          head: update.state.selection.main.head,
+        };
+      }
       if (update.selectionSet || update.docChanged) {
         const head = update.state.selection.main.head;
         const line = update.state.doc.lineAt(head);
@@ -422,7 +385,8 @@ export const SandboxCodeEditor = forwardRef<
           line: line.number,
           col: head - line.from + 1,
         });
-        if (update.docChanged) {
+        // Quem lê outro trecho não é puxado de volta quando a outra pessoa digita.
+        if (update.docChanged && update.transactions.some((tr) => tr.docChanged && !tr.annotation(ySyncAnnotation))) {
           update.view.dispatch({
             effects: EditorView.scrollIntoView(head, { y: "nearest" }),
           });
@@ -452,7 +416,7 @@ export const SandboxCodeEditor = forwardRef<
       syntaxHighlighting(coditHighlightStyle),
       Prec.high(EditorState.tabSize.of(prefConfig.tabSize)),
       Prec.high(indentUnit.of(prefConfig.indentString)),
-      EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+      EditorView.contentAttributes.of({ "aria-label": ariaLabel, tabindex: "0" }),
       shortcutsExt,
       cursorListenerExt,
     ];
@@ -463,6 +427,11 @@ export const SandboxCodeEditor = forwardRef<
           undoManager: collabBinding.undoManager,
         }),
       );
+      if (followUserId && onFollowStop) {
+        baseExtensions.push(
+          followPeer({ ...collabBinding, userId: followUserId, onStop: onFollowStop }),
+        );
+      }
     }
 
     if (prefConfig.lineWrapping) {
@@ -473,8 +442,10 @@ export const SandboxCodeEditor = forwardRef<
   }, [
     ariaLabel,
     collabBinding,
+    followUserId,
     language,
     onCursorChange,
+    onFollowStop,
     onFormatShortcut,
     onRunShortcut,
     onSaveShortcut,
@@ -498,8 +469,16 @@ export const SandboxCodeEditor = forwardRef<
     >
       <CodeMirror
         ref={cmRef}
-        key={isCollab ? "collab" : "local"}
+        onCreateEditor={(view) => {
+          const { focused, head } = caretRef.current;
+          if (!focused) return;
+          view.dispatch({ selection: { anchor: Math.min(head, view.state.doc.length) } });
+          view.focus();
+        }}
+        key={collabBinding ? `collab-${collabBinding.yText.doc?.clientID}` : "local"}
         value={isCollab ? initialCollabValue : value}
+        // Sem altura aqui, o editor cresce com o código e nada rola: o excesso fica cortado.
+        className="h-full"
         height="100%"
         minHeight={minHeight}
         theme="none"

@@ -1,5 +1,6 @@
 "use client";
 
+import { readScreenLocale } from "@/modules/i18n/i18n-service";
 import Link from "next/link";
 import { useEffect } from "react";
 import { DailyGoalRing } from "@/components/today/daily-goal-ring";
@@ -93,7 +94,7 @@ export function TodayPanel() {
 
   // A sequência vira à meia-noite de Brasília: em outro fuso, mostra a hora local.
   const streakClosing = snapshot
-    ? new Date(snapshot.streakClosesAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    ? new Date(snapshot.streakClosesAt).toLocaleTimeString(readScreenLocale(), { hour: "2-digit", minute: "2-digit" })
     : "";
   const state = !snapshot ? "loading" : snapshot.reached ? "reached" : snapshot.done > 0 ? "partial" : "empty";
   const headline =

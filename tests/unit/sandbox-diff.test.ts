@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyDiffHunk,
   buildFileDiffResult,
   computeLineDiff,
   computeProjectVersionDiff,
+  findHunkStarts,
+  readDiffBefore,
 } from "@/modules/sandbox/sandbox-diff";
 
 describe("sandbox-diff", () => {
@@ -62,5 +65,34 @@ describe("sandbox-diff", () => {
     expect(diffs[1]?.hasChanges).toBe(false);
     expect(diffs[2]?.fileName).toBe("script.js");
     expect(diffs[2]?.added).toBe(1);
+  });
+
+  it("traz só o trecho escolhido e mantém os outros", () => {
+    const lines = computeLineDiff("a\nB novo\nc\nd\nE novo", "a\nb\nc\nd\ne");
+    const starts = findHunkStarts(lines);
+    expect(starts).toHaveLength(2);
+    expect(applyDiffHunk(lines, starts[0]!)).toBe("a\nb\nc\nd\nE novo");
+    expect(applyDiffHunk(lines, starts[1]!)).toBe("a\nB novo\nc\nd\ne");
+  });
+
+  it("trazer todos os trechos, um a um, dá sempre a versão comparada", () => {
+    let seed = 7;
+    const next = (max: number) => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return Math.floor((seed / 2_147_483_648) * max);
+    };
+    const randomText = () => Array.from({ length: next(12) }, () => ["a", "b", "c", ""][next(4)]).join("\n");
+    for (let round = 0; round < 2_000; round += 1) {
+      const after = randomText();
+      let current = randomText();
+      expect(readDiffBefore(computeLineDiff(current, after))).toBe(current);
+      for (let guard = 0; guard < 30; guard += 1) {
+        const lines = computeLineDiff(current, after);
+        const [start] = findHunkStarts(lines);
+        if (start === undefined) break;
+        current = applyDiffHunk(lines, start);
+      }
+      expect(current).toBe(after);
+    }
   });
 });

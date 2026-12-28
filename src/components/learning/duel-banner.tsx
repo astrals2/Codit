@@ -7,6 +7,7 @@ import {
   type CodeDuel,
 } from "@/modules/learning/code-duel-service";
 import { formatDuration } from "@/modules/learning/attempt-recorder";
+import { useI18n } from "@/modules/i18n/i18n-provider";
 
 function ProgressRow({
   label,
@@ -51,6 +52,7 @@ function ProgressRow({
 
 /** Placar do duelo aberto na lição. */
 export function DuelBanner({ duel, userId }: { duel: CodeDuel; userId: string }) {
+  const { t } = useI18n();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -66,15 +68,15 @@ export function DuelBanner({ duel, userId }: { duel: CodeDuel; userId: string })
   const headline =
     duel.status === "pending"
       ? duel.role === "challenger"
-        ? `Aguardando @${duel.other_username} aceitar o duelo`
-        : `@${duel.other_username} desafiou você`
+        ? t("duelBanner.waitingForUsernameToAcceptThe", { username: duel.other_username })
+        : t("duelBanner.usernameChallengedYou", { username: duel.other_username })
       : duel.status === "active"
         ? `Duelo contra @${duel.other_username}`
         : outcome === "won"
-          ? `Você venceu @${duel.other_username}`
+          ? t("duelBanner.youBeatUsername", { username: duel.other_username })
           : outcome === "lost"
             ? `@${duel.other_username} venceu este duelo`
-            : "Duelo encerrado";
+            : t("duelBanner.duelFinished");
 
   return (
     <section
@@ -90,21 +92,21 @@ export function DuelBanner({ duel, userId }: { duel: CodeDuel; userId: string })
           {duel.status === "active"
             ? `${formatDuration(elapsed)} · restam ${formatDuration(remaining ?? 0)}`
             : duel.my_finished_ms !== null
-              ? `Seu tempo: ${formatDuration(duel.my_finished_ms)}`
+              ? t("duelBanner.yourTimeTime", { time: formatDuration(duel.my_finished_ms) })
               : duel.other_finished_ms !== null
-                ? `Tempo de @${duel.other_username}: ${formatDuration(duel.other_finished_ms)}`
+                ? t("duelBanner.timeOfUsernameTime", { username: duel.other_username, time: formatDuration(duel.other_finished_ms) })
                 : null}
         </span>
       </div>
       {duel.status === "pending" ? (
         <p className="text-xs text-[var(--text-secondary)]">
           {duel.role === "challenger"
-            ? "O relógio começa quando seu amigo aceitar. Você pode ir estudando a lição."
-            : "Aceite o desafio na página de trilhas para começar a contagem."}
+            ? t("duelBanner.theClockStartsWhenYourFriend")
+            : t("duelBanner.acceptTheChallengeOnTheTracks")}
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <ProgressRow label="Você" passed={duel.my_passed} total={duel.total_cases} highlight />
+          <ProgressRow label={t("gamePlus.pair.you")} passed={duel.my_passed} total={duel.total_cases} highlight />
           <ProgressRow
             label={`@${duel.other_username}`}
             passed={duel.other_passed}
@@ -115,7 +117,7 @@ export function DuelBanner({ duel, userId }: { duel: CodeDuel; userId: string })
       )}
       {duel.status === "active" ? (
         <p className="text-[11px] text-[var(--text-muted)]">
-          Vence quem passar em todos os testes primeiro. A vitória só conta com a tentativa salva no servidor.
+          {t("duelBanner.whoeverPassesEveryTestFirstWins")}
         </p>
       ) : null}
     </section>
