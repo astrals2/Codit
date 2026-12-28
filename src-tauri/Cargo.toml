@@ -27,4 +27,4 @@ tauri-plugin-single-instance = "2"
 notify-rust = "4"
 portable-pty = "0.9"
 anyhow = "1"
-getrandom = { version = "0.3", features = ["std"] }
+getrandom = { version = "0.4", features = ["std"] }
