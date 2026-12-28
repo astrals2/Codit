@@ -2037,12 +2037,6 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
   }
 }
 
-/* Tema natalino (Aparência > Tema natalino; src/modules/settings/seasonal-settings.ts).
-   Ativo com <html data-seasonal="christmas">: neve discreta e gorro no Octopy. */
-:root {
-  --seasonal-snow: color-mix(in srgb, #bfe7fb 88%, var(--text-primary));
-}
-
 .codit-octopy-badge {
   --hat-x: 0.26;
   --hat-y: -0.16;
@@ -2058,226 +2052,6 @@ html[data-reduce-motion="true"] .codit-celebrate-layer {
   --hat-x: 0.28;
   --hat-y: 0.04;
   --hat-w: 0.54;
-}
-
-html[data-seasonal="christmas"] .codit-octopy-badge {
-  overflow: visible;
-}
-
-/* O gorro mede a área da imagem (o selo tem p-1 = 0.25rem de cada lado). */
-html[data-seasonal="christmas"] .codit-octopy-badge::after {
-  content: "";
-  position: absolute;
-  left: calc(0.25rem + (100% - 0.5rem) * var(--hat-x));
-  top: calc(0.25rem + (100% - 0.5rem) * var(--hat-y));
-  width: calc((100% - 0.5rem) * var(--hat-w));
-  aspect-ratio: 20 / 16;
-  background: url("/icons/seasonal/santa-hat.svg") center / contain no-repeat;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-
-/* z-index negativo dentro do contexto de .codit-app-content: a neve cai
-   sobre o canvas, mas por baixo de painéis, textos e botões. */
-.codit-snowfall {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  contain: strict;
-}
-
-.codit-snowflake {
-  position: absolute;
-  top: 0;
-  left: var(--flake-x);
-  opacity: var(--flake-opacity);
-  transform: translate3d(0, var(--flake-rest-y), 0);
-  animation: codit-snow-fall var(--flake-duration) linear var(--flake-delay)
-    infinite;
-  will-change: transform;
-}
-
-.codit-snowflake-shape {
-  display: block;
-  width: var(--flake-size);
-  height: var(--flake-size);
-  border-radius: 999px;
-  background: var(--seasonal-snow);
-  animation: codit-snow-sway var(--flake-sway-duration) ease-in-out
-    var(--flake-delay) infinite alternate;
-}
-
-.codit-snowflake-shape--crystal {
-  border-radius: 0;
-  -webkit-mask: url("/icons/seasonal/snowflake.svg") center / contain no-repeat;
-  mask: url("/icons/seasonal/snowflake.svg") center / contain no-repeat;
-}
-
-@media (max-width: 640px) {
-  .codit-snowflake:nth-child(n + 15) {
-    display: none;
-  }
-}
-
-@keyframes codit-snow-fall {
-  from {
-    transform: translate3d(0, -4vh, 0);
-  }
-  to {
-    transform: translate3d(0, 104vh, 0);
-  }
-}
-
-@keyframes codit-snow-sway {
-  from {
-    transform: translateX(calc(var(--flake-sway) * -1)) rotate(-25deg);
-  }
-  to {
-    transform: translateX(var(--flake-sway)) rotate(25deg);
-  }
-}
-
-/* Movimento reduzido (sistema ou Acessibilidade): sem neve caindo. Flocos
-   parados pareciam o app congelado. */
-@media (prefers-reduced-motion: reduce) {
-  .codit-snowfall {
-    display: none;
-  }
-}
-
-html[data-reduce-motion="true"] .codit-snowfall {
-  display: none;
-}
-
-/* A neve só aparece nos vãos entre os blocos: títulos, parágrafos e listas
-   ganham o fundo de onde estão (--codit-snow-shield) e cobrem os flocos.
-   Fundo desconhecido (imagem, cor fora dos tokens) fica transparente. */
-html[data-seasonal="christmas"] .codit-app-content {
-  --codit-snow-shield: var(--bg-canvas);
-}
-
-html[data-seasonal="christmas"] .codit-app-content [class^="bg-"],
-html[data-seasonal="christmas"] .codit-app-content [class*=" bg-"],
-html[data-seasonal="christmas"] .codit-app-content [style*="background"] {
-  --codit-snow-shield: transparent;
-}
-
-html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-canvas)]"] {
-  --codit-snow-shield: var(--bg-canvas);
-}
-
-html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-surface)]"],
-html[data-seasonal="christmas"] .codit-app-content .codit-panel {
-  --codit-snow-shield: var(--bg-surface);
-}
-
-html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-elevated)]"] {
-  --codit-snow-shield: var(--bg-elevated);
-}
-
-html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--bg-code)]"] {
-  --codit-snow-shield: var(--bg-code);
-}
-
-html[data-seasonal="christmas"] .codit-app-content [class~="bg-[var(--accent-soft)]"] {
-  --codit-snow-shield: var(--accent-soft);
-}
-
-html[data-seasonal="christmas"]
-  .codit-app-content
-  :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, legend, label) {
-  background-color: var(--codit-snow-shield);
-}
-
-/* Neve acumulada: montinhos sobre a borda de cima e pingentes caindo. */
-html[data-seasonal="christmas"] .codit-snowcap::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: -3px;
-  right: -3px;
-  z-index: 1;
-  height: 24px;
-  background: url("/icons/seasonal/snowcap.svg") left top / 240px 24px repeat-x;
-  filter: drop-shadow(0 1px 1.5px rgb(60 110 150 / 0.35));
-  pointer-events: none;
-}
-
-/* Banco de neve sobre a barra inferior (celular). */
-html[data-seasonal="christmas"] .codit-snowbank::before {
-  content: "";
-  position: absolute;
-  top: -17px;
-  left: 0;
-  right: 0;
-  height: 20px;
-  background: url("/icons/seasonal/snowbank.svg") left top / 240px 20px repeat-x;
-  filter: drop-shadow(0 1px 1.5px rgb(60 110 150 / 0.35));
-  pointer-events: none;
-}
-
-/* Pisca-pisca pendurado sob barras e cabeçalhos (SeasonalGarland). */
-.codit-garland {
-  display: none;
-}
-
-html[data-seasonal="christmas"] .codit-garland {
-  display: block;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  height: 16px;
-  margin-top: -3px;
-  background: url("/icons/seasonal/garland.svg") left top / 96px 16px repeat-x;
-  pointer-events: none;
-}
-
-html[data-seasonal="christmas"] .codit-garland::before,
-html[data-seasonal="christmas"] .codit-garland::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: url("/icons/seasonal/garland-glow-a.svg") left top / 96px 16px
-    repeat-x;
-  opacity: 0.2;
-  animation: codit-garland-twinkle 2.8s ease-in-out infinite alternate;
-}
-
-html[data-seasonal="christmas"] .codit-garland::after {
-  background-image: url("/icons/seasonal/garland-glow-b.svg");
-  animation-delay: -1.4s;
-}
-
-@keyframes codit-garland-twinkle {
-  from {
-    opacity: 0.15;
-  }
-  to {
-    opacity: 0.95;
-  }
-}
-
-/* Flocos mais próximos: maiores e levemente desfocados. */
-.codit-snowflake-shape--near {
-  filter: blur(0.6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-seasonal="christmas"] .codit-garland::before,
-  html[data-seasonal="christmas"] .codit-garland::after {
-    animation: none;
-    opacity: 0.6;
-  }
-}
-
-html[data-reduce-motion="true"] .codit-garland::before,
-html[data-reduce-motion="true"] .codit-garland::after {
-  animation: none !important;
-  opacity: 0.6 !important;
 }
 
 /* ==========================================================================
@@ -2715,11 +2489,6 @@ html[data-glass="on"] [class~="bg-code"] {
   backdrop-filter: none;
 }
 
-/* Sem caixas de neve atrás do texto. */
-html[data-glass="on"][data-seasonal="christmas"] .codit-app-content :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, legend, label) {
-  background-color: transparent;
-}
-
 /* Sem vidro: alto contraste, transparência reduzida ou navegador sem suporte. */
 html[data-glass="on"][data-high-contrast="true"],
 html[data-glass="on"][data-high-contrast="true"] :is(.codit-code-surface, [aria-modal="true"]) {
@@ -2791,15 +2560,26 @@ html[data-glass="on"][data-high-contrast="true"] :is(.codit-code-surface, [aria-
     display: none;
   }
 
-  /* Neve: toca no topo da pílula, longe dos cantos, com pingentes caindo pela frente. */
-  html[data-seasonal="christmas"][data-glass="on"] .codit-snowbank::before {
-    top: -9px;
-    left: 18px;
-    right: 18px;
-    height: 17px;
-    background: url("/icons/seasonal/snowcap.svg") center top / auto 17px repeat-x;
-    /* Pontas afinam até sumir, em vez de cortar no meio do desenho. */
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+  /* Pílula com borda de luz no topo, sombra de profundidade e brilho diagonal. */
+  html[data-glass="on"] nav.codit-vt-bottombar {
+    background-image: var(--glass-sheen);
+    box-shadow: var(--glass-edge), var(--glass-drop);
+  }
+
+  /* Resposta ao toque: a aba encolhe um pouco ao ser pressionada. */
+  html[data-glass="on"] nav.codit-vt-bottombar a {
+    transition: transform 160ms ease, background-color 160ms ease;
+  }
+
+  html[data-glass="on"] nav.codit-vt-bottombar a:active {
+    transform: scale(0.94);
+  }
+
+  html[data-glass="on"][data-reduce-motion="true"] nav.codit-vt-bottombar a {
+    transition: none;
+  }
+
+  html[data-glass="on"][data-reduce-motion="true"] nav.codit-vt-bottombar a:active {
+    transform: none;
   }
 }

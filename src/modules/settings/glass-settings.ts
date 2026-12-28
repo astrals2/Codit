@@ -4,7 +4,10 @@ import {
   createDevicePrefsStore,
   readBoolean,
 } from "@/modules/settings/device-prefs-store";
-import { GLASS_STORAGE_KEY } from "@/modules/settings/glass-boot";
+import {
+  GLASS_PHONE_MAX_SIDE,
+  GLASS_STORAGE_KEY,
+} from "@/modules/settings/glass-boot";
 
 export interface GlassPrefs {
   enabled: boolean;
@@ -24,11 +27,21 @@ export const glassPrefsStore = createDevicePrefsStore<GlassPrefs>({
   normalize: normalizeGlassPrefs,
 });
 
+/**
+ * Celular (menor lado da tela < 600px e toque): o único lugar com vidro.
+ * Mesma regra do script de boot em glass-boot.ts.
+ */
+export function isPhoneDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const smallestSide = Math.min(window.screen.width, window.screen.height);
+  return smallestSide < GLASS_PHONE_MAX_SIDE && navigator.maxTouchPoints > 0;
+}
+
 export function applyGlassToDocument(
   prefs: GlassPrefs,
   root: HTMLElement = document.documentElement,
 ): void {
-  if (prefs.enabled) root.setAttribute("data-glass", "on");
+  if (prefs.enabled && isPhoneDevice()) root.setAttribute("data-glass", "on");
   else root.removeAttribute("data-glass");
 }
 

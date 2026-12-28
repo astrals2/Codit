@@ -61,8 +61,6 @@ export interface CoditNativeBridge {
   consumePendingCallAnswer?: () => string;
   isBatteryUnrestricted?: () => boolean;
   openAppSettings?: () => void;
-  /** Ícone sazonal do launcher; aplicado quando o app sai da tela. */
-  setLauncherIcon?: (variant: "default" | "christmas") => void;
   /** Widget de estudo: JSON de `src/lib/native-widget.ts` (validado de novo no Java). */
   updateWidget?: (payloadJson: string) => void;
   clearWidget?: () => void;
@@ -76,15 +74,6 @@ export interface CoditNativeBridge {
 
 const FILE_SAVE_RESULT_EVENT = "codit:native-file-save-result";
 
-/** Pede ao Android o ícone do launcher (sem efeito fora do app nativo). */
-export function setNativeLauncherIcon(variant: "default" | "christmas"): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.CoditNative?.setLauncherIcon?.(variant);
-  } catch {
-    // APK antigo sem o método: mantém o ícone atual.
-  }
-}
 
 export type SaveFileResult = "saved" | "cancelled";
 

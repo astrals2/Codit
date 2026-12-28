@@ -15,7 +15,6 @@ import { ObservabilityErrorObserver } from "@/components/observability/observabi
 import { PresenceHeartbeat } from "@/components/profile/presence-heartbeat";
 import { OfflineBanner } from "@/components/pwa/offline-banner";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
-import { SeasonalSnowfall } from "@/components/seasonal/seasonal-snowfall";
 import { TelemetryErrorObserver } from "@/components/telemetry/telemetry-error-observer";
 import { useWidgetSync } from "@/hooks/use-widget-sync";
 import { importWithRetry } from "@/lib/lazy-import";
@@ -105,7 +104,6 @@ export function AppChrome({ children }: { children: ReactNode }) {
           {signedIn ? <MfaGate /> : null}
           <NotificationToastViewport />
           <UiFeedbackBridge />
-          <SeasonalSnowfall />
           {signedIn ? <GlobalCallOverlay /> : null}
           {signedIn ? <ChatOutboxSync /> : null}
           {signedIn ? <TitleBadge /> : null}

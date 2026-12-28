@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthHeaderControls } from "@/components/auth/auth-header-controls";
 import { OctopyBadge } from "@/components/brand/octopy-badge";
-import { SeasonalGarland } from "@/components/seasonal/seasonal-garland";
 import { importWithRetry } from "@/lib/lazy-import";
 import { useShowTabLabels } from "@/modules/settings/nav-labels-settings";
 import { AppearanceNavbarControl } from "@/components/layout/appearance-menu";
@@ -454,7 +453,6 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             </span>
           </Link>
           <NotificationsNavbarControl />
-          <SeasonalGarland />
         </div>
 
         <div className="shrink-0 px-2 pt-2.5">
@@ -719,7 +717,6 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
             <AuthHeaderControls variant="mobile-icon" />
           </div>
         </div>
-        <SeasonalGarland />
       </header>
 
       {/* Área principal fluida */}
@@ -739,7 +736,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       {/* Mobile / Android Capacitor (< lg): Bottom Tab Bar fixa h-14 */}
       <nav
         aria-label={t("nav.mobileNavigation")}
-        className="codit-vt-bottombar codit-snowbank codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="codit-vt-bottombar codit-safe-x fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         style={{ paddingBottom: "var(--codit-safe-bottom)" }}
       >
         <div className="grid h-14 grid-cols-6 items-stretch px-0.5">

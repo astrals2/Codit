@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AccentPicker } from "@/components/layout/accent-picker";
 import { ToggleRow } from "@/components/settings/settings-controls";
-import { glassPrefsStore } from "@/modules/settings/glass-settings";
+import { glassPrefsStore, isPhoneDevice } from "@/modules/settings/glass-settings";
 import { useDialogA11y } from "@/hooks/use-dialog-a11y";
 import { useI18n } from "@/modules/i18n/i18n-provider";
 import { useFeatureFlag } from "@/lib/use-feature-flag";
@@ -22,11 +22,10 @@ import {
   WALLPAPER_PRESETS,
 } from "@/modules/theme/appearance-catalog";
 import { useAppearance } from "@/modules/theme/appearance-provider";
-import {
-  setChristmasThemeEnabled,
-  useChristmasThemeActive,
-} from "@/modules/settings/seasonal-settings";
 import { setShowTabLabels, useShowTabLabels } from "@/modules/settings/nav-labels-settings";
+
+/** A tela do aparelho não muda ao vivo: não há o que assinar. */
+const noopSubscribe = () => () => {};
 
 function AppearanceControlsBody({
   compact = false,
@@ -54,7 +53,8 @@ function AppearanceControlsBody({
   } = useI18n();
   const localeOptions = visibleLocaleOptions(useFeatureFlag("englishLocale"));
   const glassPrefs = glassPrefsStore.useValue();
-  const christmasActive = useChristmasThemeActive();
+  // Só lido no navegador: o export estático não conhece a tela do aparelho.
+  const phoneDevice = useSyncExternalStore(noopSubscribe, isPhoneDevice, () => false);
   const showTabLabels = useShowTabLabels();
   const usingDefault =
     isDefaultAppearance(prefs) && isDefaultEditorPrefs(editorPrefs);
@@ -142,21 +142,15 @@ function AppearanceControlsBody({
         </div>
       </div>
 
-      {/* Liquid glass (por dispositivo) */}
-      <ToggleRow
-        label={t("appearance.glass")}
-        description={t("appearance.glassHint")}
-        checked={glassPrefs.enabled}
-        onChange={(enabled) => glassPrefsStore.update({ enabled })}
-      />
-
-      {/* Tema natalino (por dispositivo) */}
-      <ToggleRow
-        label={t("appearance.christmas")}
-        description={t("appearance.christmasHint")}
-        checked={christmasActive}
-        onChange={setChristmasThemeEnabled}
-      />
+      {/* Liquid glass: só existe no celular (ver isPhoneDevice) */}
+      {phoneDevice ? (
+        <ToggleRow
+          label={t("appearance.glass")}
+          description={t("appearance.glassHint")}
+          checked={glassPrefs.enabled}
+          onChange={(enabled) => glassPrefsStore.update({ enabled })}
+        />
+      ) : null}
 
       {/* Barra inferior do celular: ícone + nome ou só ícones (por dispositivo) */}
       <ToggleRow

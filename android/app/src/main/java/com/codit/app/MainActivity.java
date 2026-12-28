@@ -298,8 +298,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onStop() {
         super.onStop();
-        // Ícone sazonal: aplica a troca pedida pelo front só com o app fora da tela.
-        // Alguns launchers fecham o app na troca, o que derrubaria a chamada.
+        // Garante o ícone padrão do launcher com o app fora da tela (ver LauncherIconSwitcher).
         if (!CallForegroundService.isActive() && !ScreenCaptureService.isRunning()) {
             LauncherIconSwitcher.applyPending(this);
         }
@@ -635,7 +634,6 @@ public class MainActivity extends BridgeActivity {
     private static final String BRIDGE_TOKEN = newBridgeToken();
     private static final String[] BRIDGE_METHODS = {
         "getInsets",
-        "setLauncherIcon",
         "isScreenCaptureSupported",
         "startScreenCapture",
         "stopScreenCapture",
@@ -768,13 +766,6 @@ public class MainActivity extends BridgeActivity {
         public String getInsets(String token) {
             if (!isBridgeTokenValid(token)) return "";
             return String.format(Locale.US, "%d,%d,%d,%d", insetTop, insetRight, insetBottom, insetLeft);
-        }
-
-        /** `"christmas"` ou `"default"`; aplicado em `onStop` (LauncherIconSwitcher). */
-        @JavascriptInterface
-        public void setLauncherIcon(String token, String variant) {
-            if (!isBridgeTokenValid(token)) return;
-            LauncherIconSwitcher.request(MainActivity.this, variant);
         }
 
         @JavascriptInterface

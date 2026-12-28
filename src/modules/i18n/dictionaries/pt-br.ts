@@ -82,9 +82,6 @@ export const PT_BR_DICTIONARY = {
   "appearance.glass": "Vidro líquido (liquid glass)",
   "appearance.glassHint":
     "Painéis, botões e mensagens translúcidos com desfoque e brilho. Desligado, volta às superfícies sólidas.",
-  "appearance.christmas": "Tema natalino",
-  "appearance.christmasHint":
-    "Neve discreta e gorro no Octopy. Liga sozinho de 1º de dezembro a 6 de janeiro neste aparelho.",
   "appearance.wallpaper": "Papel de parede",
   "appearance.wallpaperIntensity": "Intensidade do fundo",
   "appearance.wallpaperIntensity.subtle": "Sutil",

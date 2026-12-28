@@ -84,9 +84,6 @@ export const EN_DICTIONARY: TranslationDictionary = {
   "appearance.glass": "Liquid glass",
   "appearance.glassHint":
     "Translucent panels, buttons and messages with blur and sheen. Turned off, surfaces go back to solid.",
-  "appearance.christmas": "Holiday theme",
-  "appearance.christmasHint":
-    "Light snowfall and a Santa hat on Octopy. Turns on by itself from December 1 to January 6 on this device.",
   "appearance.wallpaper": "Wallpaper",
   "appearance.wallpaperIntensity": "Background intensity",
   "appearance.wallpaperIntensity.subtle": "Subtle",
