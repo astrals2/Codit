@@ -65,14 +65,9 @@ export function assembleDownloadSite(source, target) {
     if (route === 'auth') {
       for (const name of ['__next.auth', '__next.auth.__PAGE__.txt', '__next._tree.txt', '__next._head.txt', '__next._index.txt', '__next._full.txt', '__next._root.txt', 'index.html']) copy(source, staging, route + '/' + name, false);
     } else copy(source, staging, route, false);
-    // Directory index support on static hosts even without cleanUrls.
-    if (existsSync(join(staging, route + '.html')) && !existsSync(join(staging, route, 'index.html'))) {
-      mkdirSync(join(staging, route), { recursive: true });
-      cpSync(join(staging, route + '.html'), join(staging, route, 'index.html'));
-    }
+    // Vercel cleanUrls maps route.html to /route. Do not duplicate HTML indexes
+    // beside Next's RSC route directories: that creates ambiguous clean paths.
   }
-  mkdirSync(join(staging,'sandbox-host'), { recursive: true });
-  cpSync(join(staging,'sandbox-host.html'), join(staging,'sandbox-host','index.html'));
   writeFileSync(join(staging,'index.html'), landingHtml());
   writeFileSync(join(staging,'404.html'), landingHtml(PUBLIC_RELEASE,true));
   writeFileSync(join(staging,'download.css'), readFileSync(join(repo,'download-site','style.css')));

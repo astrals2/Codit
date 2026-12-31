@@ -19,7 +19,7 @@ O novo site público é gerado por `npm run build:download-site` (Node 24+, npm 
 ## Publicação (não executada por esta branch)
 
 1. Mantenha as variáveis públicas Supabase já configuradas no projeto; não copie segredos ao navegador.
-2. No projeto existente (preservar domínio/callback exato), use o preset **Other**, build command `npm run build:download-site`, output directory `download-out`, install command `npm ci`, Node 24.
+2. A configuração desta branch em `vercel.json` estabelece **Other** (`framework:null`), build command `npm run build:download-site`, output directory `download-out` e `cleanUrls:true`. Preserve o domínio/callback exato, as variáveis existentes, o install command `npm ci` e Node 24. Os caminhos sem extensão são resolvidos pelo próprio host; não há index.html duplicado nas subrotas.
 3. Use preview da branch e verifique URLs sem extensão, 404 das rotas antigas, redirecionamento OAuth a partir do APK, recuperação de senha, Connect com dois aparelhos e sandbox nativo. Mantenha as regras existentes de cabeçalhos em `vercel.json`. Não promova preview se houver falha.
 4. A configuração da hospedagem anterior e o deployment anterior são pontos de rollback. Não desative nem remova o projeto, domínio, banco, ou SDK de autenticação. 
 5. O endereço de contingência Cloudflare Pages precisa ser auditado separadamente para não deixar a antiga UI web acessível; configurar o mesmo artefato e regras equivalentes, sem afetar origem de callback existente.

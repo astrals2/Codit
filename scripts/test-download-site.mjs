@@ -28,7 +28,7 @@ test('download artifact is fail-closed and does not mutate native export', () =>
     assert.match(readFileSync(join(target,'index.html'),'utf8'),/Baixar para Windows/);
     for(const route of TECHNICAL_ROUTES) {
       assert.equal(readFileSync(join(target,route+'.html'),'utf8'),route+'.html');
-      assert.equal(readFileSync(join(target,route,'index.html'),'utf8'),route+'.html');
+      assert.equal(existsSync(join(target,route,'index.html')), false);
     }
     for(const unexpected of ['admin.html','projetos.html','projetos','auth/unallowed.html','pyodide','manifest.webmanifest']) assert.equal(existsSync(join(target,unexpected)),false,unexpected);
     assert.equal(readFileSync(join(source,'index.html'),'utf8'),'index.html');
@@ -38,4 +38,15 @@ test('download artifact is fail-closed and does not mutate native export', () =>
     assert.throws(()=>assembleDownloadSite(source,target),/Missing required technical route/);
     assert.ok(existsSync(join(target,'index.html')));
   } finally { rmSync(fixture,{recursive:true,force:true}); }
+});
+
+test('Vercel repository overrides framework detection and preserves exact sandbox CSP', () => {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  assert.equal(config.framework, null);
+  assert.equal(config.buildCommand,'npm run build:download-site');
+  assert.equal(config.outputDirectory,'download-out');
+  assert.equal(config.cleanUrls,true);
+  const sandbox = config.headers.find(rule => rule.source === '/sandbox-host');
+  assert.match(sandbox.headers.find(header => header.key === 'Content-Security-Policy').value,/sandbox allow-scripts/);
+  assert.match(sandbox.headers.find(header => header.key === 'Content-Security-Policy').value,/frame-ancestors 'self' tauri:\/\/localhost/);
 });

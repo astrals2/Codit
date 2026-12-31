@@ -1,4 +1,8 @@
 {
+  "framework": null,
+  "buildCommand": "npm run build:download-site",
+  "outputDirectory": "download-out",
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*)",
