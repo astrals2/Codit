@@ -95,3 +95,6 @@ release-out/
 scripts/db-types/database.generated.ts
 public/pyodide/
 public/sandbox/
+
+/download-out/
+/download-out.staging/

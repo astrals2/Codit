@@ -251,8 +251,8 @@ export default function PrivacyPage() {
         </ul>
         <p>
           Com login, exportação, correção e exclusão ficam em{" "}
-          <Link href="/conta" className="font-medium text-[var(--accent-primary)] underline underline-offset-4">
-            Minha Conta
+          <Link href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/conta"} className="font-medium text-[var(--accent-primary)] underline underline-offset-4">
+            {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Minha Conta no aplicativo (baixe o Codit)" : "Minha Conta"}
           </Link>
           . Sem login, use o canal da seção 1. Você também pode reclamar à Autoridade Nacional
           de Proteção de Dados (ANPD).
@@ -276,10 +276,10 @@ export default function PrivacyPage() {
 
       <footer className="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-6">
         <Link
-          href="/conta"
+          href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/conta"}
           className="inline-flex min-h-11 items-center justify-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)]"
         >
-          Gerenciar meus dados
+          {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Baixar o aplicativo para gerenciar meus dados" : "Gerenciar meus dados"}
         </Link>
         <Link
           href="/termos"

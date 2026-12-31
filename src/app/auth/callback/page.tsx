@@ -34,6 +34,17 @@ export default function AuthCallbackPage() {
     let subscription: { unsubscribe: () => void } | null = null;
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
+    // Native builds retain their original navigation. Public confirmation returns
+    // to the download page, while recovery still opens the reset form.
+    function continueTo(destination: string) {
+      if (process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1") {
+        const pathname = new URL(destination, window.location.origin).pathname;
+        window.location.replace(pathname === "/conectar" || pathname === PASSWORD_RESET_PATH ? destination : "/");
+      } else {
+        router.replace(destination);
+      }
+    }
+
     async function completeCallback() {
       const currentHref =
         typeof window !== "undefined" ? window.location.href : "";
@@ -94,7 +105,7 @@ export default function AuthCallbackPage() {
               // AuthProvider sincroniza em seguida se falhar aqui.
             }
             if (!cancelled) {
-              router.replace(destination);
+              continueTo(destination);
             }
             return;
           }
@@ -129,7 +140,7 @@ export default function AuthCallbackPage() {
           // Não bloqueia redirecionamento se o perfil sincronizar no provider.
         }
         if (!cancelled) {
-          router.replace(destination);
+          continueTo(destination);
         }
         return;
       }
@@ -147,7 +158,7 @@ export default function AuthCallbackPage() {
               // Ignora erro não-fatal aqui; AuthProvider reportará se necessário.
             }
             if (!cancelled) {
-              router.replace(destination);
+              continueTo(destination);
             }
             return;
           }
@@ -163,7 +174,7 @@ export default function AuthCallbackPage() {
               // Não bloqueia redirecionamento.
             }
             if (!cancelled) {
-              router.replace(destination);
+              continueTo(destination);
             }
             return;
           }
@@ -203,7 +214,7 @@ export default function AuthCallbackPage() {
                 // Ignora erro não-fatal aqui; AuthProvider reportará se necessário.
               }
               if (!cancelled) {
-                router.replace(nextDestination);
+                continueTo(nextDestination);
               }
             })();
           }
@@ -253,7 +264,7 @@ export default function AuthCallbackPage() {
             </div>
 
             <Link
-              href="/auth"
+              href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/auth"}
               className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
             >
               {t("page.backToSignIn")}
