@@ -201,8 +201,8 @@ export function PasswordResetForm() {
         title={t("auth.newPasswordSavedTitle")}
         subtitle={t("auth.newPasswordSavedDetail")}
       >
-        <Link href="/trilhas" className={PRIMARY_BUTTON_CLASS}>
-          {t("auth.continueLearning")}
+        <Link href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/trilhas"} className={PRIMARY_BUTTON_CLASS}>
+          {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Baixar o Codit" : t("auth.continueLearning")}
         </Link>
       </ResetShell>
     );
@@ -315,7 +315,7 @@ export function PasswordResetForm() {
         >
           {isSubmitting ? t("auth.submitting") : t("auth.submitNewPassword")}
         </button>
-        <Link href="/conta" className={LINK_CLASS}>
+        <Link href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/conectar" : "/conta"} className={LINK_CLASS}>
           {t("auth.skipPasswordChange")}
         </Link>
       </div>

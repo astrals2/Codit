@@ -76,7 +76,11 @@ function readNextParam(): string | null {
 
 /** Destino depois do login neste mesmo documento. */
 function readPostAuthPath(): string {
-  return toSafeInternalPath(readNextParam()) ?? "/conta";
+  const path = toSafeInternalPath(readNextParam());
+  if (process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1") {
+    return path && /^\/conectar(?:[?#]|$)/.test(path) ? path : "/conectar";
+  }
+  return path ?? "/conta";
 }
 
 function getServerModeQuerySnapshot(): AuthMode | null {
@@ -630,16 +634,16 @@ export function AuthScreen() {
 
               <div className="flex flex-col gap-2.5 sm:flex-row">
                 <Link
-                  href="/projetos"
+                  href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/conectar" : "/projetos"}
                   className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-primary-fg)] transition-opacity hover:opacity-90"
                 >
-                  {t("auth.session.openProjects")}
+                  {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Conectar aparelho" : t("auth.session.openProjects")}
                 </Link>
                 <Link
-                  href="/conta"
+                  href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/conta"}
                   className="inline-flex min-h-11 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
                 >
-                  {t("auth.goToProfile")}
+                  {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Baixar o Codit" : t("auth.goToProfile")}
                 </Link>
                 <button
                   type="button"

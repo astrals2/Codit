@@ -99,10 +99,10 @@ export default function NativeAuthCallbackPage() {
                 {t("page.backToTheCoditApp")}
               </a>
               <Link
-                href="/auth"
+                href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/auth"}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
-                {t("page.signInOnTheWebVersion")}
+                {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Baixar o Codit" : t("page.signInOnTheWebVersion")}
               </Link>
             </div>
           </div>
@@ -157,10 +157,10 @@ export default function NativeAuthCallbackPage() {
                 {t("page.openTheCoditApp")}
               </a>
               <Link
-                href="/auth"
+                href={process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "/" : "/auth"}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)]"
               >
-                {t("page.goToWebSignIn")}
+                {process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1" ? "Baixar o Codit" : t("page.goToWebSignIn")}
               </Link>
             </div>
           </div>

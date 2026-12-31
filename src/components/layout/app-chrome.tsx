@@ -67,6 +67,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
   // Widget Android de sequência e lição do dia (sem efeito fora do Android).
   useWidgetSync();
 
+  // Download-only public host keeps technical routes but no regular app chrome.
+  if (process.env.NEXT_PUBLIC_CODIT_DOWNLOAD_ONLY === "1") {
+    return <div className="codit-app-content flex min-h-dvh flex-col">{children}</div>;
+  }
+
   if (isIsolatedToolWindowPath(pathname)) {
     return (
       <div className="codit-app-content flex min-h-dvh flex-col">
